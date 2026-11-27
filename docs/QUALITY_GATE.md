@@ -20,18 +20,18 @@ O script chama `mvnw -B -ntp clean verify` e devolve o código de saída do Mave
 |---|---|---|---|
 | JDK e Maven | Enforcer 3.7.0 | JDK >= 21, Maven >= 3.9 | PASSED |
 | Compilação | compiler 3.16.0 | `-Xlint:all` | PASSED |
-| Testes unitários | Surefire 3.6.1 | zero falhas | PASSED, 108 testes |
+| Testes unitários | Surefire 3.6.1 | zero falhas | PASSED, 115 testes |
 | Testes de integração | Failsafe 3.6.1 | zero falhas | PASSED, 4 testes |
 | Arquitetura | ArchUnit 1.5.1 | 8 regras em `ArchitectureTest` | PASSED |
 | Cobertura de linhas | JaCoCo 0.8.16 | >= 94% | PASSED, 94,96% (1958 de 2062) |
-| Cobertura de branches | JaCoCo 0.8.16 | >= 87% | PASSED, 87,42% (841 de 962) |
+| Cobertura de branches | JaCoCo 0.8.16 | >= 87% | PASSED, 87,53% (842 de 962) |
 | Bugs e segurança | SpotBugs 4.10.5.0 + FindSecBugs 1.14.0 | zero achados, esforço máximo, prioridade média ou maior | PASSED, 0 achados em 87 classes |
-| Formatação | Spotless 3.12.0 | sem imports não usados, sem espaço no fim da linha, LF, nova linha final | PASSED, 99 arquivos |
+| Formatação | Spotless 3.12.0 | sem imports não usados, sem espaço no fim da linha, LF, nova linha final | PASSED, 100 arquivos |
 
 Os limites de cobertura ficam em `coverage.line.minimum` e `coverage.branch.minimum` no `pom.xml`. São um ratchet:
 foram fixados logo abaixo do valor medido e só podem subir. Começaram em 90% e 80%, subiram para 93% e 86% com os testes
-de entrada malformada e para 94% e 87% com os testes diretos do parser. A margem de branches é de 0,42 ponto
-(4 branches em 962).
+de entrada malformada e para 94% e 87% com os testes diretos do parser. A margem de branches é de 0,53 ponto
+(5 branches em 962).
 
 A cobertura vem só dos testes unitários. Os testes de integração rodam o JAR em outro processo e não entram na
 medição.
@@ -166,6 +166,35 @@ superior, biblioteca aninhada que quebra no meio da leitura e o prazo checado de
 equivalente (`>` contra `>=` em comprimentos) ou contador que nenhuma saída expõe. O teste de duplicata dentro de
 biblioteca foi escrito depois da última medição e ainda não entrou na taxa.
 
+## Fuzzing (Jazzer)
+
+`HostileInputFuzzTest` tem dois alvos: `classBytes` entrega bytes a `ClassFileParser`, e `archiveBytes` grava os bytes
+num arquivo temporário e chama `ArtifactAnalyzer`. As únicas falhas aceitas são `ClassParseException` e
+`InputRejectedException`. Jazzer 0.30.0 (Apache 2.0), dependência de teste; funcionou com JUnit 6.1.3.
+
+- No `mvn verify`, os alvos só reexecutam as sementes de `src/test/resources/dev/nexus/HostileInputFuzzTestInputs/`
+  (6 execuções, sem mutação). É determinístico.
+- Para mutar de verdade: `.\scriptsuzz.ps1 classBytes` ou `archiveBytes`, 60 segundos cada. Não roda no CI.
+- O corpus que o Jazzer acumula fica em `.cifuzz-corpus/`, fora do Git. Se essa pasta existir, o `verify` a reexecuta
+  também, o que muda a contagem de testes e a cobertura local; os números deste documento foram medidos sem ela.
+
+Resultado em 27/11/2026:
+
+| Alvo | Execuções em 60 s | Achados |
+|---|---:|---|
+| `classBytes`, primeira rodada | 354 mil em 30 s | 1: `AssertionError` do ASM |
+| `classBytes`, depois da correção | 440 mil | 0 |
+| `archiveBytes` | 837 | 0 |
+
+Defeito encontrado e corrigido: uma anotação cujo tipo é um descritor de método (`()V`) faz o ASM lançar
+`AssertionError`. O parser só capturava `RuntimeException` e `StackOverflowError`, e o analisador só captura
+`ClassParseException`, então uma única classe hostil derrubava a análise inteira em vez de gerar
+`CLASS_PARSE_FAILED`. Agora o parser converte o erro em "class file is malformed (AssertionError)". A entrada que
+quebrou virou semente, e há um teste em `ClassFileParserTest` que monta o caso à mão.
+
+Limite: `archiveBytes` faz poucas execuções por segundo porque grava arquivo em disco a cada entrada, e 60 segundos
+exploram pouco do formato ZIP. Vale uma rodada longa antes de uma versão.
+
 ## Regras de arquitetura
 
 `ArchitectureTest` lê as classes de produção compiladas e verifica:
@@ -191,7 +220,7 @@ entrega como valor de anotação. Não toca em classes do artefato analisado.
 | Segredos (Gitleaks) | PASSED | job `security-scan` do CI e `scripts/security-scan.ps1`; fora do `mvn verify` |
 | Dependências vulneráveis (OSV-Scanner) | PASSED | job `security-scan` do CI e `scripts/security-scan.ps1`; fora do `mvn verify` |
 | Mutation testing (PIT) | PASSED | perfil `mutation`, 95% em `archive` e `bytecode`; fora do `mvn verify` e do CI |
-| Fuzzing (Jazzer) | SKIPPED | fase 4 |
+| Fuzzing (Jazzer) | PASSED | sementes no `mvn verify`; mutação sob demanda com `scripts/fuzz.ps1` |
 | Duplicação de código novo | SKIPPED | sem ferramenta de medição (PMD CPD ou SonarQube) |
 | CI | PASSED | primeira execução em 27/11/2026, `ubuntu-latest`, JDK 21 Temurin: `./mvnw -B -ntp clean verify` com sucesso. Também é a primeira execução em Linux |
 | Revisão independente desta etapa | SKIPPED | agente `code-reviewer` criado, ainda não usado sobre estas mudanças |
@@ -213,6 +242,6 @@ Oito Skills Java de terceiros foram instaladas depois, a pedido; procedência e 
 
 1. Estender o PIT a `analysis`, que tem a pior cobertura de branches entre os pacotes de lógica.
 2. Ampliar `ImmutabilityTest` para os 13 records.
-3. Jazzer com alvo em `ClassFileParser` e `ArchiveScanner`.
+3. Rodada longa de fuzzing em `archiveBytes` e alvo sem disco para o leitor de ZIP.
 4. Atualizar versão e checksum dos scanners no workflow quando sair release novo (hoje é manual).
 5. Testes diferenciais contra `javap` e `jdeps` do JDK.

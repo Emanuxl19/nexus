@@ -41,6 +41,7 @@
     <coverage.branch.minimum>0.87</coverage.branch.minimum>
 
     <archunit.version>1.5.1</archunit.version>
+    <jazzer.version>0.30.0</jazzer.version>
     <jacoco.version>0.8.16</jacoco.version>
     <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
     <findsecbugs.version>1.14.0</findsecbugs.version>
@@ -100,6 +101,12 @@
       <groupId>com.tngtech.archunit</groupId>
       <artifactId>archunit</artifactId>
       <version>${archunit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.code-intelligence</groupId>
+      <artifactId>jazzer-junit</artifactId>
+      <version>${jazzer.version}</version>
       <scope>test</scope>
     </dependency>
   </dependencies>

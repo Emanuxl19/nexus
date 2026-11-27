@@ -230,6 +230,12 @@ Sétima etapa, 27/11/2026: PIT 1.30.2 no perfil `mutation`, só em `archive` e `
 Limite do perfil em 94%. `mvn -B -ntp clean verify` com código 0: Surefire 108, Failsafe 4, linhas 94,96%, branches
 87,42%, SpotBugs 0.
 
+Oitava etapa, 27/11/2026: Jazzer 0.30.0 com dois alvos em `HostileInputFuzzTest`. A primeira rodada achou em 30
+segundos um `AssertionError` do ASM que escapava do parser e derrubava a análise inteira; corrigido, com teste e
+semente. Depois da correção: 440 mil execuções em `classBytes` e 837 em `archiveBytes`, sem achados.
+`mvn -B -ntp clean verify` com código 0: Surefire 115, Failsafe 4, linhas 94,96%, branches 87,53%, SpotBugs 0.
+Job `security-scan` no CI com Gitleaks e OSV-Scanner.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 

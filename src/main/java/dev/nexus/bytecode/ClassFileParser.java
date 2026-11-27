@@ -65,7 +65,8 @@ public final class ClassFileParser {
                         + " bundled ASM");
             }
             throw new ClassParseException("class file is malformed (" + e.getClass().getSimpleName() + ")");
-        } catch (RuntimeException | StackOverflowError e) {
+        } catch (RuntimeException | StackOverflowError | AssertionError e) {
+            // ASM reports some impossible descriptors with an AssertionError instead of an exception.
             throw new ClassParseException("class file is malformed (" + e.getClass().getSimpleName() + ")");
         }
     }

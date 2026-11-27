@@ -329,6 +329,7 @@ Cada arquivo responde a uma pergunta sobre as classes já lidas.
 | `ArchiveUnitsTest` | Casos de borda das funções puras de `archive`: classificação de nomes, nomes inseguros, assinaturas ZIP e contagem do registro final |
 | `MalformedInputTest` | Classes com cabeçalho quebrado ou versão futura, metadados ilegíveis, biblioteca aninhada hostil e valores de anotação |
 | `ByteAccountingTest` | Cada tipo de entrada pulada (insegura, duplicada, módulo, outra, grande demais, dentro de biblioteca) conta no limite de bytes; duplicatas, arquivos aninhados e falha de leitura saem com o diagnóstico certo |
+| `HostileInputFuzzTest` | Alvos de fuzzing do Jazzer para o parser de classe e para o analisador de arquivo; no build normal só reexecutam as sementes |
 | `ClassFileParserTest` | O parser chamado diretamente: famílias de instrução, anotação em campo, tetos de strings e chamadas, e classes montadas à mão (anotação aninhada demais, sem superclasse, descritor inválido) |
 | `NexusJarIT` | Executa o JAR empacotado como subprocesso e confere saídas e códigos |
 

@@ -247,6 +247,20 @@ class ClassFileParserTest {
                         () -> parse(highVersion, KEEP_ALL, new ParseBudget(1, 1))).getMessage());
     }
 
+    /** Found by fuzzing: ASM signals this with an AssertionError, which is not a RuntimeException. */
+    @Test
+    void annotationWhoseTypeIsAMethodDescriptorIsReportedAsMalformed() {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, "bad/Annotated", null, "java/lang/Object",
+                null);
+        writer.visitAnnotation("()V", true).visitEnd();
+        writer.visitEnd();
+
+        ClassParseException failure = assertThrows(ClassParseException.class,
+                () -> parse(writer.toByteArray(), KEEP_ALL, new ParseBudget(1, 1)));
+        assertEquals("class file is malformed (AssertionError)", failure.getMessage());
+    }
+
     private ParsedClass parse(byte[] bytes, Predicate<String> retain, ParseBudget budget) {
         return parser.parse(bytes, "test.class", ClassOrigin.APPLICATION, null, retain, budget);
     }
