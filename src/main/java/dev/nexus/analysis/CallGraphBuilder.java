@@ -53,8 +53,8 @@ public final class CallGraphBuilder {
                     + site.bootstrap().owner() + "#" + site.bootstrap().name();
             return put(nodes, key, GraphNode.DYNAMIC_SITE, label, null, null);
         }
-        if (edge.resolution() == Resolution.DECLARED_IN_ARTIFACT) {
-            return declared(nodes, edge.targetEntry(), site.owner(), site.name(), site.descriptor());
+        if (edge.targetEntry() != null) {
+            return declared(nodes, edge.targetEntry(), edge.declaringClass(), site.name(), site.descriptor());
         }
         String kind = edge.resolution() == Resolution.EXTERNAL ? GraphNode.EXTERNAL_METHOD
                 : GraphNode.UNRESOLVED_METHOD;

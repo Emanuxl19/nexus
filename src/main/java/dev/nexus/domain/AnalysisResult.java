@@ -28,5 +28,5 @@ public record AnalysisResult(
         limitations = Collections.unmodifiableList(new ArrayList<>(limitations));
     }
 
-    public static final String SCHEMA_VERSION = "1.0";
+    public static final String SCHEMA_VERSION = "1.1";
 }

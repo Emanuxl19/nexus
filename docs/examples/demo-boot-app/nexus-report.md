@@ -7,14 +7,14 @@ Static analysis only. The artifact was not executed.
 | Property | Value |
 |---|---|
 | File | demo-boot-app.jar |
-| SHA-256 | 236a4a1641c79378d3702ac9ab213c35119058ee2e4e3cc5c3e7a441fb58e521 |
+| SHA-256 | 1a233a2e1f15bda19d92bf5e3f7fc1eff36c41502baa6d149324d946384d5966 |
 | Size (bytes) | 11248 |
 | Layout | SPRING_BOOT_JAR |
 | Multi-release | false |
 | Target Java | 21 |
 | Libraries analyzed | true |
 | Manifest | 4 main attributes |
-| Tool | nexus 0.1.0, schema 1.0 |
+| Tool | nexus 0.1.0, schema 1.1 |
 
 ## Summary
 
@@ -44,10 +44,10 @@ Declared mappings as read from annotations, not verified runtime routes.
 | POST | /orders | fixtures.web.OrderController\#create(Ljava/lang/String;)Ljava/lang/String; | OBSERVED |
 | DELETE | /orders/{id} | fixtures.web.OrderController\#delete(Ljava/lang/String;)V | OBSERVED |
 | GET | /orders/{id} | fixtures.web.OrderController\#find(Ljava/lang/String;)Ljava/lang/String; | OBSERVED |
-| POST | /orders/search | fixtures.web.OrderController\#search(Ljava/lang/String;)Ljava/lang/String; | OBSERVED |
-| POST | /orders/query | fixtures.web.OrderController\#search(Ljava/lang/String;)Ljava/lang/String; | OBSERVED |
 | GET | /orders/search | fixtures.web.OrderController\#search(Ljava/lang/String;)Ljava/lang/String; | OBSERVED |
+| POST | /orders/query | fixtures.web.OrderController\#search(Ljava/lang/String;)Ljava/lang/String; | OBSERVED |
 | GET | /orders/query | fixtures.web.OrderController\#search(Ljava/lang/String;)Ljava/lang/String; | OBSERVED |
+| POST | /orders/search | fixtures.web.OrderController\#search(Ljava/lang/String;)Ljava/lang/String; | OBSERVED |
 | PUT | /orders/{id} | fixtures.web.OrderController\#update(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String; | OBSERVED |
 | GET |  | fixtures.web.RootController\#health()Ljava/lang/String; | OBSERVED |
 | GET | \${app.status-path} | fixtures.web.RootController\#status()Ljava/lang/String; | OBSERVED |

@@ -51,7 +51,7 @@ class ExportTest {
         String className = Fixtures.WEIRD_CLASS.replace('/', '.');
 
         JsonNode json = new ObjectMapper().readTree(new JsonExporter().export(result));
-        assertEquals("1.0", json.get("schemaVersion").asText());
+        assertEquals("1.1", json.get("schemaVersion").asText());
         assertEquals(className, json.get("classes").get(0).get("name").asText());
         assertEquals(Fixtures.WEIRD_METHOD, json.get("classes").get(0).get("methods").get(0).get("name").asText());
         assertEquals(Fixtures.WEIRD_PATH, json.get("findings").get(0).get("value").get("path").asText());

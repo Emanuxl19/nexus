@@ -95,7 +95,8 @@ Um relatório existente nunca é substituído sem `--overwrite`, e um link simb�
   (mínimo 9); sem o sinalizador, entradas em `META-INF/versions` nunca substituem a base.
 - **Chamadas**: cada instrução de invocação vira uma referência com opcode, dono, nome, descriptor, índice da
   instrução e linha quando há tabela de linhas, classificada como `DIRECT_REFERENCE`, `VIRTUAL_REFERENCE`,
-  `INTERFACE_REFERENCE`, `DYNAMIC_SITE` ou `UNRESOLVED`.
+  `INTERFACE_REFERENCE`, `DYNAMIC_SITE` ou `UNRESOLVED`. Quando o dono não declara o método, a busca sobe pelos
+  supertipos que estão no artefato e aponta a declaração herdada (`DECLARED_ON_SUPERTYPE`).
 - **Endpoints declarados**: `@RequestMapping`, `@GetMapping`, `@PostMapping`, `@PutMapping`, `@DeleteMapping` e
   `@PatchMapping`, combinando tipo e método; `@RequestMapping` sem método vira `ANY`.
 - **Dependências**: bibliotecas aninhadas (com SHA-256), `pom.properties`, `Class-Path` do manifest e pacotes
@@ -140,8 +141,9 @@ Esses controles reduzem riscos conhecidos; não são uma garantia de segurança 
 - O NEXUS **não executa** o artefato e portanto não observa comportamento em tempo de execução.
 - **Não recupera o código-fonte original** e não decompila.
 - **Não resolve despacho dinâmico**: reflexão, injeção de dependência, proxies, alvos de `invokedynamic` e a
-  hierarquia de tipos não são seguidos. Uma aresta é uma referência simbólica, não prova de execução, e o grafo
-  não é completo. Um método herdado chamado pelo subtipo aparece como `UNRESOLVED`.
+  sobrescritas em subtipos não são seguidos. Uma aresta é uma referência simbólica, não prova de execução, e o
+  grafo não é completo. A hierarquia só é usada para achar a declaração que o dono herda, e só dentro do
+  artefato: se uma superclasse está fora dele, o método herdado continua `UNRESOLVED`.
 - Endpoints são **mapeamentos declarados**, não rotas expostas: context path, placeholders (`${...}`), anotações
   compostas, herança de mapeamentos e rotas programáticas (`RouterFunctions`) geram diagnóstico e não são
   resolvidos. Caminhos são reportados como declarados, sem barra inicial acrescentada.

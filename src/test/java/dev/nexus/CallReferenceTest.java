@@ -1,6 +1,7 @@
 package dev.nexus;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -14,6 +15,7 @@ import dev.nexus.domain.GraphEdge;
 import dev.nexus.domain.GraphNode;
 import dev.nexus.domain.Resolution;
 import dev.nexus.testing.Fixtures;
+import dev.nexus.testing.JarBuilder;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
@@ -80,6 +82,21 @@ class CallReferenceTest {
         assertEquals(CallKind.UNRESOLVED, inherited.kind());
         assertEquals(Resolution.NOT_DECLARED_ON_OWNER, inherited.resolution());
         assertNull(inherited.targetEntry());
+    }
+
+    @Test
+    void inheritedMethodIsFoundOnTheSuperclassWhenBothAreInTheArtifact() {
+        byte[] jar = new JarBuilder().manifest().fixtureClass("", Fixtures.CALL_KINDS)
+                .fixtureClass("", "fixtures/calls/BaseKinds").build();
+        AnalysisResult result = Fixtures.analyze(Fixtures.write(temp, "kinds.jar", jar));
+
+        CallEdge inherited = only(result, "inheritedCall");
+        assertEquals(CallKind.VIRTUAL_REFERENCE, inherited.kind());
+        assertEquals(Resolution.DECLARED_ON_SUPERTYPE, inherited.resolution());
+        assertEquals("fixtures.calls.CallKinds", inherited.site().owner());
+        assertEquals("fixtures.calls.BaseKinds", inherited.declaringClass());
+        assertEquals("fixtures/calls/BaseKinds.class", inherited.targetEntry());
+        assertFalse(result.partial());
     }
 
     @Test

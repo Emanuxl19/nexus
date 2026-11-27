@@ -14,18 +14,18 @@ Static analysis only. The artifact was not executed. **This result is partial; s
 | Target Java | 17 |
 | Libraries analyzed | true |
 | Manifest | 2 main attributes |
-| Tool | nexus 0.1.0, schema 1.0 |
+| Tool | nexus 0.1.0, schema 1.1 |
 
 ## Summary
 
 | Item | Count |
 |---|---|
 | Classes | 2 |
-| Methods | 3 |
+| Methods | 4 |
 | Fields | 1 |
-| Call references | 4 |
+| Call references | 5 |
 | Call references: DIRECT\_REFERENCE | 1 |
-| Call references: VIRTUAL\_REFERENCE | 0 |
+| Call references: VIRTUAL\_REFERENCE | 1 |
 | Call references: INTERFACE\_REFERENCE | 1 |
 | Call references: DYNAMIC\_SITE | 1 |
 | Call references: UNRESOLVED | 1 |
@@ -66,7 +66,7 @@ Referenced packages not defined in the analyzed classes: 2 (1 outside java.* and
 | Class | Origin | Release | Class file version | Fields | Methods | Entry |
 |---|---|---|---|---|---|---|
 | app.Orders | APPLICATION | 17 | 61.0 | 1 | 2 | BOOT-INF/classes/app/Orders.class |
-| app.Repo | LIBRARY | base | 52.3 | 0 | 1 | BOOT-INF/lib/data-1.0.jar\!/app/Repo.class |
+| app.Repo | LIBRARY | base | 52.3 | 0 | 2 | BOOT-INF/lib/data-1.0.jar\!/app/Repo.class |
 
 ## Diagnostics
 

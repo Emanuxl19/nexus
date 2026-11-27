@@ -190,6 +190,7 @@ public final class JsonExporter {
         put(target, "owner", site.owner());
         put(target, "name", site.name());
         put(target, "descriptor", site.descriptor());
+        put(target, "declaringClass", edge.declaringClass());
         put(target, "entry", edge.targetEntry());
         Bootstrap bootstrap = site.bootstrap();
         if (bootstrap == null) {

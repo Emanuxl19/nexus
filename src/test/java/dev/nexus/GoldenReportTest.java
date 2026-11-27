@@ -110,20 +110,25 @@ class GoldenReportTest {
         ClassInfo repo = new ClassInfo("BOOT-INF/lib/data-1.0.jar!/app/Repo.class", ClassOrigin.LIBRARY, null,
                 "app.Repo", 52, 3, 0x601, List.of("public", "abstract", "interface"), null, List.of(), null, null,
                 List.of(), List.of(), List.of(new MethodInfo("load", "(J)Lapp/Order;", null, 0x401,
-                        List.of("public", "abstract"), List.of(), List.of(), false, 0, null)), List.of());
+                        List.of("public", "abstract"), List.of(), List.of(), false, 0, null),
+                        new MethodInfo("audit", "()V", null, 1, List.of("public"), List.of(), List.of(), true, 1,
+                                null)), List.of());
 
         MethodId caller = new MethodId(ENTRY, "app.Orders", "find", "(J)Lapp/Order;");
         CallEdge declared = new CallEdge(new CallSite(caller, 3, 44, "INVOKEINTERFACE", "app.Repo", "load",
-                "(J)Lapp/Order;", null), CallKind.INTERFACE_REFERENCE, Resolution.DECLARED_IN_ARTIFACT,
+                "(J)Lapp/Order;", null), CallKind.INTERFACE_REFERENCE, Resolution.DECLARED_IN_ARTIFACT, "app.Repo",
+                "BOOT-INF/lib/data-1.0.jar!/app/Repo.class");
+        CallEdge inherited = new CallEdge(new CallSite(caller, 4, 44, "INVOKEVIRTUAL", "app.Orders", "audit", "()V",
+                null), CallKind.VIRTUAL_REFERENCE, Resolution.DECLARED_ON_SUPERTYPE, "app.Repo",
                 "BOOT-INF/lib/data-1.0.jar!/app/Repo.class");
         CallEdge external = new CallEdge(new CallSite(caller, 5, null, "INVOKESTATIC", "ext.Audit<&>", "log",
-                "(Ljava/lang/String;)V", null), CallKind.DIRECT_REFERENCE, Resolution.EXTERNAL, null);
+                "(Ljava/lang/String;)V", null), CallKind.DIRECT_REFERENCE, Resolution.EXTERNAL, null, null);
         CallEdge unresolved = new CallEdge(new CallSite(caller, 6, 45, "INVOKEVIRTUAL", "app.Orders", "gone",
-                "()V", null), CallKind.UNRESOLVED, Resolution.NOT_DECLARED_ON_OWNER, null);
+                "()V", null), CallKind.UNRESOLVED, Resolution.NOT_DECLARED_ON_OWNER, null, null);
         CallEdge dynamic = new CallEdge(new CallSite(caller, 7, 46, "INVOKEDYNAMIC", null, "apply",
                 "()Ljava/util/function/Function;", new Bootstrap("java.lang.invoke.LambdaMetafactory",
                         "metafactory", "()V", List.of("app.Orders#lambda$find$0(J)Lapp/Order;"))),
-                CallKind.DYNAMIC_SITE, Resolution.NOT_APPLICABLE, null);
+                CallKind.DYNAMIC_SITE, Resolution.NOT_APPLICABLE, null, null);
 
         List<Dependency> dependencies = List.of(
                 new Dependency(Dependency.EMBEDDED_COORDINATES, "orders", "META-INF/maven/app/orders/pom.properties",
@@ -178,7 +183,7 @@ class GoldenReportTest {
 
         return new AnalysisResult(AnalysisResult.SCHEMA_VERSION, artifact,
                 AnalysisOptions.defaults().withTargetJava(17).withIncludeLibs(true), List.of(orders, repo),
-                List.of(declared, external, unresolved, dynamic), dependencies, packages,
+                List.of(declared, inherited, external, unresolved, dynamic), dependencies, packages,
                 List.of(endpointFinding, sqlFinding, jdbcFinding, transactional), diagnostics,
                 List.of("The artifact is never executed.", "Original source code is not reconstructed."), true);
     }

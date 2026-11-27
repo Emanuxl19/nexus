@@ -171,7 +171,7 @@ class CliTest {
 
         Path json = temp.resolve("out/report.json");
         assertEquals(0, run("report", jar.toString(), "--format", "json", "--out", json.toString()).code());
-        assertEquals("1.0", new ObjectMapper().readTree(json.toFile()).get("schemaVersion").asText());
+        assertEquals("1.1", new ObjectMapper().readTree(json.toFile()).get("schemaVersion").asText());
     }
 
     @Test

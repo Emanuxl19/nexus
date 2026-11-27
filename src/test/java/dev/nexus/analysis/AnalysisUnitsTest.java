@@ -247,7 +247,7 @@ class AnalysisUnitsTest {
                 site("a.class", "app.A", 1, "INVOKEINTERFACE", "ext.Thing", "call"),
                 site("a.class", "app.A", 0, "INVOKEVIRTUAL", "app.Owner", "known"));
 
-        List<CallEdge> edges = new CallReferenceAnalyzer().analyze(sites, index);
+        List<CallEdge> edges = new CallReferenceAnalyzer().analyze(sites, index, new DiagnosticLog(10));
 
         assertEquals(List.of(
                 "a.class@0 VIRTUAL_REFERENCE DECLARED_IN_ARTIFACT",
@@ -273,7 +273,7 @@ class AnalysisUnitsTest {
                 "()V", null);
 
         List<CallEdge> edges = new CallReferenceAnalyzer().analyze(List.of(byClass, byName, byDescriptor, first),
-                index);
+                index, new DiagnosticLog(10));
 
         assertEquals(List.of("app.A#m()V", "app.A#m(I)V", "app.A#n()V", "app.B#a()V"),
                 edges.stream().map(e -> e.site().caller().display()).toList());
@@ -337,7 +337,7 @@ class AnalysisUnitsTest {
     }
 
     private static CallEdge edge(CallSite site) {
-        return new CallEdge(site, CallKind.DIRECT_REFERENCE, Resolution.EXTERNAL, null);
+        return new CallEdge(site, CallKind.DIRECT_REFERENCE, Resolution.EXTERNAL, null, null);
     }
 
     private List<Finding> endpoints(List<ClassInfo> classes, List<CallEdge> edges) {

@@ -1,12 +1,12 @@
 {
-  "schemaVersion" : "1.0",
+  "schemaVersion" : "1.1",
   "tool" : {
     "name" : "nexus",
     "version" : "0.1.0"
   },
   "artifact" : {
     "fileName" : "demo-boot-app.jar",
-    "sha256" : "236a4a1641c79378d3702ac9ab213c35119058ee2e4e3cc5c3e7a441fb58e521",
+    "sha256" : "1a233a2e1f15bda19d92bf5e3f7fc1eff36c41502baa6d149324d946384d5966",
     "sizeBytes" : 11248,
     "layout" : "SPRING_BOOT_JAR",
     "multiRelease" : false,
@@ -1433,6 +1433,7 @@
         "owner" : "fixtures.calls.BaseKinds",
         "name" : "<init>",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1453,6 +1454,7 @@
         "owner" : "fixtures.calls.CallKinds",
         "name" : "inherited",
         "descriptor" : "()Ljava/lang/String;",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1473,6 +1475,7 @@
         "owner" : "java.lang.Runnable",
         "name" : "run",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1493,6 +1496,7 @@
         "owner" : "fixtures.calls.CallKinds",
         "name" : "helper",
         "descriptor" : "()I",
+        "declaringClass" : "fixtures.calls.CallKinds",
         "entry" : "BOOT-INF/classes/fixtures/calls/CallKinds.class"
       },
       "bootstrap" : null
@@ -1513,6 +1517,7 @@
         "owner" : null,
         "name" : "run",
         "descriptor" : "()Ljava/lang/Runnable;",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : {
@@ -1540,6 +1545,7 @@
         "owner" : "java.lang.StringBuilder",
         "name" : "<init>",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1560,6 +1566,7 @@
         "owner" : "fixtures.calls.CallKinds",
         "name" : "helper",
         "descriptor" : "()I",
+        "declaringClass" : "fixtures.calls.CallKinds",
         "entry" : "BOOT-INF/classes/fixtures/calls/CallKinds.class"
       },
       "bootstrap" : null
@@ -1580,6 +1587,7 @@
         "owner" : "java.lang.StringBuilder",
         "name" : "length",
         "descriptor" : "()I",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1600,6 +1608,7 @@
         "owner" : "java.lang.Object",
         "name" : "<init>",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1620,6 +1629,7 @@
         "owner" : "java.sql.Connection",
         "name" : "prepareStatement",
         "descriptor" : "(Ljava/lang/String;)Ljava/sql/PreparedStatement;",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1640,6 +1650,7 @@
         "owner" : "java.sql.PreparedStatement",
         "name" : "setLong",
         "descriptor" : "(IJ)V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1660,6 +1671,7 @@
         "owner" : "java.sql.PreparedStatement",
         "name" : "executeQuery",
         "descriptor" : "()Ljava/sql/ResultSet;",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1680,6 +1692,7 @@
         "owner" : "java.sql.ResultSet",
         "name" : "next",
         "descriptor" : "()Z",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1700,6 +1713,7 @@
         "owner" : "java.sql.ResultSet",
         "name" : "getString",
         "descriptor" : "(I)Ljava/lang/String;",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1720,6 +1734,7 @@
         "owner" : "java.sql.ResultSet",
         "name" : "close",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1740,6 +1755,7 @@
         "owner" : "java.sql.PreparedStatement",
         "name" : "close",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1760,6 +1776,7 @@
         "owner" : "java.sql.ResultSet",
         "name" : "close",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1780,6 +1797,7 @@
         "owner" : "java.lang.Throwable",
         "name" : "addSuppressed",
         "descriptor" : "(Ljava/lang/Throwable;)V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1800,6 +1818,7 @@
         "owner" : "java.sql.PreparedStatement",
         "name" : "close",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1820,6 +1839,7 @@
         "owner" : "java.lang.Throwable",
         "name" : "addSuppressed",
         "descriptor" : "(Ljava/lang/Throwable;)V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1840,6 +1860,7 @@
         "owner" : "java.lang.System",
         "name" : "getProperty",
         "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1860,6 +1881,7 @@
         "owner" : "java.nio.file.Path",
         "name" : "of",
         "descriptor" : "(Ljava/lang/String;[Ljava/lang/String;)Ljava/nio/file/Path;",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1880,6 +1902,7 @@
         "owner" : "java.nio.file.Files",
         "name" : "writeString",
         "descriptor" : "(Ljava/nio/file/Path;Ljava/lang/CharSequence;[Ljava/nio/file/OpenOption;)Ljava/nio/file/Path;",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1900,6 +1923,7 @@
         "owner" : "java.lang.IllegalStateException",
         "name" : "<init>",
         "descriptor" : "(Ljava/lang/Throwable;)V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1920,6 +1944,7 @@
         "owner" : "java.lang.Object",
         "name" : "<init>",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1940,6 +1965,7 @@
         "owner" : "java.lang.Object",
         "name" : "<init>",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1960,6 +1986,7 @@
         "owner" : "java.lang.Double",
         "name" : "compare",
         "descriptor" : "(DD)I",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -1980,6 +2007,7 @@
         "owner" : "fixtures.simple.Circle",
         "name" : "compareTo",
         "descriptor" : "(Lfixtures/simple/Circle;)I",
+        "declaringClass" : "fixtures.simple.Circle",
         "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class"
       },
       "bootstrap" : null
@@ -2000,6 +2028,7 @@
         "owner" : "fixtures.simple.Circle",
         "name" : "<init>",
         "descriptor" : "(D)V",
+        "declaringClass" : "fixtures.simple.Circle",
         "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class"
       },
       "bootstrap" : null
@@ -2020,6 +2049,7 @@
         "owner" : "fixtures.simple.Circle",
         "name" : "<init>",
         "descriptor" : "(D)V",
+        "declaringClass" : "fixtures.simple.Circle",
         "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class"
       },
       "bootstrap" : null
@@ -2040,6 +2070,7 @@
         "owner" : "fixtures.simple.Circle",
         "name" : "scale",
         "descriptor" : "(D)Lfixtures/simple/Circle;",
+        "declaringClass" : "fixtures.simple.Circle",
         "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class"
       },
       "bootstrap" : null
@@ -2060,6 +2091,7 @@
         "owner" : "java.lang.IllegalStateException",
         "name" : "<init>",
         "descriptor" : "(Ljava/lang/String;)V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -2080,6 +2112,7 @@
         "owner" : "java.lang.Object",
         "name" : "<init>",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -2100,6 +2133,7 @@
         "owner" : "java.util.ArrayList",
         "name" : "<init>",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -2120,6 +2154,7 @@
         "owner" : "fixtures.simple.ShapeRegistry",
         "name" : "<init>",
         "descriptor" : "()V",
+        "declaringClass" : "fixtures.simple.ShapeRegistry",
         "entry" : "BOOT-INF/classes/fixtures/simple/ShapeRegistry.class"
       },
       "bootstrap" : null
@@ -2140,6 +2175,7 @@
         "owner" : "fixtures.simple.Shape",
         "name" : "area",
         "descriptor" : "()D",
+        "declaringClass" : "fixtures.simple.Shape",
         "entry" : "BOOT-INF/classes/fixtures/simple/Shape.class"
       },
       "bootstrap" : null
@@ -2160,6 +2196,7 @@
         "owner" : "java.util.List",
         "name" : "add",
         "descriptor" : "(Ljava/lang/Object;)Z",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -2180,6 +2217,7 @@
         "owner" : "java.util.List",
         "name" : "stream",
         "descriptor" : "()Ljava/util/stream/Stream;",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -2200,6 +2238,7 @@
         "owner" : null,
         "name" : "applyAsDouble",
         "descriptor" : "()Ljava/util/function/ToDoubleFunction;",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : {
@@ -2227,6 +2266,7 @@
         "owner" : "java.util.stream.Stream",
         "name" : "mapToDouble",
         "descriptor" : "(Ljava/util/function/ToDoubleFunction;)Ljava/util/stream/DoubleStream;",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -2247,6 +2287,7 @@
         "owner" : "java.util.stream.DoubleStream",
         "name" : "sum",
         "descriptor" : "()D",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -2267,6 +2308,7 @@
         "owner" : "java.lang.Object",
         "name" : "<init>",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -2287,6 +2329,7 @@
         "owner" : "java.lang.Object",
         "name" : "<init>",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -2307,6 +2350,7 @@
         "owner" : "java.lang.Object",
         "name" : "<init>",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -2348,7 +2392,7 @@
       "version" : "1.4.2",
       "coordinatesStatus" : "OBSERVED",
       "coordinatesSource" : "POM_PROPERTIES",
-      "sha256" : "586ffcb4efb79af6518b29d2cd2fc60669f8c1cef71fbe7a1940389991afcef0",
+      "sha256" : "589dae47e87695b34b9f23144f3288db5c7c829b98047314dc5efdc9ce9dac2a",
       "sizeBytes" : 654,
       "classesAnalyzed" : true
     },
@@ -2361,7 +2405,7 @@
       "version" : null,
       "coordinatesStatus" : "UNKNOWN",
       "coordinatesSource" : "NONE",
-      "sha256" : "506371e0e57a0bab4da3bff83ddf67ccfd7c66a9c2b46ca5454658a1f26c745f",
+      "sha256" : "5ea7fb6e60e82a5677a397b61c89c84b845bdbea97d48f3ed456bfec37788682",
       "sizeBytes" : 398,
       "classesAnalyzed" : true
     },
@@ -2374,7 +2418,7 @@
       "version" : null,
       "coordinatesStatus" : "UNKNOWN",
       "coordinatesSource" : "NONE",
-      "sha256" : "a405a4b231ef9fac464346cb1fdf9b3242a435965ccf649107333de7cd447317",
+      "sha256" : "4ef4f5073d1647bd99a2facd19bc5b433d1c5770cea2f926632aa7f2c3f36665",
       "sizeBytes" : 398,
       "classesAnalyzed" : true
     },
@@ -2387,7 +2431,7 @@
       "version" : "2.0.1",
       "coordinatesStatus" : "INFERRED",
       "coordinatesSource" : "FILE_NAME",
-      "sha256" : "90d055c9eea6c698f4296769b90b3a533392d701a4352ba7d884a34b71348b65",
+      "sha256" : "2e5560b1dab8c671ae090f29e1710eb3e6ee6a769f3260663486c188220da7e1",
       "sizeBytes" : 401,
       "classesAnalyzed" : true
     }
@@ -2456,7 +2500,7 @@
   ],
   "findings" : [
     {
-      "id" : "c30dfc4cc386775eb9247a0bf3a16d05",
+      "id" : "59aa0ac68eb7aa79c87250d6f6080adb",
       "kind" : "DECLARED_ENDPOINT",
       "status" : "OBSERVED",
       "subject" : "fixtures.web.ContractApi#contract()Ljava/lang/String;",
@@ -2488,7 +2532,7 @@
       ]
     },
     {
-      "id" : "e6c2c5c1f476f18c3de70a082c5247a2",
+      "id" : "1a6f419febea365a722fb1073fc82274",
       "kind" : "DECLARED_ENDPOINT",
       "status" : "OBSERVED",
       "subject" : "fixtures.web.OrderController#any()Ljava/lang/String;",
@@ -2520,7 +2564,7 @@
       ]
     },
     {
-      "id" : "89d82952ad0b894211818251e5298078",
+      "id" : "89f0780b547a741f8c01abf5a707f5f4",
       "kind" : "DECLARED_ENDPOINT",
       "status" : "OBSERVED",
       "subject" : "fixtures.web.OrderController#create(Ljava/lang/String;)Ljava/lang/String;",
@@ -2552,7 +2596,7 @@
       ]
     },
     {
-      "id" : "6e0f50e561758e532e704a4364d5c30a",
+      "id" : "809d99eb59a418d0780680c05810918b",
       "kind" : "DECLARED_ENDPOINT",
       "status" : "OBSERVED",
       "subject" : "fixtures.web.OrderController#delete(Ljava/lang/String;)V",
@@ -2586,7 +2630,7 @@
       ]
     },
     {
-      "id" : "1ce8624443eea8b377c01b1f073fff40",
+      "id" : "7e470ea941b4108f3c4612468c9e5bf8",
       "kind" : "DECLARED_ENDPOINT",
       "status" : "OBSERVED",
       "subject" : "fixtures.web.OrderController#find(Ljava/lang/String;)Ljava/lang/String;",
@@ -2618,79 +2662,7 @@
       ]
     },
     {
-      "id" : "4ab3c36f92a921a3d7d549a2edfc933a",
-      "kind" : "DECLARED_ENDPOINT",
-      "status" : "OBSERVED",
-      "subject" : "fixtures.web.OrderController#search(Ljava/lang/String;)Ljava/lang/String;",
-      "value" : {
-        "consumes" : [ ],
-        "controllerStereotype" : true,
-        "headers" : [ ],
-        "httpMethod" : "POST",
-        "mappingAnnotation" : "org.springframework.web.bind.annotation.RequestMapping",
-        "params" : [
-          "q"
-        ],
-        "path" : "/orders/search",
-        "produces" : [
-          "application/json"
-        ],
-        "unresolvedPlaceholder" : false
-      },
-      "evidence" : [
-        {
-          "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
-          "className" : "fixtures.web.OrderController",
-          "methodName" : "search",
-          "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
-          "sourceLine" : null,
-          "instructionOrdinal" : null,
-          "source" : "CLASSFILE_ANNOTATION"
-        }
-      ],
-      "limitations" : [
-        "Runtime routing not verified",
-        "Context path, servlet mapping and property placeholders are not applied"
-      ]
-    },
-    {
-      "id" : "5190a2e18de92acfcfc9fc14b078136b",
-      "kind" : "DECLARED_ENDPOINT",
-      "status" : "OBSERVED",
-      "subject" : "fixtures.web.OrderController#search(Ljava/lang/String;)Ljava/lang/String;",
-      "value" : {
-        "consumes" : [ ],
-        "controllerStereotype" : true,
-        "headers" : [ ],
-        "httpMethod" : "POST",
-        "mappingAnnotation" : "org.springframework.web.bind.annotation.RequestMapping",
-        "params" : [
-          "q"
-        ],
-        "path" : "/orders/query",
-        "produces" : [
-          "application/json"
-        ],
-        "unresolvedPlaceholder" : false
-      },
-      "evidence" : [
-        {
-          "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
-          "className" : "fixtures.web.OrderController",
-          "methodName" : "search",
-          "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
-          "sourceLine" : null,
-          "instructionOrdinal" : null,
-          "source" : "CLASSFILE_ANNOTATION"
-        }
-      ],
-      "limitations" : [
-        "Runtime routing not verified",
-        "Context path, servlet mapping and property placeholders are not applied"
-      ]
-    },
-    {
-      "id" : "67b4bf8588ee9ef2f4ac7d4f68881497",
+      "id" : "3477cda59d809c4b746c8b49deb615dd",
       "kind" : "DECLARED_ENDPOINT",
       "status" : "OBSERVED",
       "subject" : "fixtures.web.OrderController#search(Ljava/lang/String;)Ljava/lang/String;",
@@ -2726,7 +2698,43 @@
       ]
     },
     {
-      "id" : "fa5af28d8c6f22cfa9cde5ae26b94c91",
+      "id" : "a9a31b2d24580b7aaee0a6fba6dbc30a",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.OrderController#search(Ljava/lang/String;)Ljava/lang/String;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "POST",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.RequestMapping",
+        "params" : [
+          "q"
+        ],
+        "path" : "/orders/query",
+        "produces" : [
+          "application/json"
+        ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
+          "className" : "fixtures.web.OrderController",
+          "methodName" : "search",
+          "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "c45660d30babf89751882fdf63b7dfb5",
       "kind" : "DECLARED_ENDPOINT",
       "status" : "OBSERVED",
       "subject" : "fixtures.web.OrderController#search(Ljava/lang/String;)Ljava/lang/String;",
@@ -2762,7 +2770,43 @@
       ]
     },
     {
-      "id" : "97a8078497627775206ee08c52f64914",
+      "id" : "c4bc9760a1d9f0ce5dabf449c737d5cc",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.OrderController#search(Ljava/lang/String;)Ljava/lang/String;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "POST",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.RequestMapping",
+        "params" : [
+          "q"
+        ],
+        "path" : "/orders/search",
+        "produces" : [
+          "application/json"
+        ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
+          "className" : "fixtures.web.OrderController",
+          "methodName" : "search",
+          "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "a3be3529ea8050ed352a4b29cd157f17",
       "kind" : "DECLARED_ENDPOINT",
       "status" : "OBSERVED",
       "subject" : "fixtures.web.OrderController#update(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
@@ -2796,7 +2840,7 @@
       ]
     },
     {
-      "id" : "cefb988a784d109dbaeff8a92f064f6a",
+      "id" : "6d6c9db1f0999c9a6c15b4c81b2fe7b8",
       "kind" : "DECLARED_ENDPOINT",
       "status" : "OBSERVED",
       "subject" : "fixtures.web.RootController#health()Ljava/lang/String;",
@@ -2828,7 +2872,7 @@
       ]
     },
     {
-      "id" : "3ddd0239f6b862425da0c302c057030f",
+      "id" : "24c699c46cddc4b244c7dc0975a950ea",
       "kind" : "DECLARED_ENDPOINT",
       "status" : "OBSERVED",
       "subject" : "fixtures.web.RootController#status()Ljava/lang/String;",
@@ -2860,7 +2904,7 @@
       ]
     },
     {
-      "id" : "43d27698fa3338ae8867b26b6ac7625b",
+      "id" : "9806e5d69e6af343dbfcf03167b9713d",
       "kind" : "JDBC_CALL",
       "status" : "OBSERVED",
       "subject" : "fixtures.data.OrderRepository#findCustomer(J)Ljava/lang/String;@10",
@@ -2886,7 +2930,7 @@
       ]
     },
     {
-      "id" : "a22bab8baf1631bece035a03926a3168",
+      "id" : "32dd1ec79ed30fa81597758149b8cdc6",
       "kind" : "JDBC_CALL",
       "status" : "OBSERVED",
       "subject" : "fixtures.data.OrderRepository#findCustomer(J)Ljava/lang/String;@3",
@@ -2912,7 +2956,7 @@
       ]
     },
     {
-      "id" : "c4971f6471cba3b48f8db3ea29ef220e",
+      "id" : "e0fcb811a02a2cf35f75c393fc430ad5",
       "kind" : "SQL_STRING",
       "status" : "OBSERVED",
       "subject" : "fixtures.data.OrderRepository#findCustomer(J)Ljava/lang/String;@2",
@@ -2938,7 +2982,7 @@
       ]
     },
     {
-      "id" : "19a92a23b24cc07dd195fec174289294",
+      "id" : "7c5609665d42d63fc6ac28f85ff74769",
       "kind" : "SQL_STRING",
       "status" : "OBSERVED",
       "subject" : "fixtures.data.OrderRepository#lookupByKey()Ljava/lang/String;@0",
@@ -2964,7 +3008,7 @@
       ]
     },
     {
-      "id" : "2e8cb381293ee0016672eaa94f95147e",
+      "id" : "670d5a995d790e9555df84e62ce27f04",
       "kind" : "TRANSACTIONAL_ANNOTATION",
       "status" : "OBSERVED",
       "subject" : "fixtures.data.OrderRepository#findCustomer(J)Ljava/lang/String;",

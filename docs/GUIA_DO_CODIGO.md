@@ -261,7 +261,8 @@ Cada arquivo responde a uma pergunta sobre as classes já lidas.
 | Arquivo | Pergunta que responde |
 |---|---|
 | `ClassIndex` | Esta classe está no artefato? `contains`, `ambiguous` e `unique`, que só devolve a classe quando há exatamente uma definição |
-| `CallReferenceAnalyzer` | Que tipo de chamada é esta? `analyze` classifica e ordena todos os call sites; `classify` aplica a regra por opcode e pela presença do alvo |
+| `CallReferenceAnalyzer` | Que tipo de chamada é esta? `analyze` classifica e ordena todos os call sites; `classify` aplica a regra por opcode e pela presença do alvo, e consulta `TypeHierarchy` quando o dono não declara o método |
+| `TypeHierarchy` | De qual supertipo do artefato o dono herda este método? Superclasses primeiro, depois interfaces; para sem resposta em superclasse externa, supertipo duplicado, interfaces sem relação entre si ou depois de 256 supertipos |
 | `CallGraphBuilder` | Como fica o grafo? `build` cria um nó por método e uma aresta por chamada; `target` decide o nó de destino; `declared`, `put` e `shortHash` geram identificadores determinísticos |
 | `EndpointAnalyzer` | Que mapeamentos REST estão declarados? Detalhado abaixo |
 | `IndicatorAnalyzer` | Há sinais de acesso a dados? `analyze` percorre chamadas, strings e anotações; `callFinding`, `sqlFinding` e `annotationFindings` criam os achados |
@@ -355,7 +356,7 @@ São o alvo da análise. Os testes leem seus bytes como recurso e nunca as carre
 | `simple/Circle` | Campos com modificadores variados, métodos sobrecarregados, exceção declarada e método bridge |
 | `simple/ShapeRegistry` | Campo genérico, método estático e lambda |
 | `calls/BaseKinds` | Classe base com um método herdado |
-| `calls/CallKinds` | Um método para cada forma de invocação, mais a chamada herdada que fica não resolvida |
+| `calls/CallKinds` | Um método para cada forma de invocação, mais a chamada herdada: não resolvida quando a classe é analisada sozinha, `DECLARED_ON_SUPERTYPE` quando `BaseKinds` está no mesmo JAR |
 | `web/OrderController` | Mapeamentos comuns: tipo e método, arrays, aliases, `ANY`, `consumes`, `produces`, `params`, `headers` |
 | `web/RootController` | Mapeamento vazio e caminho com placeholder |
 | `web/ConflictController` | Alias conflitante e uso de anotação composta |

@@ -61,7 +61,7 @@ class NexusJarIT {
         assertEquals(0, run.code(), run.err());
 
         JsonNode json = new ObjectMapper().readTree(out.resolve("nexus-report.json").toFile());
-        assertEquals("1.0", json.get("schemaVersion").asText());
+        assertEquals("1.1", json.get("schemaVersion").asText());
         assertEquals("SPRING_BOOT_JAR", json.get("artifact").get("layout").asText());
         assertEquals("demo-boot-app.jar", json.get("artifact").get("fileName").asText());
         assertFalse(json.get("partial").asBoolean());

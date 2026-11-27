@@ -1,5 +1,5 @@
 {
-  "schemaVersion" : "1.0",
+  "schemaVersion" : "1.1",
   "tool" : {
     "name" : "nexus",
     "version" : "0.1.0"
@@ -34,9 +34,9 @@
   "partial" : true,
   "summary" : {
     "classes" : 2,
-    "methods" : 3,
+    "methods" : 4,
     "fields" : 1,
-    "callReferences" : 4,
+    "callReferences" : 5,
     "dependencies" : 3,
     "findings" : 4,
     "diagnostics" : 3
@@ -161,6 +161,20 @@
           "hasCode" : false,
           "instructionCount" : 0,
           "firstLine" : null
+        },
+        {
+          "name" : "audit",
+          "descriptor" : "()V",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 1,
+          "firstLine" : null
         }
       ],
       "referencedTypes" : [ ]
@@ -183,6 +197,28 @@
         "owner" : "app.Repo",
         "name" : "load",
         "descriptor" : "(J)Lapp/Order;",
+        "declaringClass" : "app.Repo",
+        "entry" : "BOOT-INF/lib/data-1.0.jar!/app/Repo.class"
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/app/Orders.class",
+        "className" : "app.Orders",
+        "methodName" : "find",
+        "descriptor" : "(J)Lapp/Order;"
+      },
+      "instructionOrdinal" : 4,
+      "sourceLine" : 44,
+      "opcode" : "INVOKEVIRTUAL",
+      "kind" : "VIRTUAL_REFERENCE",
+      "resolution" : "DECLARED_ON_SUPERTYPE",
+      "target" : {
+        "owner" : "app.Orders",
+        "name" : "audit",
+        "descriptor" : "()V",
+        "declaringClass" : "app.Repo",
         "entry" : "BOOT-INF/lib/data-1.0.jar!/app/Repo.class"
       },
       "bootstrap" : null
@@ -203,6 +239,7 @@
         "owner" : "ext.Audit<&>",
         "name" : "log",
         "descriptor" : "(Ljava/lang/String;)V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -223,6 +260,7 @@
         "owner" : "app.Orders",
         "name" : "gone",
         "descriptor" : "()V",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : null
@@ -243,6 +281,7 @@
         "owner" : null,
         "name" : "apply",
         "descriptor" : "()Ljava/util/function/Function;",
+        "declaringClass" : null,
         "entry" : null
       },
       "bootstrap" : {

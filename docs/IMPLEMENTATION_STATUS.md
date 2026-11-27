@@ -119,6 +119,8 @@ Definition of Done:
   (código 3)**, pois ainda há resultado utilizável.
 - **`UNRESOLVED`** é usado quando o dono simbólico está no artefato mas o método não é declarado nele (herdado ou
   ausente) ou quando o dono é ambíguo. Donos externos mantêm a classificação do opcode com resolução `EXTERNAL`.
+  Desde o schema 1.1, o método herdado de um supertipo presente no artefato deixa de ser `UNRESOLVED` e sai com
+  resolução `DECLARED_ON_SUPERTYPE` (ver `docs/adr/0007-hierarquia-so-dentro-do-artefato.md`).
 - **Sítio `invokedynamic`** vira um nó próprio no grafo; os method handles do bootstrap são registrados, mas não
   viram aresta para o método de implementação.
 - **Sem metadado volátil**: os relatórios não têm data nem caminho absoluto, então não há o que separar.
@@ -269,6 +271,13 @@ Surefire 152, Failsafe 4, linhas 97,40% (2022 de 2076), branches 93,49% (905 de 
 do workflow no GitHub com sucesso: PIT 1023 de 1088 (94%) em 8 min 13 s; fuzzing de 5 minutos por alvo com 24,8
 milhões (`classBytes`), 7,7 milhões (`archiveStream`) e 760 mil (`archiveBytes`) execuções, sem achados.
 
+Décima sexta etapa, 27/11/2026 (início da v0.2): chamadas a métodos herdados são resolvidas pela hierarquia de
+tipos do artefato (`TypeHierarchy`). Resoluções novas `DECLARED_ON_SUPERTYPE` e `AMBIGUOUS_SUPERTYPE`, campo
+`target.declaringClass` no JSON, diagnóstico `HIERARCHY_SEARCH_LIMITED`, `schemaVersion` 1.1. Relatórios de exemplo
+e arquivos de referência regerados. `mvn -B -ntp clean verify` com código 0: Surefire 166, Failsafe 4, linhas 97,54%
+(2143 de 2197), branches 93,81% (985 de 1050), SpotBugs 0. PIT em `dev.nexus.analysis`: 261 de 274 (95%); em
+`TypeHierarchy` sobrou um mutante de fronteira equivalente.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 
@@ -277,4 +286,4 @@ independente das mudanças.
 1. Rodar o build em Linux para validar a portabilidade (o wrapper já rodou no Windows em 26/11/2026).
 2. CI em macOS (hoje roda em Linux e Windows).
 3. Decidir se o repositório recebe o primeiro commit e uma licença própria.
-4. v0.2: hierarquia de tipos para reduzir `UNRESOLVED`, anotações compostas, visualização decompilada opcional.
+4. v0.2: anotações compostas, comparação entre versões, visualização decompilada opcional (a hierarquia de tipos já foi feita).

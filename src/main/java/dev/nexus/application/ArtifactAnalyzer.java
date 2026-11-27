@@ -289,7 +289,7 @@ public final class ArtifactAnalyzer {
         classes.sort(Comparator.comparing(ClassInfo::entry));
 
         ClassIndex index = new ClassIndex(classes);
-        List<CallEdge> callEdges = new CallReferenceAnalyzer().analyze(callSites, index);
+        List<CallEdge> callEdges = new CallReferenceAnalyzer().analyze(callSites, index, log);
 
         FindingFactory factory = new FindingFactory(artifact.sha256());
         List<Finding> findings = new ArrayList<>();
