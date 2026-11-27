@@ -6,3 +6,8 @@ target/
 *.log
 .tools/
 .cifuzz-corpus/
+
+# Local output of manual CLI runs
+/meu-teste*/
+/relatorios/
+/teste/
