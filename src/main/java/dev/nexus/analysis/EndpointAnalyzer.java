@@ -8,12 +8,14 @@ import dev.nexus.domain.Evidence;
 import dev.nexus.domain.EvidenceStatus;
 import dev.nexus.domain.Finding;
 import dev.nexus.domain.MethodInfo;
+import dev.nexus.domain.TypeName;
 import dev.nexus.infrastructure.DiagnosticLog;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -23,8 +25,9 @@ import java.util.TreeSet;
  * mapping, property placeholders, programmatic routes) is not determined.
  *
  * <p>A composed annotation, defined in the artifact and itself annotated with one request mapping, contributes
- * that mapping when none of its attributes is an {@code @AliasFor}: only then is the mapping the same at every
- * place the annotation is used. Such endpoints are INFERRED, not OBSERVED.
+ * that mapping. Attributes that are an explicit {@code @AliasFor} of the carried mapping override it, with the
+ * value given at the use or the default of the attribute. Any other way an attribute could change the mapping is
+ * not resolved and yields a diagnostic instead of an endpoint. Such endpoints are INFERRED, not OBSERVED.
  */
 public final class EndpointAnalyzer {
 
@@ -43,6 +46,16 @@ public final class EndpointAnalyzer {
             "org.springframework.web.servlet.function.RouterFunctions");
     private static final String ALIAS_FOR = "org.springframework.core.annotation.AliasFor";
     private static final String ANY = "ANY";
+    /** Mapping attributes an alias may override; {@code method} only when the carried mapping is RequestMapping. */
+    private static final Set<String> ALIASABLE = Set.of("value", "path", "params", "headers", "consumes",
+            "produces");
+    /**
+     * Spring 5 and 6 let a composed attribute override a mapping attribute of the same name without
+     * {@code @AliasFor}, except for {@code value}, and announce the removal of that convention. Whether it applies
+     * depends on the Spring version at run time, which the artifact does not state.
+     */
+    private static final Set<String> OVERRIDDEN_BY_CONVENTION = Set.of("path", "method", "params", "headers",
+            "consumes", "produces");
 
     private static final List<String> LIMITATIONS = List.of(
             "Runtime routing not verified",
@@ -56,6 +69,14 @@ public final class EndpointAnalyzer {
 
     /** A mapping annotation and, when it was reached through a composed annotation, the name of that annotation. */
     private record Declared(AnnotationInfo mapping, String via) {
+    }
+
+    /** The carried mapping as it applies at one use of a composed annotation, or why it cannot be determined. */
+    private record Effective(AnnotationInfo mapping, String problem) {
+
+        static Effective unresolved(String problem) {
+            return new Effective(null, problem);
+        }
     }
 
     public List<Finding> analyze(List<ClassInfo> classes, ClassIndex index, List<CallEdge> callEdges,
@@ -262,32 +283,103 @@ public final class EndpointAnalyzer {
             if (carried.isEmpty()) {
                 continue;
             }
-            String problem = null;
-            if (carried.size() > 1) {
-                problem = "which carries more than one request mapping";
-            } else if (declaresAlias(type)) {
-                problem = "whose attributes override the mapping through @AliasFor";
-            }
-            if (problem == null) {
-                found.add(new Declared(carried.get(0), type.name()));
+            Effective effective = carried.size() > 1
+                    ? Effective.unresolved("which carries more than one request mapping")
+                    : applyAliases(annotation, type, carried.get(0));
+            if (effective.problem() == null) {
+                found.add(new Declared(effective.mapping(), type.name()));
             } else {
                 usable = false;
                 log.warning("COMPOSED_MAPPING_UNSUPPORTED", label + " uses composed annotation " + type.name()
-                        + ", " + problem + "; " + consequence, entry);
+                        + ", " + effective.problem() + "; " + consequence, entry);
             }
         }
         return usable;
     }
 
-    private static boolean declaresAlias(ClassInfo annotationType) {
-        for (MethodInfo attribute : annotationType.methods()) {
-            for (AnnotationInfo annotation : attribute.annotations()) {
-                if (ALIAS_FOR.equals(annotation.typeName())) {
-                    return true;
+    /**
+     * Applies the attributes of a composed annotation that are an {@code @AliasFor} of the mapping it carries.
+     * Several attributes may alias the same mapping attribute; the ones given at the use decide, otherwise the
+     * defaults do, and in either group they must agree.
+     */
+    private static Effective applyAliases(AnnotationInfo use, ClassInfo type, AnnotationInfo carried) {
+        Map<String, List<Object>> given = new LinkedHashMap<>();
+        Map<String, List<Object>> defaults = new LinkedHashMap<>();
+        for (MethodInfo attribute : type.methods()) {
+            String name = attribute.name();
+            AnnotationInfo alias = aliasOf(attribute);
+            if (alias == null) {
+                if (OVERRIDDEN_BY_CONVENTION.contains(name)) {
+                    return Effective.unresolved("whose attribute '" + name + "' is named like a mapping attribute"
+                            + " but has no @AliasFor; whether it overrides the mapping depends on the Spring"
+                            + " version");
                 }
+                continue;
+            }
+            if (!(alias.values().get("annotation") instanceof TypeName target)
+                    || !(target.name().equals(carried.typeName()) || target.name().equals(REQUEST_MAPPING))) {
+                return Effective.unresolved("whose attribute '" + name + "' uses an @AliasFor that does not target"
+                        + " the request mapping it carries");
+            }
+            String aliased = aliasedAttribute(alias, name);
+            if ("name".equals(aliased)) {
+                continue;
+            }
+            boolean resolvable = ALIASABLE.contains(aliased)
+                    || ("method".equals(aliased) && REQUEST_MAPPING.equals(carried.typeName()));
+            if (!resolvable) {
+                return Effective.unresolved("whose attribute '" + name + "' aliases mapping attribute '" + aliased
+                        + "', which is not resolved");
+            }
+            if (use.values().containsKey(name)) {
+                given.computeIfAbsent(aliased, key -> new ArrayList<>()).add(asList(use.values().get(name)));
+            } else if (attribute.annotationDefault() != null) {
+                defaults.computeIfAbsent(aliased, key -> new ArrayList<>()).add(asList(attribute.annotationDefault()));
+            } else {
+                return Effective.unresolved("whose attribute '" + name + "' has neither a value nor a default");
             }
         }
-        return false;
+
+        Map<String, Object> merged = new LinkedHashMap<>(carried.values());
+        Set<String> aliasedNames = new LinkedHashSet<>(defaults.keySet());
+        aliasedNames.addAll(given.keySet());
+        for (String aliased : aliasedNames) {
+            List<Object> candidates = given.containsKey(aliased) ? given.get(aliased) : defaults.get(aliased);
+            Object first = candidates.get(0);
+            for (Object candidate : candidates) {
+                if (!Objects.equals(first, candidate)) {
+                    return Effective.unresolved("whose attributes give different values for mapping attribute '"
+                            + aliased + "'");
+                }
+            }
+            merged.put(aliased, first);
+        }
+        return new Effective(new AnnotationInfo(carried.typeName(), carried.descriptor(), carried.runtimeVisible(),
+                merged), null);
+    }
+
+    private static AnnotationInfo aliasOf(MethodInfo attribute) {
+        for (AnnotationInfo annotation : attribute.annotations()) {
+            if (ALIAS_FOR.equals(annotation.typeName())) {
+                return annotation;
+            }
+        }
+        return null;
+    }
+
+    /** {@code attribute} and {@code value} of AliasFor name the target; with neither, it has the same name. */
+    private static String aliasedAttribute(AnnotationInfo alias, String ownName) {
+        for (String key : List.of("attribute", "value")) {
+            if (alias.values().get(key) instanceof String text && !text.isEmpty()) {
+                return text;
+            }
+        }
+        return ownName;
+    }
+
+    /** An array attribute may be written with a single element; both forms compare and merge as a list. */
+    private static Object asList(Object value) {
+        return value instanceof List<?> ? value : List.of(value);
     }
 
     private static Mapping parse(AnnotationInfo annotation) {

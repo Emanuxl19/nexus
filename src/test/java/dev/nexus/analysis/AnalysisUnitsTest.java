@@ -127,12 +127,14 @@ class AnalysisUnitsTest {
 
         assertTrue(findings.isEmpty());
         assertEquals(List.of(
-                "method app.OnMethod#first()V uses composed annotation app.Aliased, whose attributes override the"
-                        + " mapping through @AliasFor; no endpoint is reported",
+                "method app.OnMethod#first()V uses composed annotation app.Aliased, whose attribute 'route' uses"
+                        + " an @AliasFor that does not target the request mapping it carries; no endpoint is"
+                        + " reported",
                 "method app.OnMethod#second()V uses composed annotation app.Twice, which carries more than one"
                         + " request mapping; no endpoint is reported",
-                "type app.OnType uses composed annotation app.Aliased, whose attributes override the mapping"
-                        + " through @AliasFor; no endpoint is reported for its methods",
+                "type app.OnType uses composed annotation app.Aliased, whose attribute 'route' uses an @AliasFor"
+                        + " that does not target the request mapping it carries; no endpoint is reported for its"
+                        + " methods",
                 // app.Twice is itself a type with two mappings.
                 "MULTIPLE_MAPPING_ANNOTATIONS"),
                 log.sorted().stream().map(d -> d.code().equals("COMPOSED_MAPPING_UNSUPPORTED") ? d.message()

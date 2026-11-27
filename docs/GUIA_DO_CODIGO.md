@@ -361,7 +361,7 @@ São o alvo da análise. Os testes leem seus bytes como recurso e nunca as carre
 | `web/RootController` | Mapeamento vazio e caminho com placeholder |
 | `web/ConflictController` | Alias conflitante e uso de anotação composta |
 | `web/AuditedGet` | Anotação composta sem `@AliasFor`: é resolvida |
-| `web/AliasedGet` | Anotação composta com `@AliasFor`: só gera diagnóstico |
+| `web/AliasedGet` | Anotação composta com `@AliasFor`: o atributo `route` sobrescreve o caminho |
 | `web/VersionOne` | Anotação composta de tipo, que fixa um prefixo de caminho |
 | `web/ComposedController` | Usa as três anotações compostas |
 | `web/ContractApi` | Mapeamento declarado em interface |

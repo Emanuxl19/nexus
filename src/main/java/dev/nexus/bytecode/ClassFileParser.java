@@ -224,6 +224,7 @@ public final class ClassFileParser {
             private final List<AnnotationInfo> methodAnnotations = new ArrayList<>();
             private final MethodId id;
 
+            private Object annotationDefault;
             private boolean hasCode;
             private int ordinal;
             private Integer currentLine;
@@ -243,6 +244,11 @@ public final class ClassFileParser {
             public AnnotationVisitor visitAnnotation(String annotationDescriptor, boolean visible) {
                 addDescriptor(annotationDescriptor);
                 return new AnnotationCollector(annotationDescriptor, visible, 0, methodAnnotations::add);
+            }
+
+            @Override
+            public AnnotationVisitor visitAnnotationDefault() {
+                return AnnotationCollector.forSingleValue(value -> annotationDefault = value);
             }
 
             @Override
@@ -368,7 +374,7 @@ public final class ClassFileParser {
             public void visitEnd() {
                 methods.add(new MethodInfo(methodName, descriptor, methodSignature,
                         methodAccess & Modifiers.CLASS_FILE_MASK, Modifiers.ofMethod(methodAccess), exceptions,
-                        List.copyOf(methodAnnotations), hasCode, ordinal, firstLine));
+                        List.copyOf(methodAnnotations), hasCode, ordinal, firstLine, annotationDefault));
             }
 
             private static String opcodeName(int opcode) {
@@ -396,6 +402,11 @@ public final class ClassFileParser {
 
         AnnotationCollector(String descriptor, boolean visible, int depth, Consumer<AnnotationInfo> onAnnotation) {
             this(descriptor, visible, depth, onAnnotation, null);
+        }
+
+        /** Collects the one unnamed value of an AnnotationDefault attribute. */
+        static AnnotationCollector forSingleValue(Consumer<Object> onValue) {
+            return new AnnotationCollector(null, true, 0, null, values -> onValue.accept(values.get(0)));
         }
 
         private AnnotationCollector(String descriptor, boolean visible, int depth,

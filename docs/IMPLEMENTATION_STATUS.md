@@ -284,6 +284,14 @@ mapeamento e não tem atributo com `@AliasFor` passa a gerar endpoint, com statu
 `nexus.cmd` na raiz. `mvn -B -ntp clean verify` com código 0: Surefire 169, Failsafe 4, linhas 97,48% (2170 de
 2226), branches 93,74% (1003 de 1070), SpotBugs 0. PIT em `EndpointAnalyzer`: 101 de 102.
 
+Décima oitava etapa, 27/11/2026: `@AliasFor` em anotações compostas. O parser passou a ler `AnnotationDefault`
+(`MethodInfo.annotationDefault`, não exportado). Atributos com `@AliasFor` explícito para o mapeamento carregado
+sobrescrevem `value`, `path`, `params`, `headers`, `consumes`, `produces` e, em `@RequestMapping`, `method`.
+Correção da etapa anterior: atributo com nome de atributo de mapeamento e sem `@AliasFor` deixa de ser ignorado e
+gera diagnóstico, porque a sobrescrita por convenção depende da versão do Spring. `mvn -B -ntp clean verify` com
+código 0: Surefire 181, Failsafe 4, linhas 97,54% (2219 de 2275), branches 93,95% (1041 de 1108), SpotBugs 0. PIT em `EndpointAnalyzer`,
+`bytecode`, `MethodInfo` e `Snapshots`: 293 de 295.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 
@@ -292,4 +300,4 @@ independente das mudanças.
 1. Rodar o build em Linux para validar a portabilidade (o wrapper já rodou no Windows em 26/11/2026).
 2. CI em macOS (hoje roda em Linux e Windows).
 3. Decidir se o repositório recebe o primeiro commit e uma licença própria.
-4. v0.2: aplicar `@AliasFor` em anotações compostas (exige ler `AnnotationDefault`), comparação entre versões, visualização decompilada opcional. Hierarquia de tipos e anotações compostas sem `@AliasFor` já foram feitas.
+4. v0.2: comparação entre versões, visualização decompilada opcional. Hierarquia de tipos e anotações compostas (com `@AliasFor` explícito) já foram feitas.

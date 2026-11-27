@@ -13,3 +13,4 @@ Um registro não é editado depois de aceito; uma decisão nova que o substitua 
 | [0006](0006-pit-e-fuzzing-fora-do-verify.md) | PIT e fuzzing com mutação ficam fora do `verify` (o PIT depois passou a cobrir o projeto inteiro; ver `QUALITY_GATE.md`) | 27/11/2026 |
 | [0007](0007-hierarquia-so-dentro-do-artefato.md) | A busca na hierarquia de tipos só responde com o que está no artefato | 27/11/2026 |
 | [0008](0008-anotacao-composta-so-sem-aliasfor.md) | Anotação composta só é resolvida quando não usa `@AliasFor` | 27/11/2026 |
+| [0009](0009-aliasfor-explicito-e-convencao-de-nome.md) | `@AliasFor` explícito é aplicado; sobrescrita por nome não | 27/11/2026 |

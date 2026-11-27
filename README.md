@@ -153,9 +153,10 @@ Esses controles reduzem riscos conhecidos; não são uma garantia de segurança 
 - Endpoints são **mapeamentos declarados**, não rotas expostas: context path, placeholders (`${...}`), herança
   de mapeamentos e rotas programáticas (`RouterFunctions`) geram diagnóstico e não são resolvidos. Caminhos são
   reportados como declarados, sem barra inicial acrescentada.
-- Anotação composta (uma anotação do próprio artefato que carrega um mapeamento do Spring) é resolvida só quando
-  nenhum atributo dela usa `@AliasFor`; o endpoint sai com status `INFERRED`. Com `@AliasFor`, gera diagnóstico e
-  nenhum endpoint.
+- Anotação composta (uma anotação do próprio artefato que carrega um mapeamento do Spring) é resolvida, e o
+  endpoint sai com status `INFERRED`. Atributos com `@AliasFor` explícito para o mapeamento carregado são
+  aplicados, com o valor do uso ou o padrão do atributo. Outras formas (alias entre atributos da própria anotação,
+  sobrescrita por nome sem `@AliasFor`, mais de um nível de composição) geram diagnóstico e nenhum endpoint.
 - Indicadores de SQL/JDBC/JPA são heurísticos e não confirmam consulta executada nem regra de negócio. SQL montado
   por concatenação dinâmica não é detectado.
 - Entradas são lidas pelos cabeçalhos locais do ZIP; do diretório central só a contagem de entradas é conferida, e

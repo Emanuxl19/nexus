@@ -112,6 +112,67 @@ class ClassFileParserTest {
     }
 
     @Test
+    void defaultValuesOfAnnotationAttributesAreKeptInTheShapeOfAnnotationValues() {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT
+                | Opcodes.ACC_ANNOTATION, "app/Marker", null, "java/lang/Object",
+                new String[] {"java/lang/annotation/Annotation"});
+        int flags = Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT;
+        AnnotationVisitor text = writer.visitMethod(flags, "text", "()Ljava/lang/String;", null, null)
+                .visitAnnotationDefault();
+        text.visit(null, "plain");
+        text.visitEnd();
+        AnnotationVisitor list = writer.visitMethod(flags, "list", "()[Ljava/lang/String;", null, null)
+                .visitAnnotationDefault();
+        AnnotationVisitor elements = list.visitArray(null);
+        elements.visit(null, "a");
+        elements.visit(null, "b");
+        elements.visitEnd();
+        list.visitEnd();
+        AnnotationVisitor level = writer.visitMethod(flags, "level", "()Lapp/Level;", null, null)
+                .visitAnnotationDefault();
+        level.visitEnum(null, "Lapp/Level;", "HIGH");
+        level.visitEnd();
+        AnnotationVisitor type = writer.visitMethod(flags, "type", "()Ljava/lang/Class;", null, null)
+                .visitAnnotationDefault();
+        type.visit(null, Type.getObjectType("app/Target"));
+        type.visitEnd();
+        writer.visitMethod(flags, "required", "()I", null, null).visitEnd();
+        writer.visitEnd();
+
+        ClassInfo info = parse(writer.toByteArray(), KEEP_ALL, new ParseBudget(1, 1)).info();
+
+        assertEquals(List.of("text=plain", "list=[a, b]", "level=EnumConstant[typeName=app.Level, constant=HIGH]",
+                "type=TypeName[name=app.Target]", "required=null"),
+                info.methods().stream().map(m -> m.name() + "=" + m.annotationDefault()).toList());
+        assertThrows(UnsupportedOperationException.class,
+                () -> ((List<?>) info.methods().get(1).annotationDefault()).clear());
+    }
+
+    @Test
+    void annotationDefaultWithoutAValueIsRejectedAsMalformed() {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V21, Opcodes.ACC_PUBLIC | Opcodes.ACC_INTERFACE | Opcodes.ACC_ABSTRACT
+                | Opcodes.ACC_ANNOTATION, "app/Marker", null, "java/lang/Object", null);
+        writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_ABSTRACT, "empty", "()I", null, null)
+                .visitAnnotationDefault().visitEnd();
+        writer.visitEnd();
+        byte[] bytes = writer.toByteArray();
+
+        assertThrows(ClassParseException.class, () -> parse(bytes, KEEP_ALL, new ParseBudget(1, 1)));
+    }
+
+    @Test
+    void defaultOfACompiledAnnotationAttributeIsRead() {
+        ClassInfo aliased = parse(Fixtures.classBytes("fixtures/web/AliasedGet"), KEEP_ALL, new ParseBudget(1, 1))
+                .info();
+        ClassInfo audited = parse(Fixtures.classBytes(Fixtures.AUDITED_GET), KEEP_ALL, new ParseBudget(1, 1)).info();
+
+        assertEquals(List.of(), aliased.methods().get(0).annotationDefault());
+        assertEquals("", audited.methods().get(0).annotationDefault());
+    }
+
+    @Test
     void classWithoutSuperclassIsParsed() {
         ClassWriter writer = new ClassWriter(0);
         writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, "root/Thing", null, null, null);

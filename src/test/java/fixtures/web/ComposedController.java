@@ -2,7 +2,7 @@ package fixtures.web;
 
 import org.springframework.web.bind.annotation.RestController;
 
-/** One method per kind of composed annotation: with plain attributes and with an aliased one. */
+/** One method per kind of composed annotation: with an attribute Spring ignores and with an aliased one. */
 @RestController
 @VersionOne
 public class ComposedController {

@@ -66,7 +66,7 @@ class EndpointTest {
     }
 
     @Test
-    void composedAnnotationsAreResolvedOnlyWhenTheirAttributesCannotChangeTheMapping() {
+    void composedAnnotationsContributeTheirMappingWithAliasedAttributesApplied() {
         AnalysisResult result = Fixtures.analyze(Fixtures.write(temp, "composed.jar", new JarBuilder()
                 .manifest()
                 .fixtureClass("", "fixtures/web/ComposedController")
@@ -76,7 +76,12 @@ class EndpointTest {
                 .build()));
 
         assertFalse(result.partial());
-        assertEquals(Set.of("GET /v1"), routes(result));
+        assertEquals(Set.of("GET /v1", "GET /v1/aliased"), routes(result));
+        Finding aliased = endpoint(result, "GET", "/v1/aliased");
+        assertEquals("fixtures.web.ComposedController#aliased()Ljava/lang/String;", aliased.subject());
+        assertEquals(EvidenceStatus.INFERRED, aliased.status());
+        assertEquals(List.of("fixtures.web.VersionOne", "fixtures.web.AliasedGet"),
+                aliased.value().get("viaAnnotations"));
         Finding audited = endpoint(result, "GET", "/v1");
         assertEquals("fixtures.web.ComposedController#audited()Ljava/lang/String;", audited.subject());
         assertEquals(EvidenceStatus.INFERRED, audited.status());
@@ -88,11 +93,7 @@ class EndpointTest {
         assertTrue(audited.limitations().contains(
                 "Mapping declared through a composed annotation; resolved from its meta-annotation only"));
 
-        List<Diagnostic> unsupported = Fixtures.diagnostics(result, "COMPOSED_MAPPING_UNSUPPORTED");
-        assertEquals(1, unsupported.size());
-        assertEquals("method fixtures.web.ComposedController#aliased()Ljava/lang/String; uses composed annotation"
-                + " fixtures.web.AliasedGet, whose attributes override the mapping through @AliasFor; no endpoint"
-                + " is reported", unsupported.get(0).message());
+        assertEquals(List.of(), result.diagnostics().stream().map(Diagnostic::code).toList());
     }
 
     @Test
