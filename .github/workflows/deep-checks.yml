@@ -1,0 +1,83 @@
+name: Deep Checks
+
+# Mutation testing and fuzzing are too slow for every push, so they run once a week and on demand.
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      fuzz_duration:
+        description: 'Fuzzing time per target, e.g. 90s, 5m, 1h'
+        required: false
+        default: '5m'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deep-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    name: mutation testing (PIT)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      # Actions are pinned to the commit of the release named in each comment (checked on 2026-11-27).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: chmod +x mvnw
+      - name: Mutation testing on the whole project
+        run: ./mvnw -B -ntp -Pmutation -Djacoco.skip=true test-compile org.pitest:pitest-maven:mutationCoverage
+      - name: Upload PIT report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pit-report
+          path: target/pit-reports/
+          if-no-files-found: warn
+
+  fuzz:
+    name: fuzz (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [classBytes, archiveBytes, archiveStream]
+    env:
+      JAZZER_FUZZ: '1'
+      FUZZ_TARGET: ${{ matrix.target }}
+      FUZZ_DURATION: ${{ inputs.fuzz_duration || '5m' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: chmod +x mvnw
+      - name: Fuzz one target
+        run: |
+          set -euo pipefail
+          if ! [[ "$FUZZ_DURATION" =~ ^([1-9][0-9]{0,3}s|[1-9][0-9]?m|1h)$ ]]; then
+            echo "fuzz_duration must look like 90s, 5m or 1h (at most 1h); got: $FUZZ_DURATION" >&2
+            exit 2
+          fi
+          ./mvnw -B -ntp test "-Dtest=HostileInputFuzzTest#${FUZZ_TARGET}" -Djacoco.skip=true \
+            "-Djazzer.max_duration=${FUZZ_DURATION}"
+      # A finding is written as crash-<hash> next to the seeds; it is hostile input, to be read as data only.
+      - name: Upload findings
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-findings-${{ matrix.target }}
+          path: |
+            src/test/resources/dev/nexus/HostileInputFuzzTestInputs/**/crash-*
+            target/surefire-reports/
+          if-no-files-found: warn

@@ -302,11 +302,7 @@ public final class ArtifactAnalyzer {
                 : dependencyAnalyzer.dependencies(scan, options.includeLibs());
         List<ExternalPackage> externalPackages = dependencyAnalyzer.externalPackages(classes, index);
 
-        if (callEdges.size() > limits.maxCallEdges()) {
-            log.error("OUTPUT_TRUNCATED",
-                    "call references were cut from " + callEdges.size() + " to " + limits.maxCallEdges(), null);
-            callEdges = callEdges.subList(0, limits.maxCallEdges());
-        }
+        // Call references need no cut here: there is one per call site, and ParseBudget already caps the call sites.
         if (findings.size() > limits.maxFindings()) {
             log.error("OUTPUT_TRUNCATED",
                     "findings were cut from " + findings.size() + " to " + limits.maxFindings(), null);
