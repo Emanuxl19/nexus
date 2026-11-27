@@ -257,12 +257,18 @@ em 95%. `mvn -B -ntp clean verify` com código 0: Surefire 137, Failsafe 4, linh
 Décima terceira etapa, 27/11/2026: CI em matriz com JDK 21 e JDK 25 (Temurin 25.0.5). Os dois passam com 137 + 4
 testes. No JDK 25, Jazzer e Spotless emitem avisos de API em remoção (`sun.misc.Unsafe`, acesso nativo).
 
+Décima quarta etapa, 27/11/2026: CI também em Windows (verde, nenhum teste pulado). PIT estendido ao projeto
+inteiro: os pacotes que faltavam mediram 60% (295 de 489); com `GoldenReportTest`, `LimitsAndCliUnitsTest` e
+`DeadlineTest`, o projeto inteiro chegou a 94% (1027 de 1091), limite em 93%. `Deadline` aceita um relógio externo
+para teste e não estoura mais com orçamento muito grande. `mvn -B -ntp clean verify` com código 0: Surefire 152,
+Failsafe 4, linhas 97,26% (2022 de 2079), branches 93,40% (906 de 970), SpotBugs 0. Ratchet em 97% e 93%.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 
 ## Próximos passos sugeridos
 
 1. Rodar o build em Linux para validar a portabilidade (o wrapper já rodou no Windows em 26/11/2026).
-2. CI em Windows (hoje roda só em Linux, com JDK 21 e 25).
+2. CI em macOS (hoje roda em Linux e Windows).
 3. Decidir se o repositório recebe o primeiro commit e uma licença própria.
 4. v0.2: hierarquia de tipos para reduzir `UNRESOLVED`, anotações compostas, visualização decompilada opcional.

@@ -37,8 +37,8 @@
     <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
 
     <!-- Ratchet: never lower these. See docs/QUALITY_GATE.md for the measured baseline. -->
-    <coverage.line.minimum>0.96</coverage.line.minimum>
-    <coverage.branch.minimum>0.91</coverage.branch.minimum>
+    <coverage.line.minimum>0.97</coverage.line.minimum>
+    <coverage.branch.minimum>0.93</coverage.branch.minimum>
 
     <archunit.version>1.5.1</archunit.version>
     <jazzer.version>0.30.0</jazzer.version>
@@ -366,15 +366,15 @@
   </build>
 
   <profiles>
-    <!-- Mutation testing of the parsers and of the analyzers. Run: mvnw -Pmutation test-compile
-         org.pitest:pitest-maven:mutationCoverage. Kept out of verify because it takes minutes. -->
+    <!-- Mutation testing of the whole project. Run: mvnw -Pmutation test-compile
+         org.pitest:pitest-maven:mutationCoverage. Kept out of verify because it takes about 16 minutes. -->
     <profile>
       <id>mutation</id>
       <properties>
-        <!-- Both can be overridden on the command line, e.g. -DtargetClasses=dev.nexus.analysis.* -->
-        <targetClasses>dev.nexus.archive.*,dev.nexus.bytecode.*,dev.nexus.analysis.*</targetClasses>
-        <!-- Ratchet: measured 96% (575 of 602) on 2026-11-27 for the default targets. Never lower it. -->
-        <mutationThreshold>95</mutationThreshold>
+        <!-- Both can be overridden on the command line, e.g. -DtargetClasses=dev.nexus.archive.* for a quick run on one package -->
+        <targetClasses>dev.nexus.*</targetClasses>
+        <!-- Ratchet: measured 94% (1027 of 1091) on 2026-11-27 for the whole project. Never lower it. -->
+        <mutationThreshold>93</mutationThreshold>
       </properties>
       <build>
         <plugins>

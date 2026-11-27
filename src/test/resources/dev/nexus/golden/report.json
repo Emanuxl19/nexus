@@ -1,0 +1,445 @@
+{
+  "schemaVersion" : "1.0",
+  "tool" : {
+    "name" : "nexus",
+    "version" : "0.1.0"
+  },
+  "artifact" : {
+    "fileName" : "orders <1.0>.jar",
+    "sha256" : "abababababababababababababababababababababababababababababababab",
+    "sizeBytes" : 12345,
+    "layout" : "SPRING_BOOT_JAR",
+    "multiRelease" : true,
+    "manifest" : {
+      "Main-Class" : "org.springframework.boot.loader.launch.JarLauncher",
+      "Start-Class" : "app.Orders"
+    }
+  },
+  "options" : {
+    "targetJava" : 17,
+    "includeLibs" : true,
+    "limits" : {
+      "maxInputBytes" : 268435456,
+      "maxEntries" : 25000,
+      "maxEntryBytes" : 16777216,
+      "maxNestedJarBytes" : 67108864,
+      "maxTotalBytes" : 536870912,
+      "maxNestedDepth" : 1,
+      "timeBudgetMillis" : 60000,
+      "maxFindings" : 100000,
+      "maxCallEdges" : 2000000,
+      "maxDiagnostics" : 1000
+    }
+  },
+  "partial" : true,
+  "summary" : {
+    "classes" : 2,
+    "methods" : 3,
+    "fields" : 1,
+    "callReferences" : 4,
+    "dependencies" : 3,
+    "findings" : 4,
+    "diagnostics" : 3
+  },
+  "classes" : [
+    {
+      "name" : "app.Orders",
+      "entry" : "BOOT-INF/classes/app/Orders.class",
+      "origin" : "APPLICATION",
+      "release" : 17,
+      "majorVersion" : 61,
+      "minorVersion" : 0,
+      "accessFlags" : 33,
+      "modifiers" : [
+        "public"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [
+        "java.io.Serializable"
+      ],
+      "signature" : null,
+      "sourceFile" : "Orders.java",
+      "annotations" : [
+        {
+          "type" : "org.springframework.web.bind.annotation.RestController",
+          "runtimeVisible" : true
+        }
+      ],
+      "fields" : [
+        {
+          "name" : "repository",
+          "descriptor" : "Lapp/Repo;",
+          "signature" : null,
+          "accessFlags" : 18,
+          "modifiers" : [
+            "private",
+            "final"
+          ],
+          "annotations" : [
+            {
+              "type" : "jakarta.inject.Inject",
+              "runtimeVisible" : true
+            }
+          ]
+        }
+      ],
+      "methods" : [
+        {
+          "name" : "find",
+          "descriptor" : "(J)Lapp/Order;",
+          "signature" : "(J)Lapp/Order<TT;>;",
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [
+            "java.io.IOException"
+          ],
+          "annotations" : [
+            {
+              "type" : "org.springframework.web.bind.annotation.RequestMapping",
+              "runtimeVisible" : true
+            }
+          ],
+          "hasCode" : true,
+          "instructionCount" : 9,
+          "firstLine" : 42
+        },
+        {
+          "name" : "we|rd<b>`x`",
+          "descriptor" : "()V",
+          "signature" : null,
+          "accessFlags" : 4105,
+          "modifiers" : [
+            "public",
+            "static",
+            "synthetic"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : false,
+          "instructionCount" : 0,
+          "firstLine" : null
+        }
+      ],
+      "referencedTypes" : [
+        "app.Order",
+        "app.Repo"
+      ]
+    },
+    {
+      "name" : "app.Repo",
+      "entry" : "BOOT-INF/lib/data-1.0.jar!/app/Repo.class",
+      "origin" : "LIBRARY",
+      "release" : null,
+      "majorVersion" : 52,
+      "minorVersion" : 3,
+      "accessFlags" : 1537,
+      "modifiers" : [
+        "public",
+        "abstract",
+        "interface"
+      ],
+      "superName" : null,
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : null,
+      "annotations" : [ ],
+      "fields" : [ ],
+      "methods" : [
+        {
+          "name" : "load",
+          "descriptor" : "(J)Lapp/Order;",
+          "signature" : null,
+          "accessFlags" : 1025,
+          "modifiers" : [
+            "public",
+            "abstract"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : false,
+          "instructionCount" : 0,
+          "firstLine" : null
+        }
+      ],
+      "referencedTypes" : [ ]
+    }
+  ],
+  "callReferences" : [
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/app/Orders.class",
+        "className" : "app.Orders",
+        "methodName" : "find",
+        "descriptor" : "(J)Lapp/Order;"
+      },
+      "instructionOrdinal" : 3,
+      "sourceLine" : 44,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "DECLARED_IN_ARTIFACT",
+      "target" : {
+        "owner" : "app.Repo",
+        "name" : "load",
+        "descriptor" : "(J)Lapp/Order;",
+        "entry" : "BOOT-INF/lib/data-1.0.jar!/app/Repo.class"
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/app/Orders.class",
+        "className" : "app.Orders",
+        "methodName" : "find",
+        "descriptor" : "(J)Lapp/Order;"
+      },
+      "instructionOrdinal" : 5,
+      "sourceLine" : null,
+      "opcode" : "INVOKESTATIC",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "ext.Audit<&>",
+        "name" : "log",
+        "descriptor" : "(Ljava/lang/String;)V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/app/Orders.class",
+        "className" : "app.Orders",
+        "methodName" : "find",
+        "descriptor" : "(J)Lapp/Order;"
+      },
+      "instructionOrdinal" : 6,
+      "sourceLine" : 45,
+      "opcode" : "INVOKEVIRTUAL",
+      "kind" : "UNRESOLVED",
+      "resolution" : "NOT_DECLARED_ON_OWNER",
+      "target" : {
+        "owner" : "app.Orders",
+        "name" : "gone",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/app/Orders.class",
+        "className" : "app.Orders",
+        "methodName" : "find",
+        "descriptor" : "(J)Lapp/Order;"
+      },
+      "instructionOrdinal" : 7,
+      "sourceLine" : 46,
+      "opcode" : "INVOKEDYNAMIC",
+      "kind" : "DYNAMIC_SITE",
+      "resolution" : "NOT_APPLICABLE",
+      "target" : {
+        "owner" : null,
+        "name" : "apply",
+        "descriptor" : "()Ljava/util/function/Function;",
+        "entry" : null
+      },
+      "bootstrap" : {
+        "owner" : "java.lang.invoke.LambdaMetafactory",
+        "name" : "metafactory",
+        "descriptor" : "()V",
+        "methodHandles" : [
+          "app.Orders#lambda$find$0(J)Lapp/Order;"
+        ]
+      }
+    }
+  ],
+  "dependencies" : [
+    {
+      "role" : "EMBEDDED_COORDINATES",
+      "name" : "orders",
+      "entry" : "META-INF/maven/app/orders/pom.properties",
+      "groupId" : "app",
+      "artifactId" : "orders",
+      "version" : "1.0",
+      "coordinatesStatus" : "OBSERVED",
+      "coordinatesSource" : "POM_PROPERTIES",
+      "sha256" : null,
+      "sizeBytes" : null,
+      "classesAnalyzed" : false
+    },
+    {
+      "role" : "MANIFEST_CLASS_PATH",
+      "name" : "extra.jar",
+      "entry" : "META-INF/MANIFEST.MF",
+      "groupId" : null,
+      "artifactId" : null,
+      "version" : null,
+      "coordinatesStatus" : "UNKNOWN",
+      "coordinatesSource" : "FILE_NAME",
+      "sha256" : null,
+      "sizeBytes" : null,
+      "classesAnalyzed" : false
+    },
+    {
+      "role" : "NESTED_LIBRARY",
+      "name" : "data-1.0.jar",
+      "entry" : "BOOT-INF/lib/data-1.0.jar",
+      "groupId" : null,
+      "artifactId" : "data",
+      "version" : "1.0",
+      "coordinatesStatus" : "INFERRED",
+      "coordinatesSource" : "FILE_NAME",
+      "sha256" : "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "sizeBytes" : 678,
+      "classesAnalyzed" : true
+    }
+  ],
+  "externalPackages" : [
+    {
+      "name" : "ext",
+      "referencingClasses" : 1,
+      "jdk" : false
+    },
+    {
+      "name" : "java.lang",
+      "referencingClasses" : 2,
+      "jdk" : true
+    }
+  ],
+  "findings" : [
+    {
+      "id" : "53c9235a65e011200901b4cb02135fef",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "app.Orders#find(J)Lapp/Order;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "GET",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.RequestMapping",
+        "params" : [ ],
+        "path" : "/orders/{id}",
+        "produces" : [
+          "application/json"
+        ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/app/Orders.class",
+          "className" : "app.Orders",
+          "methodName" : "find",
+          "descriptor" : "(J)Lapp/Order;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified"
+      ]
+    },
+    {
+      "id" : "8f295524d5de445d5b6954026414c28c",
+      "kind" : "SQL_STRING",
+      "status" : "OBSERVED",
+      "subject" : "app.Orders#find(J)Lapp/Order;@2",
+      "value" : {
+        "originalLength" : 48,
+        "sql" : "select * from orders where id = <redacted> | `x`",
+        "truncated" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/app/Orders.class",
+          "className" : "app.Orders",
+          "methodName" : "find",
+          "descriptor" : "(J)Lapp/Order;",
+          "sourceLine" : 43,
+          "instructionOrdinal" : 2,
+          "source" : "CLASSFILE_CONSTANT"
+        }
+      ],
+      "limitations" : [
+        "String constant that resembles SQL; not shown to be executed as a query"
+      ]
+    },
+    {
+      "id" : "17779da7bd11be2609065fcdca3063af",
+      "kind" : "JDBC_CALL",
+      "status" : "OBSERVED",
+      "subject" : "app.Orders#find(J)Lapp/Order;@3",
+      "value" : {
+        "descriptor" : "(Ljava/lang/String;)Ljava/sql/ResultSet;",
+        "name" : "executeQuery",
+        "opcode" : "INVOKEINTERFACE",
+        "owner" : "java.sql.Statement"
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/app/Orders.class",
+          "className" : "app.Orders",
+          "methodName" : "find",
+          "descriptor" : "(J)Lapp/Order;",
+          "sourceLine" : 44,
+          "instructionOrdinal" : 3,
+          "source" : "CLASSFILE_INSTRUCTION"
+        }
+      ],
+      "limitations" : [
+        "Symbolic call reference; execution and the statement actually sent are not verified"
+      ]
+    },
+    {
+      "id" : "dfbdf8fdb31b93588a3fe0990140a979",
+      "kind" : "TRANSACTIONAL_ANNOTATION",
+      "status" : "OBSERVED",
+      "subject" : "app.Orders",
+      "value" : {
+        "annotation" : "jakarta.transaction.Transactional",
+        "scope" : "TYPE"
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/app/Orders.class",
+          "className" : "app.Orders",
+          "methodName" : null,
+          "descriptor" : null,
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Annotation presence only; runtime transaction or query behaviour is not verified"
+      ]
+    }
+  ],
+  "diagnostics" : [
+    {
+      "code" : "CLASS_PARSE_FAILED",
+      "severity" : "ERROR",
+      "message" : "class file is malformed (EOF)\nsecond line | `tick`",
+      "entry" : "BOOT-INF/classes/app/Broken.class"
+    },
+    {
+      "code" : "MODULE_DESCRIPTOR_NOT_ANALYZED",
+      "severity" : "INFO",
+      "message" : "1 module-info.class entries were found",
+      "entry" : null
+    },
+    {
+      "code" : "UNSUPPORTED_LAYOUT",
+      "severity" : "WARNING",
+      "message" : "WEB-INF entries found <script>alert(1)</script>",
+      "entry" : null
+    }
+  ],
+  "limitations" : [
+    "The artifact is never executed.",
+    "Original source code is not reconstructed."
+  ]
+}

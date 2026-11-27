@@ -60,9 +60,9 @@ um contêiner com limite de memória e de tempo.
 
 | Verificação | Frequência |
 |---|---|
-| Testes, regras de arquitetura, cobertura mínima, SpotBugs com FindSecBugs, formatação | Todo `mvn verify` e todo push (job `quality-gate`) |
+| Testes, regras de arquitetura, cobertura mínima, SpotBugs com FindSecBugs, formatação | Todo `mvn verify` e todo push (job `quality-gate`, em Linux e Windows) |
 | Gitleaks no histórico e OSV-Scanner nas dependências | Todo push (job `security-scan`) e `scripts/security-scan.ps1` |
-| Mutation testing (PIT) em `archive` e `bytecode` | Sob demanda, perfil `mutation` |
+| Mutation testing (PIT) no projeto inteiro | Sob demanda, perfil `mutation` |
 | Fuzzing (Jazzer) com mutação | Sob demanda, `scripts/fuzz.ps1`; recomendado antes de cada versão |
 
 Números medidos, defeitos já encontrados por cada técnica e pendências estão em `docs/QUALITY_GATE.md`.

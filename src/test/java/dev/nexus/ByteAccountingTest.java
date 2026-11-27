@@ -94,6 +94,21 @@ class ByteAccountingTest {
     }
 
     @Test
+    void duplicatedPomPropertiesIsWithdrawnWithoutTouchingTheOthers() {
+        byte[] jar = Fixtures.replaceAscii(new JarBuilder().manifest()
+                .add("META-INF/maven/g/a/pom.properties", "groupId=g\nartifactId=a\nversion=1\n")
+                .add("META-INF/maven/g/b/pom.properties", "groupId=g\nartifactId=b\nversion=1\n")
+                .add("META-INF/maven/g/c/pom.properties", "groupId=g\nartifactId=c\nversion=1\n")
+                .build(), "g/c/pom.properties", "g/b/pom.properties");
+        AnalysisResult result = Fixtures.analyze(Fixtures.write(temp, "dup-pom.jar", jar));
+
+        assertEquals(List.of("META-INF/maven/g/b/pom.properties"),
+                Fixtures.diagnostics(result, "DUPLICATE_ENTRY").stream().map(Diagnostic::entry).toList());
+        assertEquals(List.of("META-INF/maven/g/a/pom.properties"), result.dependencies().stream()
+                .filter(d -> d.role().equals(Dependency.EMBEDDED_COORDINATES)).map(Dependency::entry).toList());
+    }
+
+    @Test
     void archivesInsideALibraryAreCountedInTheDiagnostic() {
         byte[] library = new JarBuilder().add("one.jar", "x").add("two.jar", "y").build();
         AnalysisResult result = Fixtures.analyze(Fixtures.write(temp, "deep.jar", inLibrary(library)));

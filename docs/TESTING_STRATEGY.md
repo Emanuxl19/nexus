@@ -38,7 +38,7 @@ A lista serve para calibrar a confiança em cada camada. Nenhuma delas cobre o q
 | SpotBugs | Records que guardavam a coleção recebida em vez de uma cópia |
 | Teste de entrada malformada | Diagnóstico de versão de classe não suportada que nunca era emitido |
 | Revisão independente | Conteúdo de entrada-diretório fora do limite de bytes; contagem ZIP64 sem diagnóstico |
-| Mutation testing | Nenhum teste conferia tipos referenciados, ordinais, modificadores nem a contagem de bytes das entradas puladas |
+| Mutation testing | Nenhum teste conferia tipos referenciados, ordinais, modificadores, a contagem de bytes das entradas puladas nem o conteúdo dos três relatórios |
 | Fuzzing | `AssertionError` do ASM que escapava do parser e derrubava a análise inteira |
 
 A cobertura de linhas estava em 97% nos dois pacotes de parser quando o PIT mostrou 75 mutantes vivos e quando o
@@ -50,7 +50,8 @@ fuzzing achou a exceção não tratada. Cobertura mede o que foi executado, não
 |---|---|
 | Qualquer alteração de comportamento | Escrever o teste antes e vê-lo falhar; rodar `mvn clean verify` |
 | Código em `archive` ou `bytecode` | Além do acima: rodar o PIT e 60 segundos de fuzzing no alvo afetado |
-| Código em `analysis` | Além do primeiro item: rodar o PIT com `"-DtargetClasses=dev.nexus.analysis.*"` |
+| Código em outro pacote | Além do primeiro item: rodar o PIT só no pacote, com `"-DtargetClasses=dev.nexus.<pacote>.*"` |
+| Formato de um relatório | Regerar os arquivos de referência com `-Dnexus.golden.update=true`, ler o diff e commitá-los junto |
 | Novo ramo que pula ou corta uma entrada | Teste em `ByteAccountingTest` com conteúdo dentro da entrada pulada, e teste que afirma o diagnóstico |
 | Novo record com coleção | Acrescentá-lo a `ImmutabilityTest.everyRecordWithACollectionIsDetachedFromItsSources` |
 | Novo pacote ou nova dependência entre pacotes | Rever as regras de `ArchitectureTest` |
@@ -65,8 +66,8 @@ de ferramenta só entra com justificativa escrita ao lado, como as duas de `.git
 
 ## Lacunas conhecidas
 
-- O PIT cobre `archive`, `bytecode` e `analysis`. `application`, `export` e `cli` ficam de fora.
+- O PIT cobre o projeto inteiro, mas leva cerca de 16 minutos e só roda sob demanda.
 - A conferência do diretório central contra as entradas lidas só é exercitada pelo alvo de fuzzing que grava em
   disco, que é lento.
-- O CI roda em Linux com JDK 21 e JDK 25. O build local é em Windows com JDK 21. Não há CI em Windows nem em macOS.
+- O CI roda em Linux (JDK 21 e 25) e em Windows (JDK 21). Não há CI em macOS.
 - Não há medição de desempenho.

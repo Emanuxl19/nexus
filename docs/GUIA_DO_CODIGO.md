@@ -332,6 +332,9 @@ Cada arquivo responde a uma pergunta sobre as classes já lidas.
 | `ByteAccountingTest` | Cada tipo de entrada pulada (insegura, duplicada, módulo, outra, grande demais, dentro de biblioteca) conta no limite de bytes; duplicatas, arquivos aninhados e falha de leitura saem com o diagnóstico certo |
 | `HostileInputFuzzTest` | Alvos de fuzzing do Jazzer: parser de classe, analisador de arquivo e scanner de ZIP lido da memória; no build normal só reexecutam as sementes |
 | `analysis/AnalysisUnitsTest` | Os analisadores chamados direto sobre objetos do modelo montados à mão: diagnósticos de endpoint, identidade dos achados, anotações transacionais e de query, chamadas JPA, ordenação e classificação de referências, fronteiras do reconhecimento de SQL |
+| `GoldenReportTest` | Um resultado montado à mão, exportado em JSON, Markdown e GraphML e comparado byte a byte com os arquivos de referência em `src/test/resources/dev/nexus/golden/` |
+| `LimitsAndCliUnitsTest` | Validação dos limites e do Java alvo, o log de diagnósticos, o corte de achados, e o que os comandos imprimem e devolvem |
+| `DeadlineTest` | O orçamento de tempo com relógio controlado pelo teste, inclusive a checagem entre as entradas de uma biblioteca |
 | `ClassFileParserTest` | O parser chamado diretamente: famílias de instrução, anotação em campo, tetos de strings e chamadas, e classes montadas à mão (anotação aninhada demais, sem superclasse, descritor inválido) |
 | `NexusJarIT` | Executa o JAR empacotado como subprocesso e confere saídas e códigos |
 
