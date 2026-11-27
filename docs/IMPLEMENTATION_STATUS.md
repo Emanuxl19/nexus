@@ -246,6 +246,9 @@ Décima etapa, 27/11/2026: alvo de fuzzing `archiveStream` (scanner lido da mem�
 3,37 milhões de execuções em `archiveStream` e 12,7 milhões em `classBytes` (10 minutos cada), 6,4 mil em
 `archiveBytes` (5 minutos). `mvn -B -ntp clean verify` com código 0: Surefire 122, Failsafe 4, SpotBugs 0.
 
+Décima primeira etapa, 27/11/2026: `SECURITY.md`, `docs/TESTING_STRATEGY.md` e seis registros de decisão em
+`docs/adr/`. Só documentação; nenhum código alterado.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 

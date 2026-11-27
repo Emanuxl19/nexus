@@ -1,0 +1,13 @@
+# Registros de decisão de arquitetura
+
+Cada registro guarda uma decisão que não é óbvia lendo o código: o contexto, o que foi decidido e o que isso custa.
+Um registro não é editado depois de aceito; uma decisão nova que o substitua ganha outro número e cita o anterior.
+
+| Nº | Decisão | Data |
+|---|---|---|
+| [0001](0001-nunca-executar-o-artefato.md) | O artefato analisado nunca é carregado nem executado, e isso é regra de teste | 26/11/2026 |
+| [0002](0002-copia-defensiva-nos-records.md) | Records copiam as coleções que recebem, em vez de suprimir o alerta | 26/11/2026 |
+| [0003](0003-ratchet-de-cobertura-e-mutacao.md) | Limites de cobertura e de mutação só sobem | 26/11/2026 |
+| [0004](0004-limite-de-entradas-por-arquivo.md) | O limite de entradas vale por arquivo, não para a soma | 27/11/2026 |
+| [0005](0005-scanners-como-binarios-conferidos.md) | Gitleaks e OSV-Scanner como binários conferidos por checksum, fora do Maven | 27/11/2026 |
+| [0006](0006-pit-e-fuzzing-fora-do-verify.md) | PIT e fuzzing com mutação ficam fora do `verify` | 27/11/2026 |

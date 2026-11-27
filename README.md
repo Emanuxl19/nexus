@@ -174,6 +174,9 @@ src/test/java/
 Decisões de arquitetura em [`docs/02_ARQUITETURA.md`](docs/02_ARQUITETURA.md); estado, evidências de execução e
 pendências em [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md). Gates de qualidade
 (cobertura, SpotBugs, ArchUnit, formatação) e como rodá-los em [`docs/QUALITY_GATE.md`](docs/QUALITY_GATE.md).
+O que o NEXUS garante diante de um arquivo hostil em [`SECURITY.md`](SECURITY.md); que técnica de teste responde a
+que pergunta em [`docs/TESTING_STRATEGY.md`](docs/TESTING_STRATEGY.md); decisões registradas em
+[`docs/adr`](docs/adr/README.md).
 
 O código, as mensagens da CLI e o conteúdo dos relatórios estão em inglês; a documentação, em português.
 

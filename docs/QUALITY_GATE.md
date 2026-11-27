@@ -136,7 +136,7 @@ caminho de uma fixture. As regras padrão continuam ligadas.
 
 ## Mutation testing (PIT)
 
-Fica no perfil Maven `mutation`, fora do `verify`, porque leva cerca de dois minutos. Cobre só `dev.nexus.archive` e
+Fica no perfil Maven `mutation`, fora do `verify`, porque leva cerca de três minutos (2 min 46 s na última medição). Cobre só `dev.nexus.archive` e
 `dev.nexus.bytecode`.
 
 ```powershell
