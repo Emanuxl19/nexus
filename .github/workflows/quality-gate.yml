@@ -15,15 +15,20 @@ concurrency:
 
 jobs:
   quality-gate:
+    name: quality-gate (JDK ${{ matrix.java }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        java: ['21', '25']
     steps:
       # Actions are pinned to the commit of the release named in each comment (checked on 2026-11-27).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: ${{ matrix.java }}
           cache: maven
       - run: chmod +x mvnw
       - name: Build and quality gate
@@ -32,7 +37,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: quality-reports
+          name: quality-reports-jdk${{ matrix.java }}
           path: |
             target/surefire-reports/
             target/failsafe-reports/
