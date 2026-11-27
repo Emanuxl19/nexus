@@ -187,7 +187,7 @@ entrega como valor de anotação. Não toca em classes do artefato analisado.
 | Branches >= 90% em parsers | PASSED | `archive` 97,4% e `bytecode` 92,9% |
 | Segredos (Gitleaks) | PASSED | `scripts/security-scan.ps1`; fora do `mvn verify` |
 | Dependências vulneráveis (OSV-Scanner) | PASSED | `scripts/security-scan.ps1`; fora do `mvn verify` |
-| Mutation testing (PIT) | SKIPPED | fase 4 do roteiro |
+| Mutation testing (PIT) | PASSED | perfil `mutation`, 95% em `archive` e `bytecode`; fora do `mvn verify` e do CI |
 | Fuzzing (Jazzer) | SKIPPED | fase 4 |
 | Duplicação de código novo | SKIPPED | sem ferramenta de medição (PMD CPD ou SonarQube) |
 | CI | PASSED | primeira execução em 27/11/2026, `ubuntu-latest`, JDK 21 Temurin: `./mvnw -B -ntp clean verify` com sucesso. Também é a primeira execução em Linux |
