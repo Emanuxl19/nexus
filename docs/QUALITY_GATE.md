@@ -249,11 +249,16 @@ entrega como valor de anotação. Não toca em classes do artefato analisado.
 | Mutation testing (PIT) | PASSED | perfil `mutation`, 96% em `archive`, `bytecode` e `analysis`; fora do `mvn verify` e do CI |
 | Fuzzing (Jazzer) | PASSED | sementes no `mvn verify`; mutação sob demanda com `scripts/fuzz.ps1` |
 | Duplicação de código novo | SKIPPED | sem ferramenta de medição (PMD CPD ou SonarQube) |
-| CI | PASSED | primeira execução em 27/11/2026, `ubuntu-latest`, JDK 21 Temurin: `./mvnw -B -ntp clean verify` com sucesso. Também é a primeira execução em Linux |
+| CI | PASSED | `ubuntu-latest`, Temurin, JDK 21 e JDK 25 em matriz: `./mvnw -B -ntp clean verify` com sucesso nos dois (137 + 4 testes em cada). O código continua compilado para Java 21 |
 | Revisão independente desta etapa | SKIPPED | agente `code-reviewer` criado, ainda não usado sobre estas mudanças |
 
 As actions do workflow estão fixadas por SHA de commit: `checkout` v7.0.1, `setup-java` v6.3.0 e `upload-artifact`
 v7.0.2.
+
+No JDK 25 o build passa, mas duas bibliotecas de build e teste emitem aviso de API que o Java vai remover: o Jazzer
+(`sun.misc.Unsafe::objectFieldOffset` e carga de biblioteca nativa sem `--enable-native-access`) e o Spotless
+(`sun.misc.Unsafe::staticFieldBase`). Nenhuma está no JAR do NEXUS. Quando um JDK futuro bloquear essas chamadas, é
+preciso atualizar as duas.
 
 ## Extensões do Claude Code no repositório
 

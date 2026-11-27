@@ -68,5 +68,5 @@ de ferramenta só entra com justificativa escrita ao lado, como as duas de `.git
 - O PIT cobre `archive`, `bytecode` e `analysis`. `application`, `export` e `cli` ficam de fora.
 - A conferência do diretório central contra as entradas lidas só é exercitada pelo alvo de fuzzing que grava em
   disco, que é lento.
-- O CI roda só em Linux com JDK 21. O build local é em Windows com JDK 21. Não há execução em JDK 25.
+- O CI roda em Linux com JDK 21 e JDK 25. O build local é em Windows com JDK 21. Não há CI em Windows nem em macOS.
 - Não há medição de desempenho.
