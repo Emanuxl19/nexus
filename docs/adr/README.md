@@ -10,4 +10,4 @@ Um registro não é editado depois de aceito; uma decisão nova que o substitua 
 | [0003](0003-ratchet-de-cobertura-e-mutacao.md) | Limites de cobertura e de mutação só sobem | 26/11/2026 |
 | [0004](0004-limite-de-entradas-por-arquivo.md) | O limite de entradas vale por arquivo, não para a soma | 27/11/2026 |
 | [0005](0005-scanners-como-binarios-conferidos.md) | Gitleaks e OSV-Scanner como binários conferidos por checksum, fora do Maven | 27/11/2026 |
-| [0006](0006-pit-e-fuzzing-fora-do-verify.md) | PIT e fuzzing com mutação ficam fora do `verify` | 27/11/2026 |
+| [0006](0006-pit-e-fuzzing-fora-do-verify.md) | PIT e fuzzing com mutação ficam fora do `verify` (o PIT depois passou a cobrir também `analysis`; ver `QUALITY_GATE.md`) | 27/11/2026 |

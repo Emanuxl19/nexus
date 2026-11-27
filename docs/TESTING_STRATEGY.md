@@ -50,6 +50,7 @@ fuzzing achou a exceção não tratada. Cobertura mede o que foi executado, não
 |---|---|
 | Qualquer alteração de comportamento | Escrever o teste antes e vê-lo falhar; rodar `mvn clean verify` |
 | Código em `archive` ou `bytecode` | Além do acima: rodar o PIT e 60 segundos de fuzzing no alvo afetado |
+| Código em `analysis` | Além do primeiro item: rodar o PIT com `"-DtargetClasses=dev.nexus.analysis.*"` |
 | Novo ramo que pula ou corta uma entrada | Teste em `ByteAccountingTest` com conteúdo dentro da entrada pulada, e teste que afirma o diagnóstico |
 | Novo record com coleção | Acrescentá-lo a `ImmutabilityTest.everyRecordWithACollectionIsDetachedFromItsSources` |
 | Novo pacote ou nova dependência entre pacotes | Rever as regras de `ArchitectureTest` |
@@ -64,7 +65,7 @@ de ferramenta só entra com justificativa escrita ao lado, como as duas de `.git
 
 ## Lacunas conhecidas
 
-- O PIT cobre só `archive` e `bytecode`. `analysis` tem a menor cobertura de branches entre os pacotes de lógica.
+- O PIT cobre `archive`, `bytecode` e `analysis`. `application`, `export` e `cli` ficam de fora.
 - A conferência do diretório central contra as entradas lidas só é exercitada pelo alvo de fuzzing que grava em
   disco, que é lento.
 - O CI roda só em Linux com JDK 21. O build local é em Windows com JDK 21. Não há execução em JDK 25.

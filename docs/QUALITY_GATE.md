@@ -20,18 +20,18 @@ O script chama `mvnw -B -ntp clean verify` e devolve o código de saída do Mave
 |---|---|---|---|
 | JDK e Maven | Enforcer 3.7.0 | JDK >= 21, Maven >= 3.9 | PASSED |
 | Compilação | compiler 3.16.0 | `-Xlint:all` | PASSED |
-| Testes unitários | Surefire 3.6.1 | zero falhas | PASSED, 122 testes |
+| Testes unitários | Surefire 3.6.1 | zero falhas | PASSED, 137 testes |
 | Testes de integração | Failsafe 3.6.1 | zero falhas | PASSED, 4 testes |
 | Arquitetura | ArchUnit 1.5.1 | 8 regras em `ArchitectureTest` | PASSED |
-| Cobertura de linhas | JaCoCo 0.8.16 | >= 95% | PASSED, 95,13% (1975 de 2076) |
-| Cobertura de branches | JaCoCo 0.8.16 | >= 87% | PASSED, 87,60% (848 de 968) |
+| Cobertura de linhas | JaCoCo 0.8.16 | >= 96% | PASSED, 96,92% (2012 de 2076) |
+| Cobertura de branches | JaCoCo 0.8.16 | >= 91% | PASSED, 91,84% (889 de 968) |
 | Bugs e segurança | SpotBugs 4.10.5.0 + FindSecBugs 1.14.0 | zero achados, esforço máximo, prioridade média ou maior | PASSED, 0 achados em 87 classes |
-| Formatação | Spotless 3.12.0 | sem imports não usados, sem espaço no fim da linha, LF, nova linha final | PASSED, 101 arquivos |
+| Formatação | Spotless 3.12.0 | sem imports não usados, sem espaço no fim da linha, LF, nova linha final | PASSED, 102 arquivos |
 
 Os limites de cobertura ficam em `coverage.line.minimum` e `coverage.branch.minimum` no `pom.xml`. São um ratchet:
 foram fixados logo abaixo do valor medido e só podem subir. Começaram em 90% e 80%, subiram para 93% e 86% com os testes
-de entrada malformada e para 94% e 87% com os testes diretos do parser. A margem de branches é de 0,60 ponto
-(5 branches em 968).
+de entrada malformada e para 94% e 87% com os testes diretos do parser. A margem de branches é de 0,84 ponto
+(8 branches em 968).
 
 A cobertura vem só dos testes unitários. Os testes de integração rodam o JAR em outro processo e não entram na
 medição.
@@ -49,7 +49,7 @@ Cobertura por pacote depois das mudanças:
 
 | Pacote | Linhas | Branches |
 |---|---:|---:|
-| `analysis` | 91,7% | 81,9% |
+| `analysis` | 100,0% | 96,2% |
 | `application` | 90,2% | 88,3% |
 | `archive` | 98,8% | 97,4% |
 | `bytecode` | 99,3% | 92,9% |
@@ -136,8 +136,8 @@ caminho de uma fixture. As regras padrão continuam ligadas.
 
 ## Mutation testing (PIT)
 
-Fica no perfil Maven `mutation`, fora do `verify`, porque leva cerca de três minutos (2 min 46 s na última medição). Cobre só `dev.nexus.archive` e
-`dev.nexus.bytecode`.
+Fica no perfil Maven `mutation`, fora do `verify`, porque leva cerca de seis minutos nos três pacotes (362 s na última medição). Cobre `dev.nexus.archive`,
+`dev.nexus.bytecode` e `dev.nexus.analysis`.
 
 ```powershell
 .\mvnw.cmd -B -ntp -Pmutation "-Djacoco.skip=true" test-compile org.pitest:pitest-maven:mutationCoverage
@@ -151,7 +151,22 @@ PIT 1.30.2 com `pitest-junit5-plugin` 1.2.3 (ambos Apache 2.0); o plugin funcion
 | Primeira execução | 304 | 385 | 79% |
 | Depois de 21 testes novos | 366 | 385 | 95% |
 
-O build do perfil falha abaixo de 94% (`mutationThreshold`), pela mesma regra de ratchet da cobertura.
+Depois o perfil passou a cobrir também `dev.nexus.analysis`:
+
+| Medição em 27/11/2026 | Mutantes mortos | Total | Taxa |
+|---|---:|---:|---:|
+| `analysis`, primeira execução | 165 | 217 | 76% |
+| `analysis`, depois de 15 testes novos (`AnalysisUnitsTest`) | 205 | 217 | 94% |
+| Os três pacotes juntos | 575 | 602 | 96% |
+
+Em `analysis` os sobreviventes mostraram que nenhum teste notaria se o `id` de um achado ignorasse listas e mapas
+dentro do valor, se a detecção de anotações transacionais e de query fosse removida, ou se sumissem os diagnósticos
+de mapeamento múltiplo, conflito de `value` e `path` no tipo, anotação composta, herança e rotas programáticas.
+Os 15 testes passaram de primeira: o comportamento estava certo, só não era conferido.
+
+Os alvos podem ser trocados na linha de comando, por exemplo `"-DtargetClasses=dev.nexus.analysis.*"`.
+
+O build do perfil falha abaixo de 95% (`mutationThreshold`), pela mesma regra de ratchet da cobertura.
 
 O que os 75 sobreviventes da primeira execução mostraram, com cobertura de linhas já em 97% nesses pacotes:
 
@@ -231,7 +246,7 @@ entrega como valor de anotação. Não toca em classes do artefato analisado.
 | Branches >= 90% em parsers | PASSED | `archive` 97,4% e `bytecode` 92,9% |
 | Segredos (Gitleaks) | PASSED | job `security-scan` do CI e `scripts/security-scan.ps1`; fora do `mvn verify` |
 | Dependências vulneráveis (OSV-Scanner) | PASSED | job `security-scan` do CI e `scripts/security-scan.ps1`; fora do `mvn verify` |
-| Mutation testing (PIT) | PASSED | perfil `mutation`, 95% em `archive` e `bytecode`; fora do `mvn verify` e do CI |
+| Mutation testing (PIT) | PASSED | perfil `mutation`, 96% em `archive`, `bytecode` e `analysis`; fora do `mvn verify` e do CI |
 | Fuzzing (Jazzer) | PASSED | sementes no `mvn verify`; mutação sob demanda com `scripts/fuzz.ps1` |
 | Duplicação de código novo | SKIPPED | sem ferramenta de medição (PMD CPD ou SonarQube) |
 | CI | PASSED | primeira execução em 27/11/2026, `ubuntu-latest`, JDK 21 Temurin: `./mvnw -B -ntp clean verify` com sucesso. Também é a primeira execução em Linux |
@@ -252,7 +267,7 @@ Oito Skills Java de terceiros foram instaladas depois, a pedido; procedência e 
 
 ## Próximas etapas sugeridas
 
-1. Estender o PIT a `analysis`, que tem a pior cobertura de branches entre os pacotes de lógica.
+1. Estender o PIT a `application`, `export` e `cli`.
 2. Testes para os mutantes que restam: `pom.properties` duplicado no nível superior e prazo checado dentro de biblioteca.
 3. Repetir a rodada longa de fuzzing antes de cada versão.
 4. Atualizar versão e checksum dos scanners no workflow quando sair release novo (hoje é manual).

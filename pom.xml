@@ -37,8 +37,8 @@
     <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
 
     <!-- Ratchet: never lower these. See docs/QUALITY_GATE.md for the measured baseline. -->
-    <coverage.line.minimum>0.95</coverage.line.minimum>
-    <coverage.branch.minimum>0.87</coverage.branch.minimum>
+    <coverage.line.minimum>0.96</coverage.line.minimum>
+    <coverage.branch.minimum>0.91</coverage.branch.minimum>
 
     <archunit.version>1.5.1</archunit.version>
     <jazzer.version>0.30.0</jazzer.version>
@@ -366,10 +366,16 @@
   </build>
 
   <profiles>
-    <!-- Mutation testing of the two packages that read hostile input. Run: mvnw -Pmutation test-compile
+    <!-- Mutation testing of the parsers and of the analyzers. Run: mvnw -Pmutation test-compile
          org.pitest:pitest-maven:mutationCoverage. Kept out of verify because it takes minutes. -->
     <profile>
       <id>mutation</id>
+      <properties>
+        <!-- Both can be overridden on the command line, e.g. -DtargetClasses=dev.nexus.analysis.* -->
+        <targetClasses>dev.nexus.archive.*,dev.nexus.bytecode.*,dev.nexus.analysis.*</targetClasses>
+        <!-- Ratchet: measured 96% (575 of 602) on 2026-11-27 for the default targets. Never lower it. -->
+        <mutationThreshold>95</mutationThreshold>
+      </properties>
       <build>
         <plugins>
           <plugin>
@@ -384,10 +390,6 @@
               </dependency>
             </dependencies>
             <configuration>
-              <targetClasses>
-                <param>dev.nexus.archive.*</param>
-                <param>dev.nexus.bytecode.*</param>
-              </targetClasses>
               <targetTests>
                 <param>dev.nexus.*Test</param>
               </targetTests>
@@ -400,8 +402,6 @@
               </outputFormats>
               <timestampedReports>false</timestampedReports>
               <threads>4</threads>
-              <!-- Ratchet: measured 95% on 2026-11-27. Never lower it. -->
-              <mutationThreshold>94</mutationThreshold>
             </configuration>
           </plugin>
         </plugins>
