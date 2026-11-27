@@ -51,6 +51,12 @@ Opções comuns aos quatro comandos: `--target-java <release>` (padrão 21), `--
 `--max-input-bytes`, `--max-entries`, `--max-entry-bytes`, `--max-nested-jar-bytes`, `--max-total-bytes`,
 `--max-nested-depth`, `--time-budget-seconds`.
 
+No Windows, o atalho `nexus.cmd` na raiz do projeto encontra o Java 21 sozinho e dispensa o `java -jar`:
+
+```powershell
+.\nexus.cmd analyze app.jar --out relatorios --include-libs
+```
+
 PowerShell:
 
 ```powershell
