@@ -1,0 +1,15 @@
+# Gitleaks configuration. The default rules stay on; each allowlist below names one confirmed false positive.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Third-party skill text showing a hardcoded key as the example of what not to do"
+condition = "AND"
+paths = ['''^\.claude/skills/security-audit/SKILL\.md$''']
+regexes = ['''^sk-1234567890abcdef$''']
+
+[[allowlists]]
+description = "Resource path of a test fixture class, held in a constant whose name ends in API"
+condition = "AND"
+paths = ['''^src/test/java/dev/nexus/testing/Fixtures\.java$''']
+regexes = ['''^fixtures/web/ContractApi$''']
