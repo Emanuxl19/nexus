@@ -20,18 +20,18 @@ O script chama `mvnw -B -ntp clean verify` e devolve o código de saída do Mave
 |---|---|---|---|
 | JDK e Maven | Enforcer 3.7.0 | JDK >= 21, Maven >= 3.9 | PASSED |
 | Compilação | compiler 3.16.0 | `-Xlint:all` | PASSED |
-| Testes unitários | Surefire 3.6.1 | zero falhas | PASSED, 96 testes |
+| Testes unitários | Surefire 3.6.1 | zero falhas | PASSED, 108 testes |
 | Testes de integração | Failsafe 3.6.1 | zero falhas | PASSED, 4 testes |
 | Arquitetura | ArchUnit 1.5.1 | 8 regras em `ArchitectureTest` | PASSED |
-| Cobertura de linhas | JaCoCo 0.8.16 | >= 94% | PASSED, 94,76% (1954 de 2062) |
-| Cobertura de branches | JaCoCo 0.8.16 | >= 87% | PASSED, 87,21% (839 de 962) |
+| Cobertura de linhas | JaCoCo 0.8.16 | >= 94% | PASSED, 94,96% (1958 de 2062) |
+| Cobertura de branches | JaCoCo 0.8.16 | >= 87% | PASSED, 87,42% (841 de 962) |
 | Bugs e segurança | SpotBugs 4.10.5.0 + FindSecBugs 1.14.0 | zero achados, esforço máximo, prioridade média ou maior | PASSED, 0 achados em 87 classes |
-| Formatação | Spotless 3.12.0 | sem imports não usados, sem espaço no fim da linha, LF, nova linha final | PASSED, 98 arquivos |
+| Formatação | Spotless 3.12.0 | sem imports não usados, sem espaço no fim da linha, LF, nova linha final | PASSED, 99 arquivos |
 
 Os limites de cobertura ficam em `coverage.line.minimum` e `coverage.branch.minimum` no `pom.xml`. São um ratchet:
 foram fixados logo abaixo do valor medido e só podem subir. Começaram em 90% e 80%, subiram para 93% e 86% com os testes
-de entrada malformada e para 94% e 87% com os testes diretos do parser. A margem de branches é de 0,21 ponto
-(2 branches em 962).
+de entrada malformada e para 94% e 87% com os testes diretos do parser. A margem de branches é de 0,42 ponto
+(4 branches em 962).
 
 A cobertura vem só dos testes unitários. Os testes de integração rodam o JAR em outro processo e não entram na
 medição.
@@ -51,7 +51,7 @@ Cobertura por pacote depois das mudanças:
 |---|---:|---:|
 | `analysis` | 91,7% | 81,9% |
 | `application` | 90,2% | 88,3% |
-| `archive` | 97,5% | 96,4% |
+| `archive` | 98,8% | 97,4% |
 | `bytecode` | 99,3% | 92,9% |
 | `cli` | 88,6% | 80,0% |
 | `domain` | 97,7% | 72,7% |
@@ -131,6 +131,38 @@ O Gitleaks acusou dois falsos positivos na primeira execução, liberados em `.g
 a chave de exemplo no texto da Skill `security-audit` e a constante `CONTRACT_API` de `Fixtures.java`, que guarda o
 caminho de uma fixture. As regras padrão continuam ligadas.
 
+## Mutation testing (PIT)
+
+Fica no perfil Maven `mutation`, fora do `verify`, porque leva cerca de dois minutos. Cobre só `dev.nexus.archive` e
+`dev.nexus.bytecode`.
+
+```powershell
+.\mvnw.cmd -B -ntp -Pmutation "-Djacoco.skip=true" test-compile org.pitest:pitest-maven:mutationCoverage
+```
+
+PIT 1.30.2 com `pitest-junit5-plugin` 1.2.3 (ambos Apache 2.0); o plugin funcionou com JUnit 6.1.3. Relatório em
+`target/pit-reports/`.
+
+| Medição em 27/11/2026 | Mutantes mortos | Total | Taxa |
+|---|---:|---:|---:|
+| Primeira execução | 304 | 385 | 79% |
+| Depois de 21 testes novos | 366 | 385 | 95% |
+
+O build do perfil falha abaixo de 94% (`mutationThreshold`), pela mesma regra de ratchet da cobertura.
+
+O que os 75 sobreviventes da primeira execução mostraram, com cobertura de linhas já em 97% nesses pacotes:
+
+- Nenhum teste conferia a lista de tipos referenciados por origem, nem o ordinal das instruções, nem os nomes dos
+  modificadores. Apagar qualquer `addInternal` ou `add` de `Modifiers` não quebrava nada.
+- Os `drain` das entradas puladas podiam ser removidos sem falha. É a mesma classe de defeito que a revisão achou na
+  entrada-diretório: bytes lidos fora da contagem.
+- O diagnóstico `ARCHIVE_READ_FAILED` não tinha nenhuma asserção.
+
+Sobraram 19 (16 sobreviventes e 3 sem cobertura). Os que valem um teste futuro: `pom.properties` duplicado no nível
+superior, biblioteca aninhada que quebra no meio da leitura e o prazo checado dentro de biblioteca. O resto é fronteira
+equivalente (`>` contra `>=` em comprimentos) ou contador que nenhuma saída expõe. O teste de duplicata dentro de
+biblioteca foi escrito depois da última medição e ainda não entrou na taxa.
+
 ## Regras de arquitetura
 
 `ArchitectureTest` lê as classes de produção compiladas e verifica:
@@ -152,7 +184,7 @@ entrega como valor de anotação. Não toca em classes do artefato analisado.
 
 | Gate | Estado | Motivo |
 |---|---|---|
-| Branches >= 90% em parsers | PASSED | `archive` 96,4% e `bytecode` 92,9% |
+| Branches >= 90% em parsers | PASSED | `archive` 97,4% e `bytecode` 92,9% |
 | Segredos (Gitleaks) | PASSED | `scripts/security-scan.ps1`; fora do `mvn verify` |
 | Dependências vulneráveis (OSV-Scanner) | PASSED | `scripts/security-scan.ps1`; fora do `mvn verify` |
 | Mutation testing (PIT) | SKIPPED | fase 4 do roteiro |
@@ -176,7 +208,7 @@ Oito Skills Java de terceiros foram instaladas depois, a pedido; procedência e 
 
 ## Próximas etapas sugeridas
 
-1. PIT (mutation testing) em perfil separado, começando por `archive` e `bytecode`.
+1. Estender o PIT a `analysis`, que tem a pior cobertura de branches entre os pacotes de lógica.
 2. Ampliar `ImmutabilityTest` para os 13 records.
 3. Jazzer com alvo em `ClassFileParser` e `ArchiveScanner`.
 4. Levar Gitleaks e OSV-Scanner para o CI.

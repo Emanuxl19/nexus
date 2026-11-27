@@ -45,6 +45,8 @@
     <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
     <findsecbugs.version>1.14.0</findsecbugs.version>
     <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
+    <pitest.version>1.30.2</pitest.version>
+    <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
   </properties>
 
   <dependencyManagement>
@@ -355,4 +357,48 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <!-- Mutation testing of the two packages that read hostile input. Run: mvnw -Pmutation test-compile
+         org.pitest:pitest-maven:mutationCoverage. Kept out of verify because it takes minutes. -->
+    <profile>
+      <id>mutation</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.pitest</groupId>
+            <artifactId>pitest-maven</artifactId>
+            <version>${pitest.version}</version>
+            <dependencies>
+              <dependency>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-junit5-plugin</artifactId>
+                <version>${pitest-junit5-plugin.version}</version>
+              </dependency>
+            </dependencies>
+            <configuration>
+              <targetClasses>
+                <param>dev.nexus.archive.*</param>
+                <param>dev.nexus.bytecode.*</param>
+              </targetClasses>
+              <targetTests>
+                <param>dev.nexus.*Test</param>
+              </targetTests>
+              <excludedTestClasses>
+                <param>dev.nexus.ArchitectureTest</param>
+              </excludedTestClasses>
+              <outputFormats>
+                <outputFormat>HTML</outputFormat>
+                <outputFormat>XML</outputFormat>
+              </outputFormats>
+              <timestampedReports>false</timestampedReports>
+              <threads>4</threads>
+              <!-- Ratchet: measured 95% on 2026-11-27. Never lower it. -->
+              <mutationThreshold>94</mutationThreshold>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

@@ -17,12 +17,19 @@ import dev.nexus.domain.ClassOrigin;
 import dev.nexus.domain.FieldInfo;
 import dev.nexus.domain.StringConstant;
 import dev.nexus.testing.Fixtures;
+import dev.nexus.domain.MethodInfo;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.Label;
+import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 
 /** The parser called directly, on instruction families and on class files no compiler would produce. */
 class ClassFileParserTest {
@@ -129,6 +136,115 @@ class ClassFileParserTest {
         ClassParseException failure = assertThrows(ClassParseException.class,
                 () -> parse(writer.toByteArray(), KEEP_ALL, new ParseBudget(1, 1)));
         assertEquals("class file is malformed (IllegalArgumentException)", failure.getMessage());
+    }
+
+    @Test
+    void everySourceOfATypeReferenceIsRecordedAndEveryInstructionAdvancesTheOrdinal() {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC | Opcodes.ACC_SUPER, "t/Self", null, "t/Sup",
+                new String[] {"t/Itf"});
+        writer.visitAnnotation("Lt/ClassAnn;", true).visitEnd();
+        MethodVisitor method = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "run",
+                "(Lt/Arg;)Lt/Ret;", null, new String[] {"t/Exc"});
+        method.visitAnnotation("Lt/MethAnn;", true).visitEnd();
+        method.visitCode();
+        Label start = new Label();
+        Label end = new Label();
+        method.visitTryCatchBlock(start, end, end, "t/Caught");
+        method.visitLabel(start);
+        method.visitTypeInsn(Opcodes.NEW, "t/New");
+        method.visitFieldInsn(Opcodes.GETSTATIC, "t/FOwner", "field", "Lt/FType;");
+        method.visitMethodInsn(Opcodes.INVOKESTATIC, "t/MOwner", "call", "(Lt/MArg;)Lt/MRet;", false);
+        method.visitInvokeDynamicInsn("dyn", "(Lt/IArg;)Lt/IRet;",
+                new Handle(Opcodes.H_INVOKESTATIC, "t/Boot", "bootstrap", "()V", false),
+                new Handle(Opcodes.H_INVOKESTATIC, "t/HOwner", "target", "()V", false),
+                Type.getType("Lt/TArg;"), Type.getMethodType("(Lt/MtArg;)V"));
+        method.visitLdcInsn("kept");
+        method.visitLdcInsn(Type.getType("Lt/Ldc;"));
+        method.visitLdcInsn("last");
+        method.visitMultiANewArrayInsn("[[Lt/Multi;", 2);
+        method.visitLabel(end);
+        method.visitInsn(Opcodes.RETURN);
+        method.visitMaxs(0, 0);
+        method.visitEnd();
+        writer.visitEnd();
+
+        ParsedClass parsed = parse(writer.toByteArray(), KEEP_ALL, new ParseBudget(100, 100));
+
+        assertEquals(Set.of("t.Sup", "t.Itf", "t.ClassAnn", "t.Arg", "t.Ret", "t.Exc", "t.MethAnn", "t.Caught",
+                "t.New", "t.FOwner", "t.FType", "t.MOwner", "t.MArg", "t.MRet", "t.IArg", "t.IRet", "t.Boot",
+                "t.HOwner", "t.TArg", "t.MtArg", "t.Ldc", "t.Multi"), Set.copyOf(parsed.info().referencedTypes()));
+        assertEquals(List.of("INVOKESTATIC@2", "INVOKEDYNAMIC@3"), parsed.callSites().stream()
+                .map(site -> site.opcode() + "@" + site.instructionOrdinal()).toList());
+        assertEquals(List.of("t.HOwner#target()V"), parsed.callSites().get(1).bootstrap().methodHandles());
+        assertEquals(List.of("kept@4", "last@6"), parsed.strings().stream()
+                .map(constant -> constant.value() + "@" + constant.instructionOrdinal()).toList());
+        assertEquals(9, Fixtures.method(parsed.info(), "run", "(Lt/Arg;)Lt/Ret;").instructionCount());
+    }
+
+    @Test
+    void accessFlagsAreNamedPerKindAndPseudoFlagsStayOutOfTheStoredValue() {
+        int classFlags = Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED | Opcodes.ACC_PRIVATE | Opcodes.ACC_STATIC
+                | Opcodes.ACC_FINAL | Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE | Opcodes.ACC_ANNOTATION
+                | Opcodes.ACC_ENUM | Opcodes.ACC_RECORD | Opcodes.ACC_MODULE | Opcodes.ACC_SYNTHETIC
+                | Opcodes.ACC_DEPRECATED;
+        int fieldFlags = Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL | Opcodes.ACC_VOLATILE
+                | Opcodes.ACC_TRANSIENT | Opcodes.ACC_ENUM | Opcodes.ACC_SYNTHETIC | Opcodes.ACC_DEPRECATED;
+        int methodFlags = Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC | Opcodes.ACC_FINAL | Opcodes.ACC_ABSTRACT
+                | Opcodes.ACC_SYNCHRONIZED | Opcodes.ACC_NATIVE | Opcodes.ACC_STRICT | Opcodes.ACC_BRIDGE
+                | Opcodes.ACC_VARARGS | Opcodes.ACC_SYNTHETIC | Opcodes.ACC_DEPRECATED;
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit(Opcodes.V17, classFlags, "flags/All", null, "java/lang/Object", null);
+        writer.visitField(fieldFlags, "field", "I", null, null).visitEnd();
+        writer.visitMethod(methodFlags, "method", "()V", null, null).visitEnd();
+        writer.visitEnd();
+
+        ClassInfo info = parse(writer.toByteArray(), KEEP_ALL, new ParseBudget(1, 1)).info();
+        FieldInfo field = info.fields().get(0);
+        MethodInfo method = info.methods().get(0);
+
+        assertEquals(List.of("public", "protected", "private", "static", "final", "abstract", "interface",
+                "annotation", "enum", "record", "module", "synthetic", "deprecated"), info.modifiers());
+        assertEquals(List.of("public", "static", "final", "volatile", "transient", "enum", "synthetic",
+                "deprecated"), field.modifiers());
+        assertEquals(List.of("public", "static", "final", "abstract", "synchronized", "native", "strictfp",
+                "bridge", "varargs", "synthetic", "deprecated"), method.modifiers());
+        assertEquals(classFlags & 0xFFFF, info.accessFlags());
+        assertEquals(fieldFlags & 0xFFFF, field.accessFlags());
+        assertEquals(methodFlags & 0xFFFF, method.accessFlags());
+    }
+
+    @Test
+    void majorAndMinorVersionAreReadSeparately() {
+        ClassWriter writer = new ClassWriter(0);
+        writer.visit((3 << 16) | Opcodes.V1_8, Opcodes.ACC_PUBLIC, "v/Old", null, "java/lang/Object", null);
+        writer.visitEnd();
+
+        ClassInfo info = parse(writer.toByteArray(), KEEP_ALL, new ParseBudget(1, 1)).info();
+
+        assertEquals(52, info.majorVersion());
+        assertEquals(3, info.minorVersion());
+    }
+
+    @Test
+    void headerChecksNameTheActualProblem() {
+        byte[] valid = Fixtures.classBytes(INSTRUCTIONS);
+
+        byte[] nineBytes = Arrays.copyOf(valid, 9);
+        assertEquals("not a class file (magic number missing)", assertThrows(ClassParseException.class,
+                () -> parse(nineBytes, KEEP_ALL, new ParseBudget(1, 1))).getMessage());
+
+        byte[] tenBytes = Arrays.copyOf(valid, 10);
+        assertTrue(assertThrows(ClassParseException.class,
+                () -> parse(tenBytes, KEEP_ALL, new ParseBudget(1, 1))).getMessage()
+                .startsWith("class file is malformed"));
+
+        byte[] highVersion = valid.clone();
+        highVersion[6] = 1;
+        highVersion[7] = 0;
+        assertEquals("class file major version 256 is not supported by the bundled ASM",
+                assertThrows(ClassParseException.class,
+                        () -> parse(highVersion, KEEP_ALL, new ParseBudget(1, 1))).getMessage());
     }
 
     private ParsedClass parse(byte[] bytes, Predicate<String> retain, ParseBudget budget) {

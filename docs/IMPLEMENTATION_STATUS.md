@@ -225,6 +225,11 @@ testes. `mvn -B -ntp clean verify` com código 0: Surefire 96, Failsafe 4, SpotB
 do workflow fixadas por SHA. Primeiro push para o repositório privado no GitHub e primeira execução do CI
 (Linux, JDK 21): sucesso.
 
+Sétima etapa, 27/11/2026: PIT 1.30.2 no perfil `mutation`, só em `archive` e `bytecode`. Primeira medição 79%
+(304 de 385); depois de 21 testes novos (`ByteAccountingTest` e quatro em `ClassFileParserTest`), 95% (366 de 385).
+Limite do perfil em 94%. `mvn -B -ntp clean verify` com código 0: Surefire 108, Failsafe 4, linhas 94,96%, branches
+87,42%, SpotBugs 0.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 
