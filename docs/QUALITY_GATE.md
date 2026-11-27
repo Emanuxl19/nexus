@@ -158,10 +158,11 @@ entrega como valor de anotação. Não toca em classes do artefato analisado.
 | Mutation testing (PIT) | SKIPPED | fase 4 do roteiro |
 | Fuzzing (Jazzer) | SKIPPED | fase 4 |
 | Duplicação de código novo | SKIPPED | sem ferramenta de medição (PMD CPD ou SonarQube) |
-| CI | não executado | `.github/workflows/quality-gate.yml` foi escrito, mas não há remoto nem push |
+| CI | PASSED | primeira execução em 27/11/2026, `ubuntu-latest`, JDK 21 Temurin: `./mvnw -B -ntp clean verify` com sucesso. Também é a primeira execução em Linux |
 | Revisão independente desta etapa | SKIPPED | agente `code-reviewer` criado, ainda não usado sobre estas mudanças |
 
-Antes do primeiro push, confirmar as versões das actions do workflow e fixá-las por SHA.
+As actions do workflow estão fixadas por SHA de commit: `checkout` v7.0.1, `setup-java` v6.3.0 e `upload-artifact`
+v7.0.2.
 
 ## Extensões do Claude Code no repositório
 

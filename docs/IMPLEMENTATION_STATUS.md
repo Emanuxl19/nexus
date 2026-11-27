@@ -222,7 +222,8 @@ contagem ZIP64 (`0xFFFF`) gera `ARCHIVE_ENTRY_COUNT_UNVERIFIED` em vez de deslig
 Sexta etapa, 27/11/2026: `maxEntries` passou a valer por arquivo (cada biblioteca aninhada conta à parte), com dois
 testes. `mvn -B -ntp clean verify` com código 0: Surefire 96, Failsafe 4, SpotBugs 0. Gitleaks 8.30.1 e OSV-Scanner
 2.7.1 baixados dos releases oficiais com checksum conferido: sem segredos e sem vulnerabilidades conhecidas. Actions
-do workflow fixadas por SHA.
+do workflow fixadas por SHA. Primeiro push para o repositório privado no GitHub e primeira execução do CI
+(Linux, JDK 21): sucesso.
 
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
@@ -230,6 +231,6 @@ independente das mudanças.
 ## Próximos passos sugeridos
 
 1. Rodar o build em Linux para validar a portabilidade (o wrapper já rodou no Windows em 26/11/2026).
-2. Configurar CI (build com JDK 21 e 25).
+2. Ampliar o CI para JDK 25 (hoje roda só JDK 21).
 3. Decidir se o repositório recebe o primeiro commit e uma licença própria.
 4. v0.2: hierarquia de tipos para reduzir `UNRESOLVED`, anotações compostas, visualização decompilada opcional.
