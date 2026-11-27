@@ -263,6 +263,12 @@ inteiro: os pacotes que faltavam mediram 60% (295 de 489); com `GoldenReportTest
 para teste e não estoura mais com orçamento muito grande. `mvn -B -ntp clean verify` com código 0: Surefire 152,
 Failsafe 4, linhas 97,26% (2022 de 2079), branches 93,40% (906 de 970), SpotBugs 0. Ratchet em 97% e 93%.
 
+Décima quinta etapa, 27/11/2026: workflow `Deep Checks` (PIT e fuzzing semanais, com disparo manual) e remoção
+do corte morto de referências de chamada em `ArtifactAnalyzer.assemble`. `mvn -B -ntp clean verify` com código 0:
+Surefire 152, Failsafe 4, linhas 97,40% (2022 de 2076), branches 93,49% (905 de 968), SpotBugs 0. Primeira execução
+do workflow no GitHub com sucesso: PIT 1023 de 1088 (94%) em 8 min 13 s; fuzzing de 5 minutos por alvo com 24,8
+milhões (`classBytes`), 7,7 milhões (`archiveStream`) e 760 mil (`archiveBytes`) execuções, sem achados.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 

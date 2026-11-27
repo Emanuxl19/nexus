@@ -23,8 +23,8 @@ O script chama `mvnw -B -ntp clean verify` e devolve o código de saída do Mave
 | Testes unitários | Surefire 3.6.1 | zero falhas | PASSED, 152 testes |
 | Testes de integração | Failsafe 3.6.1 | zero falhas | PASSED, 4 testes |
 | Arquitetura | ArchUnit 1.5.1 | 8 regras em `ArchitectureTest` | PASSED |
-| Cobertura de linhas | JaCoCo 0.8.16 | >= 97% | PASSED, 97,26% (2022 de 2079) |
-| Cobertura de branches | JaCoCo 0.8.16 | >= 93% | PASSED, 93,40% (906 de 970) |
+| Cobertura de linhas | JaCoCo 0.8.16 | >= 97% | PASSED, 97,40% (2022 de 2076) |
+| Cobertura de branches | JaCoCo 0.8.16 | >= 93% | PASSED, 93,49% (905 de 968) |
 | Bugs e segurança | SpotBugs 4.10.5.0 + FindSecBugs 1.14.0 | zero achados, esforço máximo, prioridade média ou maior | PASSED, 0 achados em 87 classes |
 | Formatação | Spotless 3.12.0 | sem imports não usados, sem espaço no fim da linha, LF, nova linha final | PASSED, 106 arquivos |
 
@@ -179,7 +179,9 @@ monta um resultado à mão, exporta nos três formatos e compara byte a byte com
 versão da ferramenta, então mudam a cada versão.
 
 O PIT também mostrou código morto: o corte de referências de chamada em `ArtifactAnalyzer.assemble` nunca
-acontece, porque o teto já é aplicado na leitura das classes (`ParseBudget`). Ficou como está.
+acontecia, porque há uma referência por ponto de chamada e o teto já é aplicado na leitura das classes
+(`ParseBudget`). O trecho foi removido; `ReviewRegressionTest` e `RobustnessTest` continuam conferindo que o
+resultado respeita `maxCallEdges` e sai marcado como parcial.
 
 Os alvos podem ser trocados na linha de comando, por exemplo `"-DtargetClasses=dev.nexus.archive.*"`, para uma
 rodada rápida em um pacote.
@@ -210,7 +212,7 @@ toda leitura interrompida deixa diagnóstico de erro. As únicas falhas aceitas 
 - No `mvn verify`, os alvos só reexecutam as sementes de `src/test/resources/dev/nexus/HostileInputFuzzTestInputs/`
   (10 execuções, sem mutação). É determinístico.
 - Para mutar de verdade: `.\scripts\fuzz.ps1 <alvo> [duração]`, por exemplo `.\scripts\fuzz.ps1 archiveStream 10m`.
-  O padrão é 60 segundos. Não roda no CI.
+  O padrão é 60 segundos. No CI, roda uma vez por semana (ver "Execução agendada").
 - O corpus que o Jazzer acumula fica em `.cifuzz-corpus/`, fora do Git. Se essa pasta existir, o `verify` a reexecuta
   também, o que muda a contagem de testes e a cobertura local; os números deste documento foram medidos sem ela.
 
@@ -240,6 +242,31 @@ Limite: `archiveBytes` faz poucas execuções por segundo porque grava arquivo e
 só ele exercita (conferência do diretório central contra as entradas lidas) continua pouco explorado; o resto do
 leitor de ZIP é coberto por `archiveStream`.
 
+## Execução agendada (Deep Checks)
+
+`.github/workflows/deep-checks.yml` roda toda segunda-feira às 06:00 UTC e também por disparo manual
+(`gh workflow run deep-checks.yml -f fuzz_duration=5m`). Tem quatro jobs em Linux com JDK 21: o PIT no projeto
+inteiro e um job de fuzzing por alvo, 5 minutos cada por padrão. A duração aceita de segundos a 1 hora e é
+validada antes de chegar ao Maven.
+
+Se o PIT ficar abaixo do limite ou o Jazzer achar uma entrada que quebra uma garantia, o job falha. O relatório do
+PIT é publicado como artefato `pit-report`; uma entrada encontrada pelo fuzzing sai no artefato
+`fuzz-findings-<alvo>` e deve ser tratada como dado hostil: vira semente e teste, nunca é executada.
+
+Primeira execução, em 27/11/2026 (disparo manual, commit `b1ecf4e`), tudo com sucesso:
+
+| Job | Duração | Resultado |
+|---|---:|---|
+| PIT | 8 min 13 s | 1023 mortos de 1088 (94%) |
+| `classBytes` | 5 min 35 s | 24,8 milhões de execuções, 0 achados |
+| `archiveStream` | 5 min 26 s | 7,7 milhões de execuções, 0 achados |
+| `archiveBytes` | 5 min 25 s | 760 mil execuções, 0 achados |
+
+São cerca de 27 minutos de GitHub Actions por semana (cada job arredonda para cima). O GitHub desliga agendamentos
+de repositório sem atividade por 60 dias; nesse caso basta reativar o workflow na aba Actions.
+
+O total de mutantes caiu de 1091 para 1088 porque o trecho morto de `ArtifactAnalyzer` foi removido.
+
 ## Regras de arquitetura
 
 `ArchitectureTest` lê as classes de produção compiladas e verifica:
@@ -264,8 +291,8 @@ entrega como valor de anotação. Não toca em classes do artefato analisado.
 | Branches >= 90% em parsers | PASSED | `archive` 97,4% e `bytecode` 92,9% |
 | Segredos (Gitleaks) | PASSED | job `security-scan` do CI e `scripts/security-scan.ps1`; fora do `mvn verify` |
 | Dependências vulneráveis (OSV-Scanner) | PASSED | job `security-scan` do CI e `scripts/security-scan.ps1`; fora do `mvn verify` |
-| Mutation testing (PIT) | PASSED | perfil `mutation`, 94% no projeto inteiro; fora do `mvn verify` e do CI |
-| Fuzzing (Jazzer) | PASSED | sementes no `mvn verify`; mutação sob demanda com `scripts/fuzz.ps1` |
+| Mutation testing (PIT) | PASSED | perfil `mutation`, 94% no projeto inteiro; fora do `mvn verify`; semanal no workflow `Deep Checks` |
+| Fuzzing (Jazzer) | PASSED | sementes no `mvn verify`; mutação com `scripts/fuzz.ps1` e semanal no workflow `Deep Checks` |
 | Duplicação de código novo | SKIPPED | sem ferramenta de medição (PMD CPD ou SonarQube) |
 | CI | PASSED | Temurin em matriz: Linux com JDK 21, Linux com JDK 25 e Windows com JDK 21. `./mvnw -B -ntp clean verify` com sucesso nos três, nenhum teste pulado. O código continua compilado para Java 21 |
 | Revisão independente desta etapa | SKIPPED | agente `code-reviewer` criado, ainda não usado sobre estas mudanças |
@@ -290,8 +317,6 @@ Oito Skills Java de terceiros foram instaladas depois, a pedido; procedência e 
 
 ## Próximas etapas sugeridas
 
-1. Remover ou justificar o corte morto de referências de chamada em `ArtifactAnalyzer.assemble`.
-2. PIT e fuzzing em execução agendada no CI (hoje só sob demanda).
-3. Repetir a rodada longa de fuzzing antes de cada versão.
-4. Atualizar versão e checksum dos scanners no workflow quando sair release novo (hoje é manual).
-5. Testes diferenciais contra `javap` e `jdeps` do JDK.
+1. Repetir a rodada longa de fuzzing antes de cada versão.
+2. Atualizar versão e checksum dos scanners no workflow quando sair release novo (hoje é manual).
+3. Testes diferenciais contra `javap` e `jdeps` do JDK.

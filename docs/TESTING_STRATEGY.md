@@ -24,7 +24,7 @@ em `QUALITY_GATE.md`. Este documento explica que técnica responde a que pergunt
 | Cobertura mínima | Algum código novo ficou sem teste que o execute? | JaCoCo, limites no `pom.xml` | `mvn verify`, CI |
 | Análise estática | Há padrão de defeito ou de segurança conhecido? | SpotBugs com FindSecBugs | `mvn verify`, CI |
 | Mutation testing | Os testes notariam se esta linha fizesse outra coisa? | PIT, perfil `mutation` | Sob demanda |
-| Fuzzing | Existe entrada que ninguém pensou em escrever e que quebra uma garantia? | `HostileInputFuzzTest`, `scripts/fuzz.ps1` | Sementes em todo `verify`; mutação sob demanda |
+| Fuzzing | Existe entrada que ninguém pensou em escrever e que quebra uma garantia? | `HostileInputFuzzTest`, `scripts/fuzz.ps1` | Sementes em todo `verify`; mutação semanal no CI (`Deep Checks`) e sob demanda |
 | Segredos e dependências | Vazou credencial? Alguma dependência tem vulnerabilidade conhecida? | Gitleaks, OSV-Scanner | CI, `scripts/security-scan.ps1` |
 | Revisão independente | Um leitor sem o contexto de quem escreveu acha defeito? | agente `code-reviewer` | Ao fim de cada bloco de mudanças |
 
@@ -66,7 +66,7 @@ de ferramenta só entra com justificativa escrita ao lado, como as duas de `.git
 
 ## Lacunas conhecidas
 
-- O PIT cobre o projeto inteiro, mas leva cerca de 16 minutos e só roda sob demanda.
+- O PIT cobre o projeto inteiro, mas leva cerca de 16 minutos localmente (8 no CI); roda uma vez por semana no workflow `Deep Checks` e sob demanda, não a cada push.
 - A conferência do diretório central contra as entradas lidas só é exercitada pelo alvo de fuzzing que grava em
   disco, que é lento.
 - O CI roda em Linux (JDK 21 e 25) e em Windows (JDK 21). Não há CI em macOS.
