@@ -242,6 +242,10 @@ Teste novo para biblioteca aninhada que quebra no meio da leitura. `mvn -B -ntp 
 Surefire 118, Failsafe 4, linhas 95,13% (1975 de 2076), branches 87,60% (848 de 968), SpotBugs 0. Ratchet de
 linhas em 95%.
 
+Décima etapa, 27/11/2026: alvo de fuzzing `archiveStream` (scanner lido da memória) e rodada longa sem achados:
+3,37 milhões de execuções em `archiveStream` e 12,7 milhões em `classBytes` (10 minutos cada), 6,4 mil em
+`archiveBytes` (5 minutos). `mvn -B -ntp clean verify` com código 0: Surefire 122, Failsafe 4, SpotBugs 0.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 

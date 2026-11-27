@@ -6,6 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.code_intelligence.jazzer.junit.FuzzTest;
 import dev.nexus.application.ArtifactAnalyzer;
 import dev.nexus.application.InputRejectedException;
+import dev.nexus.archive.ArchiveScan;
+import dev.nexus.archive.ArchiveScanner;
+import dev.nexus.archive.ClassEntry;
+import dev.nexus.archive.EntryNames;
 import dev.nexus.bytecode.ClassFileParser;
 import dev.nexus.bytecode.ClassParseException;
 import dev.nexus.bytecode.ParseBudget;
@@ -14,9 +18,14 @@ import dev.nexus.domain.AnalysisLimits;
 import dev.nexus.domain.AnalysisOptions;
 import dev.nexus.domain.AnalysisResult;
 import dev.nexus.domain.ClassOrigin;
+import dev.nexus.infrastructure.Deadline;
+import dev.nexus.infrastructure.DiagnosticLog;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Fuzz targets for the two readers of hostile input. Without JAZZER_FUZZ set they replay the seed inputs as plain
@@ -29,6 +38,7 @@ class HostileInputFuzzTest {
 
     private final ClassFileParser parser = new ClassFileParser();
     private final ArtifactAnalyzer analyzer = new ArtifactAnalyzer();
+    private final ArchiveScanner scanner = new ArchiveScanner();
 
     @FuzzTest(maxDuration = "60s")
     void classBytes(byte[] data) {
@@ -56,6 +66,29 @@ class HostileInputFuzzTest {
             assertNotNull(expected.getMessage());
         } finally {
             Files.deleteIfExists(file);
+        }
+    }
+
+    /** The scanner alone, fed from memory: far more executions per second than the target that writes a file. */
+    @FuzzTest(maxDuration = "60s")
+    void archiveStream(byte[] data) {
+        DiagnosticLog log = new DiagnosticLog(1_000);
+        List<ClassEntry> delivered = new ArrayList<>();
+        ArchiveScan scan = scanner.scan(new ByteArrayInputStream(data), OPTIONS, Deadline.startingNow(5_000), log,
+                delivered::add);
+
+        assertNotNull(scan);
+        assertTrue(scan.entryCount() >= scan.topLevelEntryCount());
+        long totalBytes = 0;
+        for (ClassEntry entry : delivered) {
+            String inner = entry.path().substring(entry.path().indexOf("!/") + 1);
+            assertTrue(EntryNames.unsafeReason(inner.startsWith("/") ? inner.substring(1) : inner) == null,
+                    entry.path());
+            totalBytes += entry.bytes().length;
+        }
+        assertTrue(totalBytes <= OPTIONS.limits().maxTotalBytes());
+        if (scan.readFailed() || scan.stoppedByLimit()) {
+            assertTrue(log.hasErrors());
         }
     }
 }

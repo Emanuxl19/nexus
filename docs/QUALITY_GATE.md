@@ -20,7 +20,7 @@ O script chama `mvnw -B -ntp clean verify` e devolve o código de saída do Mave
 |---|---|---|---|
 | JDK e Maven | Enforcer 3.7.0 | JDK >= 21, Maven >= 3.9 | PASSED |
 | Compilação | compiler 3.16.0 | `-Xlint:all` | PASSED |
-| Testes unitários | Surefire 3.6.1 | zero falhas | PASSED, 118 testes |
+| Testes unitários | Surefire 3.6.1 | zero falhas | PASSED, 122 testes |
 | Testes de integração | Failsafe 3.6.1 | zero falhas | PASSED, 4 testes |
 | Arquitetura | ArchUnit 1.5.1 | 8 regras em `ArchitectureTest` | PASSED |
 | Cobertura de linhas | JaCoCo 0.8.16 | >= 95% | PASSED, 95,13% (1975 de 2076) |
@@ -168,13 +168,16 @@ biblioteca foi escrito depois da última medição e ainda não entrou na taxa.
 
 ## Fuzzing (Jazzer)
 
-`HostileInputFuzzTest` tem dois alvos: `classBytes` entrega bytes a `ClassFileParser`, e `archiveBytes` grava os bytes
-num arquivo temporário e chama `ArtifactAnalyzer`. As únicas falhas aceitas são `ClassParseException` e
+`HostileInputFuzzTest` tem três alvos: `classBytes` entrega bytes a `ClassFileParser`; `archiveBytes` grava os bytes
+num arquivo temporário e chama `ArtifactAnalyzer`; `archiveStream` entrega os bytes direto a `ArchiveScanner`, da
+memória, e confere que nenhuma classe entregue tem nome inseguro, que o total entregue respeita `maxTotalBytes` e que
+toda leitura interrompida deixa diagnóstico de erro. As únicas falhas aceitas são `ClassParseException` e
 `InputRejectedException`. Jazzer 0.30.0 (Apache 2.0), dependência de teste; funcionou com JUnit 6.1.3.
 
 - No `mvn verify`, os alvos só reexecutam as sementes de `src/test/resources/dev/nexus/HostileInputFuzzTestInputs/`
-  (6 execuções, sem mutação). É determinístico.
-- Para mutar de verdade: `.\scriptsuzz.ps1 classBytes` ou `archiveBytes`, 60 segundos cada. Não roda no CI.
+  (10 execuções, sem mutação). É determinístico.
+- Para mutar de verdade: `.\scripts\fuzz.ps1 <alvo> [duração]`, por exemplo `.\scripts\fuzz.ps1 archiveStream 10m`.
+  O padrão é 60 segundos. Não roda no CI.
 - O corpus que o Jazzer acumula fica em `.cifuzz-corpus/`, fora do Git. Se essa pasta existir, o `verify` a reexecuta
   também, o que muda a contagem de testes e a cobertura local; os números deste documento foram medidos sem ela.
 
@@ -186,14 +189,23 @@ Resultado em 27/11/2026:
 | `classBytes`, depois da correção | 440 mil | 0 |
 | `archiveBytes` | 837 | 0 |
 
+Rodada longa, mesma data:
+
+| Alvo | Duração | Execuções | Achados |
+|---|---:|---:|---|
+| `archiveStream` | 10 min | 3,37 milhões | 0 |
+| `classBytes` | 10 min | 12,7 milhões | 0 |
+| `archiveBytes` | 5 min | 6,4 mil | 0 |
+
 Defeito encontrado e corrigido: uma anotação cujo tipo é um descritor de método (`()V`) faz o ASM lançar
 `AssertionError`. O parser só capturava `RuntimeException` e `StackOverflowError`, e o analisador só captura
 `ClassParseException`, então uma única classe hostil derrubava a análise inteira em vez de gerar
 `CLASS_PARSE_FAILED`. Agora o parser converte o erro em "class file is malformed (AssertionError)". A entrada que
 quebrou virou semente, e há um teste em `ClassFileParserTest` que monta o caso à mão.
 
-Limite: `archiveBytes` faz poucas execuções por segundo porque grava arquivo em disco a cada entrada, e 60 segundos
-exploram pouco do formato ZIP. Vale uma rodada longa antes de uma versão.
+Limite: `archiveBytes` faz poucas execuções por segundo porque grava arquivo em disco a cada entrada. O caminho que
+só ele exercita (conferência do diretório central contra as entradas lidas) continua pouco explorado; o resto do
+leitor de ZIP é coberto por `archiveStream`.
 
 ## Regras de arquitetura
 
@@ -242,6 +254,6 @@ Oito Skills Java de terceiros foram instaladas depois, a pedido; procedência e 
 
 1. Estender o PIT a `analysis`, que tem a pior cobertura de branches entre os pacotes de lógica.
 2. Testes para os mutantes que restam: `pom.properties` duplicado no nível superior e prazo checado dentro de biblioteca.
-3. Rodada longa de fuzzing em `archiveBytes` e alvo sem disco para o leitor de ZIP.
+3. Repetir a rodada longa de fuzzing antes de cada versão.
 4. Atualizar versão e checksum dos scanners no workflow quando sair release novo (hoje é manual).
 5. Testes diferenciais contra `javap` e `jdeps` do JDK.
