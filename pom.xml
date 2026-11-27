@@ -37,7 +37,7 @@
     <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
 
     <!-- Ratchet: never lower these. See docs/QUALITY_GATE.md for the measured baseline. -->
-    <coverage.line.minimum>0.94</coverage.line.minimum>
+    <coverage.line.minimum>0.95</coverage.line.minimum>
     <coverage.branch.minimum>0.87</coverage.branch.minimum>
 
     <archunit.version>1.5.1</archunit.version>

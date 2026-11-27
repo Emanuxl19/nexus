@@ -325,7 +325,7 @@ Cada arquivo responde a uma pergunta sobre as classes já lidas.
 | `CliTest` | Ajuda, versão, uso inválido, códigos de retorno e proteção de arquivos existentes (T16) |
 | `ReviewRegressionTest` | Um teste para cada defeito encontrado na revisão independente |
 | `ArchitectureTest` | Regras ArchUnit: dependências permitidas entre pacotes, ausência de ciclos e proibição de APIs que carregam ou executam código |
-| `ImmutabilityTest` | Records copiam listas, mapas e arrays; o resultado não muda depois de montado |
+| `ImmutabilityTest` | Os 13 records com coleção copiam listas, mapas e arrays, inclusive os aninhados em mapas de valores; o resultado não muda depois de montado |
 | `ArchiveUnitsTest` | Casos de borda das funções puras de `archive`: classificação de nomes, nomes inseguros, assinaturas ZIP e contagem do registro final |
 | `MalformedInputTest` | Classes com cabeçalho quebrado ou versão futura, metadados ilegíveis, biblioteca aninhada hostil e valores de anotação |
 | `ByteAccountingTest` | Cada tipo de entrada pulada (insegura, duplicada, módulo, outra, grande demais, dentro de biblioteca) conta no limite de bytes; duplicatas, arquivos aninhados e falha de leitura saem com o diagnóstico certo |

@@ -1,7 +1,6 @@
 package dev.nexus.domain;
 
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -10,8 +9,8 @@ import java.util.Map;
  */
 public record AnnotationInfo(String typeName, String descriptor, boolean runtimeVisible, Map<String, Object> values) {
 
-    /** Copies every collection so that the record cannot be changed through the caller's reference. */
+    /** Copies the values, nested lists and maps included, so the record cannot change through a caller reference. */
     public AnnotationInfo {
-        values = Collections.unmodifiableMap(new LinkedHashMap<>(values));
+        values = Collections.unmodifiableMap(Snapshots.copyOfValues(values));
     }
 }

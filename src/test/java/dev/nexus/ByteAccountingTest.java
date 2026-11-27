@@ -118,6 +118,25 @@ class ByteAccountingTest {
         assertEquals(List.of("fixtures.simple.Shape"), Fixtures.classNames(result));
     }
 
+    @Test
+    void libraryThatBreaksInsideAnEntryIsReportedAndTheOuterScanGoesOn() {
+        byte[] noise = new byte[8_000];
+        new Random(11).nextBytes(noise);
+        byte[] library = new JarBuilder().add("noise.bin", noise).build();
+        byte[] jar = new JarBuilder().manifest()
+                .add("BOOT-INF/lib/cut-1.0.jar", Arrays.copyOf(library, library.length - 4_000))
+                .fixtureClass("BOOT-INF/classes/", Fixtures.SHAPE)
+                .build();
+        AnalysisResult result = Fixtures.analyze(Fixtures.write(temp, "cut-lib.jar", jar));
+
+        assertTrue(result.partial());
+        List<Diagnostic> unreadable = Fixtures.diagnostics(result, "NESTED_ARCHIVE_UNREADABLE");
+        assertEquals(List.of("BOOT-INF/lib/cut-1.0.jar"), unreadable.stream().map(Diagnostic::entry).toList());
+        assertTrue(unreadable.get(0).message().contains("Exception"), unreadable.get(0).message());
+        assertFalse(Fixtures.hasDiagnostic(result, "NESTED_ARCHIVE_INCONSISTENT"));
+        assertEquals(List.of("fixtures.simple.Shape"), Fixtures.classNames(result));
+    }
+
     private static byte[] inLibrary(byte[] library) {
         return new JarBuilder().manifest().add("BOOT-INF/lib/hidden-1.0.jar", library).build();
     }

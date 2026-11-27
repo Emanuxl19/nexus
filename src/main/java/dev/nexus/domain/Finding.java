@@ -2,7 +2,6 @@ package dev.nexus.domain;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -17,7 +16,7 @@ public record Finding(
 
     /** Copies every collection so that the record cannot be changed through the caller's reference. */
     public Finding {
-        value = Collections.unmodifiableMap(new LinkedHashMap<>(value));
+        value = Collections.unmodifiableMap(Snapshots.copyOfValues(value));
         evidence = Collections.unmodifiableList(new ArrayList<>(evidence));
         limitations = Collections.unmodifiableList(new ArrayList<>(limitations));
     }

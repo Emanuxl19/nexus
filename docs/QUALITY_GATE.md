@@ -20,18 +20,18 @@ O script chama `mvnw -B -ntp clean verify` e devolve o código de saída do Mave
 |---|---|---|---|
 | JDK e Maven | Enforcer 3.7.0 | JDK >= 21, Maven >= 3.9 | PASSED |
 | Compilação | compiler 3.16.0 | `-Xlint:all` | PASSED |
-| Testes unitários | Surefire 3.6.1 | zero falhas | PASSED, 115 testes |
+| Testes unitários | Surefire 3.6.1 | zero falhas | PASSED, 118 testes |
 | Testes de integração | Failsafe 3.6.1 | zero falhas | PASSED, 4 testes |
 | Arquitetura | ArchUnit 1.5.1 | 8 regras em `ArchitectureTest` | PASSED |
-| Cobertura de linhas | JaCoCo 0.8.16 | >= 94% | PASSED, 94,96% (1958 de 2062) |
-| Cobertura de branches | JaCoCo 0.8.16 | >= 87% | PASSED, 87,53% (842 de 962) |
+| Cobertura de linhas | JaCoCo 0.8.16 | >= 95% | PASSED, 95,13% (1975 de 2076) |
+| Cobertura de branches | JaCoCo 0.8.16 | >= 87% | PASSED, 87,60% (848 de 968) |
 | Bugs e segurança | SpotBugs 4.10.5.0 + FindSecBugs 1.14.0 | zero achados, esforço máximo, prioridade média ou maior | PASSED, 0 achados em 87 classes |
-| Formatação | Spotless 3.12.0 | sem imports não usados, sem espaço no fim da linha, LF, nova linha final | PASSED, 100 arquivos |
+| Formatação | Spotless 3.12.0 | sem imports não usados, sem espaço no fim da linha, LF, nova linha final | PASSED, 101 arquivos |
 
 Os limites de cobertura ficam em `coverage.line.minimum` e `coverage.branch.minimum` no `pom.xml`. São um ratchet:
 foram fixados logo abaixo do valor medido e só podem subir. Começaram em 90% e 80%, subiram para 93% e 86% com os testes
-de entrada malformada e para 94% e 87% com os testes diretos do parser. A margem de branches é de 0,53 ponto
-(5 branches em 962).
+de entrada malformada e para 94% e 87% com os testes diretos do parser. A margem de branches é de 0,60 ponto
+(5 branches em 968).
 
 A cobertura vem só dos testes unitários. Os testes de integração rodam o JAR em outro processo e não entram na
 medição.
@@ -54,7 +54,7 @@ Cobertura por pacote depois das mudanças:
 | `archive` | 98,8% | 97,4% |
 | `bytecode` | 99,3% | 92,9% |
 | `cli` | 88,6% | 80,0% |
-| `domain` | 97,7% | 72,7% |
+| `domain` | 98,0% | 78,6% |
 | `export` | 97,4% | 89,1% |
 | `infrastructure` | 88,6% | 80,6% |
 
@@ -105,8 +105,8 @@ sem achado `CRITICAL` ou `HIGH`. Os dois achados `MEDIUM` foram reproduzidos com
 | `duplicateEntries` perdia a ordenação em `Set.copyOf` | LOW | Corrigido: o conjunto ordenado é passado direto |
 | Teste do registro final de ZIP passava mesmo sem a checagem que dizia cobrir | LOW | Corrigido: o chamariz agora fica no comentário do registro genuíno |
 | `maxEntries` soma as entradas das bibliotecas aninhadas mesmo sem `--include-libs` | LOW | Corrigido: o limite passou a valer por arquivo. Biblioteca que estoura é cortada com `LIMIT_ENTRIES` no caminho dela e a leitura do arquivo externo continua. O total segue contido por `maxTotalBytes` e pelo prazo |
-| Cópia defensiva de `Map<String,Object>` é rasa | LOW | Aberto: os valores que chegam hoje já são imutáveis |
-| `ImmutabilityTest` só prova a cópia em 1 dos 13 records | LOW | Aberto |
+| Cópia defensiva de `Map<String,Object>` é rasa | LOW | Corrigido: `Snapshots.copyOfValues` copia listas e mapas aninhados em `AnnotationInfo` e `Finding` |
+| `ImmutabilityTest` só prova a cópia em 1 dos 13 records | LOW | Corrigido: os 13 records são construídos com coleções mutáveis, as origens são esvaziadas e o record tem de continuar igual e somente leitura |
 | `-DskipTests` pula JaCoCo e ArchUnit com build verde; `-Xlint:all` não barra warning | LOW | Aberto: o script do gate não usa essas flags |
 | Texto da exceção do ASM usado para reconhecer versão não suportada | INFO | Aberto: coberto por teste, cai em "malformed" se mudar |
 
@@ -241,7 +241,7 @@ Oito Skills Java de terceiros foram instaladas depois, a pedido; procedência e 
 ## Próximas etapas sugeridas
 
 1. Estender o PIT a `analysis`, que tem a pior cobertura de branches entre os pacotes de lógica.
-2. Ampliar `ImmutabilityTest` para os 13 records.
+2. Testes para os mutantes que restam: `pom.properties` duplicado no nível superior e prazo checado dentro de biblioteca.
 3. Rodada longa de fuzzing em `archiveBytes` e alvo sem disco para o leitor de ZIP.
 4. Atualizar versão e checksum dos scanners no workflow quando sair release novo (hoje é manual).
 5. Testes diferenciais contra `javap` e `jdeps` do JDK.

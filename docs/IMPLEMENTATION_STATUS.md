@@ -236,6 +236,12 @@ semente. Depois da correção: 440 mil execuções em `classBytes` e 837 em `arc
 `mvn -B -ntp clean verify` com código 0: Surefire 115, Failsafe 4, linhas 94,96%, branches 87,53%, SpotBugs 0.
 Job `security-scan` no CI com Gitleaks e OSV-Scanner.
 
+Nona etapa, 27/11/2026: achados `LOW` da revisão fechados. `ImmutabilityTest` cobre os 13 records; a cópia de
+`Map<String,Object>` em `AnnotationInfo` e `Finding` passou a incluir listas e mapas aninhados (`Snapshots`).
+Teste novo para biblioteca aninhada que quebra no meio da leitura. `mvn -B -ntp clean verify` com código 0:
+Surefire 118, Failsafe 4, linhas 95,13% (1975 de 2076), branches 87,60% (848 de 968), SpotBugs 0. Ratchet de
+linhas em 95%.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 
