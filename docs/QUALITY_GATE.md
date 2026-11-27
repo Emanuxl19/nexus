@@ -127,6 +127,9 @@ e conferir com `sha256sum -c` antes de usar.
 Resultado em 27/11/2026: Gitleaks sem achados; OSV-Scanner sem vulnerabilidades conhecidas nos 7 pacotes do `pom.xml`.
 O OSV consulta o serviço osv.dev enviando nome e versão das dependências, que são públicas.
 
+No CI, o job `security-scan` baixa os mesmos releases para Linux e só os executa se o SHA-256 bater com o valor
+gravado no workflow. O Gitleaks varre o histórico inteiro (`fetch-depth: 0`).
+
 O Gitleaks acusou dois falsos positivos na primeira execução, liberados em `.gitleaks.toml` por caminho e valor exato:
 a chave de exemplo no texto da Skill `security-audit` e a constante `CONTRACT_API` de `Fixtures.java`, que guarda o
 caminho de uma fixture. As regras padrão continuam ligadas.
@@ -185,8 +188,8 @@ entrega como valor de anotação. Não toca em classes do artefato analisado.
 | Gate | Estado | Motivo |
 |---|---|---|
 | Branches >= 90% em parsers | PASSED | `archive` 97,4% e `bytecode` 92,9% |
-| Segredos (Gitleaks) | PASSED | `scripts/security-scan.ps1`; fora do `mvn verify` |
-| Dependências vulneráveis (OSV-Scanner) | PASSED | `scripts/security-scan.ps1`; fora do `mvn verify` |
+| Segredos (Gitleaks) | PASSED | job `security-scan` do CI e `scripts/security-scan.ps1`; fora do `mvn verify` |
+| Dependências vulneráveis (OSV-Scanner) | PASSED | job `security-scan` do CI e `scripts/security-scan.ps1`; fora do `mvn verify` |
 | Mutation testing (PIT) | PASSED | perfil `mutation`, 95% em `archive` e `bytecode`; fora do `mvn verify` e do CI |
 | Fuzzing (Jazzer) | SKIPPED | fase 4 |
 | Duplicação de código novo | SKIPPED | sem ferramenta de medição (PMD CPD ou SonarQube) |
@@ -211,5 +214,5 @@ Oito Skills Java de terceiros foram instaladas depois, a pedido; procedência e 
 1. Estender o PIT a `analysis`, que tem a pior cobertura de branches entre os pacotes de lógica.
 2. Ampliar `ImmutabilityTest` para os 13 records.
 3. Jazzer com alvo em `ClassFileParser` e `ArchiveScanner`.
-4. Levar Gitleaks e OSV-Scanner para o CI.
+4. Atualizar versão e checksum dos scanners no workflow quando sair release novo (hoje é manual).
 5. Testes diferenciais contra `javap` e `jdeps` do JDK.
