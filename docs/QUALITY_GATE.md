@@ -1,0 +1,182 @@
+# Quality gate do NEXUS
+
+Primeira etapa da esteira descrita em `Java_Engineering_Harness_Claude_Quality_Gates.md` (fases 1 e parte da 3 do
+roteiro daquele documento), aplicada dentro do próprio NEXUS. Medições de 26/11/2026, JDK 21.0.10, Windows 11, sobre a
+árvore de trabalho (o repositório ainda não tem commit, então não há revisão para citar).
+
+## Como rodar
+
+```powershell
+$env:JAVA_HOME = "$env:USERPROFILE\.jdks\ms-21.0.10"
+.\scripts\quality-gate.ps1        # Linux: ./scripts/quality-gate.sh
+```
+
+O script chama `mvnw -B -ntp clean verify` e devolve o código de saída do Maven. Todos os gates abaixo estão ligados
+à fase `verify`; não há etapa fora do build.
+
+## Gates ligados ao build
+
+| Gate | Ferramenta | Regra | Estado em 26/11/2026 |
+|---|---|---|---|
+| JDK e Maven | Enforcer 3.7.0 | JDK >= 21, Maven >= 3.9 | PASSED |
+| Compilação | compiler 3.16.0 | `-Xlint:all` | PASSED |
+| Testes unitários | Surefire 3.6.1 | zero falhas | PASSED, 96 testes |
+| Testes de integração | Failsafe 3.6.1 | zero falhas | PASSED, 4 testes |
+| Arquitetura | ArchUnit 1.5.1 | 8 regras em `ArchitectureTest` | PASSED |
+| Cobertura de linhas | JaCoCo 0.8.16 | >= 94% | PASSED, 94,76% (1954 de 2062) |
+| Cobertura de branches | JaCoCo 0.8.16 | >= 87% | PASSED, 87,21% (839 de 962) |
+| Bugs e segurança | SpotBugs 4.10.5.0 + FindSecBugs 1.14.0 | zero achados, esforço máximo, prioridade média ou maior | PASSED, 0 achados em 87 classes |
+| Formatação | Spotless 3.12.0 | sem imports não usados, sem espaço no fim da linha, LF, nova linha final | PASSED, 98 arquivos |
+
+Os limites de cobertura ficam em `coverage.line.minimum` e `coverage.branch.minimum` no `pom.xml`. São um ratchet:
+foram fixados logo abaixo do valor medido e só podem subir. Começaram em 90% e 80%, subiram para 93% e 86% com os testes
+de entrada malformada e para 94% e 87% com os testes diretos do parser. A margem de branches é de 0,21 ponto
+(2 branches em 962).
+
+A cobertura vem só dos testes unitários. Os testes de integração rodam o JAR em outro processo e não entram na
+medição.
+
+## Baseline antes das mudanças
+
+| Medida | Valor |
+|---|---|
+| Testes | 54 unitários + 4 de integração, todos passando |
+| Linhas | 91,5% |
+| Branches | 80,0% |
+| SpotBugs | 68 achados, todos `EI_EXPOSE_REP` ou `EI_EXPOSE_REP2` em 13 records |
+
+Cobertura por pacote depois das mudanças:
+
+| Pacote | Linhas | Branches |
+|---|---:|---:|
+| `analysis` | 91,7% | 81,9% |
+| `application` | 90,2% | 88,3% |
+| `archive` | 97,5% | 96,4% |
+| `bytecode` | 99,3% | 92,9% |
+| `cli` | 88,6% | 80,0% |
+| `domain` | 97,7% | 72,7% |
+| `export` | 97,4% | 89,1% |
+| `infrastructure` | 88,6% | 80,6% |
+
+## O que foi corrigido para o gate passar
+
+- **Teste intermitente.** `DependencyTest.t12` falhou na primeira execução do baseline. `JarBuilder` gravava cada
+  entrada com a hora do relógio; o teste monta a mesma biblioteca duas vezes e compara o SHA-256, e as duas montagens
+  caíram em segundos diferentes. As entradas agora têm data fixa.
+- **Records com coleções mutáveis (os 68 achados).** Os 13 records guardavam a lista, o mapa ou o array recebido.
+  Agora copiam no construtor e expõem só coleções de leitura; `ClassEntry` copia o array na entrada e na saída.
+  Nenhuma supressão foi usada. `ImmutabilityTest` cobre o comportamento.
+- **Manifest.** O mapa de atributos compara nomes sem diferenciar maiúsculas. A primeira versão da cópia perdia isso
+  e `ReviewRegressionTest` acusou. O tipo passou a ser `SortedMap` e a cópia preserva o comparador.
+- **`quality-gate.ps1`.** No PowerShell 5.1 com saída redirecionada, um aviso do Maven no stderr abortava o script.
+
+## Segunda rodada: testes de entrada malformada
+
+`ArchiveUnitsTest` (9 testes) cobre as funções puras que interpretam nomes de entrada e bytes de ZIP.
+`MalformedInputTest` (7 testes) cobre cabeçalhos de classe quebrados, metadados ilegíveis ou grandes demais, biblioteca
+aninhada hostil e os formatos de valor de anotação (fixtures `fixtures.meta.Rich` e `RichUser`).
+
+Defeito encontrado e corrigido: uma classe de versão acima da suportada saía como "class file is malformed". O código
+procurava a mensagem "Unsupported class file major version", mas o ASM 9.11.1 escreve "Unsupported class file version
+N.M", então o diagnóstico específico nunca era emitido. Agora sai "class file major version 99 is not supported by the
+bundled ASM".
+
+## Terceira rodada: o parser chamado diretamente
+
+`ClassFileParserTest` (9 testes) chama `ClassFileParser` sem passar pelo JAR. A fixture `fixtures.meta.Instructions`
+traz as instruções que faltavam (`tableswitch`, `lookupswitch`, `multianewarray`, `iinc`, `bipush`, `finally`,
+concatenação por `invokedynamic`, anotação em campo). Três classes são montadas com o `ClassWriter` do ASM, porque
+nenhum compilador as produz: anotação aninhada em 16 e 17 níveis, classe sem superclasse e campo com descritor inválido.
+Os tetos de strings retidas e de chamadas agora têm teste que confere o corte e o sinal `exceeded`.
+
+`bytecode` foi de 84,7% para 92,9% de branches (79 de 85). Os 6 restantes são defesas que o ASM nunca aciona:
+`visit` sempre é chamado, o array de interfaces nunca é nulo, só existem quatro opcodes de invocação e valores de
+anotação nunca chegam nulos. Ficam como estão; removê-las trocaria uma garantia por um número.
+
+## Revisão independente
+
+Um agente separado, só com leitura e sem acesso a build, revisou as mudanças das três rodadas. Veredito: `APPROVED`,
+sem achado `CRITICAL` ou `HIGH`. Os dois achados `MEDIUM` foram reproduzidos com teste que falhava e depois corrigidos.
+
+| Achado | Severidade | Estado |
+|---|---|---|
+| Entrada com nome terminado em `/` podia carregar conteúdo que era descompactado sem entrar em `maxTotalBytes` | MEDIUM | Corrigido: o conteúdo é lido e contado. Dois testes em `MalformedInputTest` |
+| Contagem de entradas `0xFFFF` (ZIP64) desligava a conferência de entradas escondidas sem diagnóstico | MEDIUM | Corrigido: novo diagnóstico de erro `ARCHIVE_ENTRY_COUNT_UNVERIFIED`, no artefato e em biblioteca aninhada. Dois testes |
+| `duplicateEntries` perdia a ordenação em `Set.copyOf` | LOW | Corrigido: o conjunto ordenado é passado direto |
+| Teste do registro final de ZIP passava mesmo sem a checagem que dizia cobrir | LOW | Corrigido: o chamariz agora fica no comentário do registro genuíno |
+| `maxEntries` soma as entradas das bibliotecas aninhadas mesmo sem `--include-libs` | LOW | Corrigido: o limite passou a valer por arquivo. Biblioteca que estoura é cortada com `LIMIT_ENTRIES` no caminho dela e a leitura do arquivo externo continua. O total segue contido por `maxTotalBytes` e pelo prazo |
+| Cópia defensiva de `Map<String,Object>` é rasa | LOW | Aberto: os valores que chegam hoje já são imutáveis |
+| `ImmutabilityTest` só prova a cópia em 1 dos 13 records | LOW | Aberto |
+| `-DskipTests` pula JaCoCo e ArchUnit com build verde; `-Xlint:all` não barra warning | LOW | Aberto: o script do gate não usa essas flags |
+| Texto da exceção do ASM usado para reconhecer versão não suportada | INFO | Aberto: coberto por teste, cai em "malformed" se mudar |
+
+Limite conhecido que continua: o registro ZIP64 não é lido. Um arquivo que o usa sai sempre como parcial.
+
+## Varredura de segredos e de dependências
+
+Roda fora do Maven, com `scripts/security-scan.ps1`. Os binários ficam em `.tools/`, que não é versionada.
+
+| Ferramenta | Versão | Origem | Conferência |
+|---|---|---|---|
+| Gitleaks | 8.30.1 | release oficial `gitleaks/gitleaks` | SHA-256 do zip conferido com `gitleaks_8.30.1_checksums.txt` |
+| OSV-Scanner | 2.7.1 | release oficial `google/osv-scanner` | SHA-256 do executável conferido com `osv-scanner_SHA256SUMS` |
+
+Para obter de novo: `gh release download <tag> -R <repositório>` com o binário de Windows x64 e o arquivo de checksums,
+e conferir com `sha256sum -c` antes de usar.
+
+Resultado em 27/11/2026: Gitleaks sem achados; OSV-Scanner sem vulnerabilidades conhecidas nos 7 pacotes do `pom.xml`.
+O OSV consulta o serviço osv.dev enviando nome e versão das dependências, que são públicas.
+
+O Gitleaks acusou dois falsos positivos na primeira execução, liberados em `.gitleaks.toml` por caminho e valor exato:
+a chave de exemplo no texto da Skill `security-audit` e a constante `CONTRACT_API` de `Fixtures.java`, que guarda o
+caminho de uma fixture. As regras padrão continuam ligadas.
+
+## Regras de arquitetura
+
+`ArchitectureTest` lê as classes de produção compiladas e verifica:
+
+1. `domain` não depende de nenhum outro pacote do projeto.
+2. `archive` e `bytecode` não conhecem `analysis`, `application`, `cli` nem `export`.
+3. `analysis` e `export` não conhecem `application` nem `cli`.
+4. `export` não conhece `analysis`, `archive` nem `bytecode`.
+5. Só `cli` depende do picocli.
+6. Não há ciclos entre pacotes.
+7. Nenhuma classe usa `ClassLoader`, `Class.forName`, `ObjectInputStream`, `ProcessBuilder`, `Runtime`,
+   `MethodHandles.Lookup`, `java.net`, `javax.script`, `java.rmi` ou `java.lang.reflect`.
+8. Um teste de controle confirma que as regras enxergam pelo menos 60 classes, para não passarem no vazio.
+
+Exceção única na regra 7: `java.lang.reflect.Array`, que `ClassFileParser` usa para ler arrays primitivos que o ASM
+entrega como valor de anotação. Não toca em classes do artefato analisado.
+
+## Gates do documento que ainda não existem aqui
+
+| Gate | Estado | Motivo |
+|---|---|---|
+| Branches >= 90% em parsers | PASSED | `archive` 96,4% e `bytecode` 92,9% |
+| Segredos (Gitleaks) | PASSED | `scripts/security-scan.ps1`; fora do `mvn verify` |
+| Dependências vulneráveis (OSV-Scanner) | PASSED | `scripts/security-scan.ps1`; fora do `mvn verify` |
+| Mutation testing (PIT) | SKIPPED | fase 4 do roteiro |
+| Fuzzing (Jazzer) | SKIPPED | fase 4 |
+| Duplicação de código novo | SKIPPED | sem ferramenta de medição (PMD CPD ou SonarQube) |
+| CI | não executado | `.github/workflows/quality-gate.yml` foi escrito, mas não há remoto nem push |
+| Revisão independente desta etapa | SKIPPED | agente `code-reviewer` criado, ainda não usado sobre estas mudanças |
+
+Antes do primeiro push, confirmar as versões das actions do workflow e fixá-las por SHA.
+
+## Extensões do Claude Code no repositório
+
+| Arquivo | Papel |
+|---|---|
+| `.claude/agents/code-reviewer.md` | revisor somente leitura (Read, Grep, Glob) |
+| `.claude/skills/quality-pipeline/SKILL.md` | passo a passo da esteira; só roda quando você invoca `/quality-pipeline` |
+| `.claude/skills/binary-parser-review/SKILL.md` | lista de verificação para mudanças em `archive` e `bytecode` |
+
+Oito Skills Java de terceiros foram instaladas depois, a pedido; procedência e ressalvas em `docs/SKILLS_CATALOG.md`.
+
+## Próximas etapas sugeridas
+
+1. PIT (mutation testing) em perfil separado, começando por `archive` e `bytecode`.
+2. Ampliar `ImmutabilityTest` para os 13 records.
+3. Jazzer com alvo em `ClassFileParser` e `ArchiveScanner`.
+4. Levar Gitleaks e OSV-Scanner para o CI.
+5. Testes diferenciais contra `javap` e `jdeps` do JDK.

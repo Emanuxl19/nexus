@@ -1,0 +1,235 @@
+# Estado da implementação — NEXUS v0.1
+
+Atualizado em 26/11/2026. Este arquivo é o ponto de retomada: o que foi feito, o que foi executado e o que falta.
+
+## Plano e situação
+
+| Marco | Entrega | Situação |
+|---|---|---|
+| M0 | Ambiente, versões, licenças, Maven, CLI mínima, fixtures | Concluído |
+| M1 | Validação/hash, leitor limitado, inventário ASM, JSON, fatia vertical | Concluído |
+| M2 | Layout Boot e bibliotecas aninhadas, multi-release, dependências, chamadas e grafo | Concluído |
+| M3 | Endpoints declarados, indicadores, diagnósticos, evidências, Markdown e GraphML | Concluído |
+| M4 | Hardening de arquivos, revisão independente, smoke tests, documentação | Concluído (ver "Revisão independente") |
+
+Riscos acompanhados: versões de dependências (conferidas no Maven Central), leitura de ZIP hostil (limites e
+testes T05–T07), vazamento de literais (T18), promessas além do implementado (seção "Não implementado").
+
+## Ambiente usado
+
+- Windows 11 Pro 10.0.26100, PowerShell 5.1 e Git Bash.
+- JDK do build e dos testes: Microsoft OpenJDK 21.0.10+7-LTS (`JAVA_HOME` apontado para ele; o JDK padrão da
+  máquina é 17.0.16 e é recusado pelo Enforcer).
+- Apache Maven 3.9.12. Git 2.52.0.
+- Rede disponível apenas para o Maven Central.
+
+## Versões e licenças resolvidas
+
+Versões lidas de `maven-metadata.xml` em `repo1.maven.org` em 26/11/2026; licenças lidas dos POMs baixados.
+
+| Artefato | Versão | Licença no POM | Escopo |
+|---|---|---|---|
+| org.ow2.asm:asm | 9.11.1 | BSD-3-Clause | runtime |
+| info.picocli:picocli | 4.7.7 | Apache License 2.0 | runtime |
+| com.fasterxml.jackson.core:jackson-databind | 2.23.0 | Apache License 2.0 | runtime |
+| com.fasterxml.jackson.core:jackson-core | 2.23.0 | Apache License 2.0 | runtime (transitiva) |
+| com.fasterxml.jackson.core:jackson-annotations | 2.23 | Apache License 2.0 | runtime (transitiva) |
+| org.junit.jupiter:junit-jupiter | 6.1.3 | Eclipse Public License 2.0 | teste |
+| org.springframework:spring-web, spring-tx | 7.0.11 | Apache License 2.0 | teste (anotações das fixtures) |
+
+Plugins: compiler 3.16.0, surefire/failsafe 3.6.1, shade 3.6.2, jar 3.5.1, enforcer 3.7.0, resources 3.5.0,
+clean 3.5.0, install 3.2.0, wrapper 3.3.4. Versões beta/milestone (plugins 4.0.0-beta, JUnit 6.2.0-M1) foram
+descartadas. Apenas ASM core é usado; `asm-tree` não foi necessário.
+
+## Execução registrada
+
+Comandos reais desta sessão, a partir da raiz do repositório com `JAVA_HOME` no JDK 21.
+
+| Comando | Resultado |
+|---|---|
+| `mvn -B -ntp clean verify` (execução final, após as correções da revisão) | `BUILD SUCCESS`, código 0. Surefire: 54 testes, 0 falhas, 0 ignorados. Failsafe: 4 testes, 0 falhas |
+| `mvn wrapper:wrapper -Dmaven=3.9.12 -Dtype=only-script` | `mvnw` e `mvnw.cmd` gerados |
+| `java -jar target\nexus-0.1.0.jar --help` | código 0 |
+| `java -jar target\nexus-0.1.0.jar --version` | `nexus 0.1.0`, código 0 |
+| `... analyze target\fixtures\demo-boot-app.jar --out docs\examples\demo-boot-app --include-libs` | código 0; 16 classes, 44 referências de chamada, 17 achados, 4 diagnósticos; três relatórios gravados |
+| mesmo `analyze` repetido sem `--overwrite` | código 2, nenhum arquivo alterado |
+| `... inspect target\fixtures\demo-boot-app.jar --endpoints` | código 0, 12 mapeamentos |
+| `... inspect target\fixtures\demo-boot-app.jar --dependencies` | código 0, 6 dependências (2 OBSERVED, 2 INFERRED, 2 UNKNOWN) |
+| `... graph target\fixtures\simple-shapes.jar --format graphml --out target\smoke\simple.graphml` | código 0 |
+| `... report target\fixtures\simple-shapes.jar --format markdown --out target\smoke\simple.md` | código 0 |
+| `... inspect target\fixtures\simple-shapes.jar --classes --max-entries 2` | código 3, diagnóstico `LIMIT_ENTRIES` |
+| `... inspect pom.xml --classes` | código 4, formato não reconhecido |
+| `... inspect target\fixtures\demo-boot-app.jar` (sem visão) | código 2 |
+| `... inspect target\nexus-0.1.0.jar --classes` (o próprio JAR do NEXUS) | código 0; 1.458 classes |
+
+Os smoke tests de `analyze`, limite (código 3), entrada inválida (código 4) e autoanálise foram repetidos no JAR
+final, depois das correções da revisão, com os mesmos códigos.
+
+Histórico: a primeira execução dos testes teve 2 falhas, ambas da fixture (o `javac` emite `toString()` com dono
+`java.lang.Object`; a fixture passou a usar um método herdado de classe própria). O primeiro teste de integração
+de `--help` falhou porque o picocli ativava cores ANSI sob Git Bash; a CLI agora emite sempre texto puro.
+
+Não executado: o Maven Wrapper em si (`mvnw.cmd clean verify`), porque baixaria uma segunda distribuição do
+Maven; build em Linux/macOS; JDK 25; benchmark de tempo e memória.
+
+## Checklist de aceite
+
+| ID | Caso | Teste | Situação |
+|---|---|---|---|
+| T01 | JAR simples, campos, interfaces, sobrecargas | `InventoryTest.t01` | Passa |
+| T02 | `.class` isolado sem manifest fictício | `InventoryTest.t02` | Passa |
+| T03 | Layout Spring Boot, libs listadas, flag controla análise | `LayoutTest.t03` | Passa |
+| T04 | Multi-release base/11/21, alvos 8/17/21/25, sem flag usa base | `LayoutTest.t04_*` | Passa |
+| T05 | Inválido, truncado, classe corrompida entre válidas | `RobustnessTest.t05_*` | Passa |
+| T06 | `../`, absolutos, barra invertida, duplicatas | `RobustnessTest.t06_*` | Passa |
+| T07 | Limites de entrada, bytes, entradas, profundidade, tempo, saída | `RobustnessTest.t07_*` | Passa |
+| T08 | invokestatic/special/virtual/interface, lambda | `CallReferenceTest.t08_*` | Passa |
+| T09 | Sem debug info, linha nula | `InventoryTest.t09` | Passa |
+| T10 | `@GetMapping`, `@PostMapping`, `@RequestMapping`, arrays, aliases, ANY | `EndpointTest.t10` | Passa |
+| T11 | Placeholder, anotação composta, alias conflitante, interface | `EndpointTest.t11` | Passa |
+| T12 | Coordenadas observadas, inferidas e desconhecidas | `DependencyTest.t12` | Passa |
+| T13 | Inicializador estático com efeito colateral não roda | `RobustnessTest.t13` | Passa |
+| T14 | Unicode, caracteres XML e Markdown nos três formatos | `ExportTest.t14_*` | Passa |
+| T15 | Duas análises, conteúdo idêntico, sem metadado volátil | `ExportTest.t15_*` | Passa |
+| T16 | `--help`, `--version`, uso inválido, saída existente, symlink | `CliTest.t16_*`, `NexusJarIT` | Passa |
+| T17 | Sem endpoints, classes externas não resolvidas | `EndpointTest.t17` | Passa |
+| T18 | Strings com segredos e comandos não expostas nem executadas | `ExportTest.t18_*` | Passa |
+
+Definition of Done:
+
+1. `mvn clean verify` com código 0 — atendido (JDK 21.0.10, 54 + 4 testes).
+2. JAR executado sobre fixture gerada, JSON/Markdown/GraphML verificados — atendido (tabela acima e `NexusJarIT`).
+3. Achados rastreáveis, sem campo fabricado, parciais testados — atendido; `FindingFactory` recusa achado sem
+   evidência com entrada.
+4. README com build, CLI, exemplos e limitações — atendido.
+5. Revisão independente de archive/IO — ver seção abaixo.
+6. Itens não concluídos registrados — seção "Não implementado".
+
+## Decisões tomadas na implementação
+
+- **Leitura por `ZipInputStream`** nos dois níveis (arquivo e biblioteca aninhada): expõe entradas duplicadas e
+  permite medir os bytes realmente descompactados. Como o fluxo não revela corte no diretório central nem entradas
+  escondidas atrás de bytes inválidos, o registro de fim de diretório central é lido à parte: ele precisa terminar
+  exatamente no fim do arquivo (`ARCHIVE_TRUNCATED`) e a contagem que declara precisa bater com as entradas lidas
+  (`ARCHIVE_ENTRY_COUNT_MISMATCH`, `ARCHIVE_ENTRY_COUNT_UNVERIFIED`, `NESTED_ARCHIVE_INCONSISTENT`).
+- **Parcial = existe diagnóstico de severidade ERROR.** ERROR significa que alguma entrada não foi inspecionada
+  (classe corrompida, nome inseguro, duplicata, limite atingido, archive truncado). Limitações de análise, como
+  anotação composta ou placeholder, são WARNING e não tornam o resultado parcial.
+- **Limite de tamanho do arquivo de entrada rejeita (código 4); os demais limites interrompem e devolvem parcial
+  (código 3)**, pois ainda há resultado utilizável.
+- **`UNRESOLVED`** é usado quando o dono simbólico está no artefato mas o método não é declarado nele (herdado ou
+  ausente) ou quando o dono é ambíguo. Donos externos mantêm a classificação do opcode com resolução `EXTERNAL`.
+- **Sítio `invokedynamic`** vira um nó próprio no grafo; os method handles do bootstrap são registrados, mas não
+  viram aresta para o método de implementação.
+- **Sem metadado volátil**: os relatórios não têm data nem caminho absoluto, então não há o que separar.
+- **`--format all`** inclui o GraphML além de JSON e Markdown.
+- **Saída existente sem `--overwrite`** retorna 2 (uso inválido), verificada antes de analisar.
+- **Mapeamento com `value` e `path` diferentes** não gera endpoint, apenas diagnóstico.
+- **Valores de anotações não são exportados** no inventário (apenas o tipo), porque podem conter literais sensíveis.
+
+## Não implementado na v0.1
+
+- Resolução de hierarquia de tipos, despacho virtual, reflexão, DI e alvos de `invokedynamic`.
+- Anotações de mapeamento compostas, herança de mapeamentos, `@HttpExchange`, rotas programáticas e resolução de
+  placeholders: apenas diagnosticadas.
+- Seleção multi-release dentro de bibliotecas aninhadas; aninhamento além de um nível.
+- WAR, AAR, JMOD, `module-info.class`, JAR com script prefixado.
+- Conferência completa do diretório central do ZIP contra os cabeçalhos locais (nomes e offsets); só a contagem de
+  entradas é comparada, e archives ZIP64 ficam sem essa conferência.
+- Detecção de SQL montado por concatenação (`makeConcatWithConstants`) ou em arquivos de recursos.
+- Atributos de class file além dos listados no README (por exemplo `InnerClasses`, `NestHost`, componentes de
+  record, anotações de parâmetro e de tipo).
+- Status `VERIFIED`, SBOM, CI, benchmark, decompilação, MCP, LLM (roadmap v0.2+).
+- Opções de linha de comando para os limites de saída (`maxFindings`, `maxCallEdges`, `maxDiagnostics`); existem
+  na API e são testados, com padrões de 100.000, 2.000.000 e 1.000.
+
+## Skills, agentes e fontes
+
+- As Skills e os agentes locais do NEXUS (`.claude/skills/`, `.claude/agents/`) citados em `CLAUDE.md` **não foram
+  fornecidos** junto com os documentos; os diretórios não existem neste repositório.
+- `scripts/baixar-referencias.ps1` **não foi executado**: nenhum repositório de terceiros foi clonado ou ativado.
+- Foram seguidas as práticas de TDD, verificação antes de concluir e revisão de código já disponíveis na sessão.
+- Fontes consultadas durante a implementação: `maven-metadata.xml` e POMs no Maven Central (versões e licenças).
+  As APIs de ASM, picocli, Jackson e as regras de JAR multi-release e de `@RequestMapping` foram aplicadas a partir
+  de conhecimento prévio e validadas pelos testes, sem nova consulta às páginas listadas em
+  `docs/05_REFERENCIAS_E_SKILLS.md`.
+
+## Revisão independente
+
+Um agente revisor separado, somente leitura, analisou `archive/`, `SafeFileWriter`, `ArtifactAnalyzer`,
+`ClassFileParser`, os exportadores e `SqlText` contra R01, R02, os limites e a ADR-004. Ele não executou nada.
+
+Defeitos confirmados e corrigidos, cada um com teste em `ReviewRegressionTest`:
+
+| Defeito | Correção |
+|---|---|
+| Qualquer `PK\5\6` nos últimos 64 KiB era aceito como fim do archive, então um JAR truncado podia parecer completo | O registro precisa terminar exatamente no fim do arquivo |
+| Entradas depois de um cabeçalho local inválido sumiam sem diagnóstico | A contagem declarada no diretório central é comparada com as entradas lidas, também nas bibliotecas aninhadas |
+| Call sites eram acumulados sem teto antes do corte, permitindo esgotar a memória com classes muito compressíveis | `ParseBudget` limita call sites e strings retidas durante o parsing |
+| Com manifest, `pom.properties` ou biblioteca duplicados, a primeira cópia continuava em uso | A contribuição da primeira cópia é retirada, inclusive as classes da biblioteca |
+| `Multi-Release` era procurado com diferença de maiúsculas, ao contrário da especificação de JAR | Atributos do manifest comparados sem diferenciar maiúsculas |
+| Literais numéricos e literais com aspas não fechadas escapavam da redação de SQL | Ambos são redigidos |
+
+Pontos plausíveis também tratados: caracteres bidirecionais e de largura zero agora aparecem escapados, e o
+Markdown não deixa `www.` nem `@` virarem link automático.
+
+Pontos apontados e **não** alterados:
+
+- O hash SHA-256 e a varredura leem o arquivo em momentos distintos; se o arquivo mudar entre as duas leituras, o
+  hash não descreve os bytes analisados. Registrado nas limitações do relatório.
+- Sem `--overwrite`, a gravação final verifica a existência e depois move o arquivo, o que deixa uma janela de
+  corrida para outro processo local em sistemas POSIX. Não é alcançável a partir do conteúdo do archive.
+- Se o limite de diagnósticos estourar, a mensagem específica de um limite pode ser descartada; o resultado continua
+  marcado como parcial e `DIAGNOSTICS_TRUNCATED` é emitido.
+
+Áreas consideradas corretas pelo revisor: nomes de entrada nunca usados como caminho, limites medidos nos bytes
+lidos, exceções de ZIP/manifest/ASM convertidas em diagnóstico, profundidade de anotações limitada, ausência de
+backtracking catastrófico nas expressões de SQL, escape do GraphML, recusa de symlink na escrita.
+
+A revisão foi de leitura de código, feita por um modelo; não substitui auditoria de segurança nem fuzzing.
+
+## Quality gate (26/11/2026, segunda etapa)
+
+Aplicação da primeira etapa de `Java_Engineering_Harness_Claude_Quality_Gates.md`. Detalhes, limites e pendências em
+`docs/QUALITY_GATE.md`.
+
+| Comando | Resultado |
+|---|---|
+| `mvn -B -ntp clean verify` (baseline, POM original) | código 1: `DependencyTest.t12` falhou por data de entrada do ZIP vinda do relógio (teste intermitente) |
+| `mvn -B -ntp clean verify spotless:check` (baseline com relatórios, sem gates bloqueantes) | código 0. 54 + 4 testes. Linhas 91,5%, branches 80,0%. SpotBugs: 68 achados `EI_EXPOSE_REP`/`EI_EXPOSE_REP2` |
+| `mvn -B -ntp clean verify` (gates ligados, após as correções) | código 0. Surefire 65 testes, Failsafe 4. JaCoCo: linhas 91,68%, branches 80,08%. SpotBugs: 0 achados em 87 classes, FindSecBugs carregado. Spotless: 96 arquivos limpos |
+| `scripts/quality-gate.ps1` (via `mvnw.cmd`) | código 0, mesmos números. Primeira execução real do Maven Wrapper |
+
+Mudanças de código: 13 records passaram a copiar coleções e arrays (`ImmutabilityTest`); o manifest é `SortedMap`;
+`JarBuilder` usa data fixa; `ArchitectureTest` com 8 regras ArchUnit.
+
+Terceira etapa, mesmo dia: 16 testes novos de entrada malformada (`ArchiveUnitsTest`, `MalformedInputTest`).
+`mvn -B -ntp clean verify` com código 0: Surefire 81, Failsafe 4, linhas 93,77%, branches 86,37% (`archive` 95,3%,
+`bytecode` 84,7%), SpotBugs 0. Ratchet elevado para 93% e 86%. Corrigido o diagnóstico de versão de classe não
+suportada, que nunca era emitido com o ASM 9.11.1. Oito Skills de terceiros instaladas (`docs/SKILLS_CATALOG.md`).
+
+Quarta etapa, mesmo dia: `ClassFileParserTest` (9 testes) e fixture `fixtures.meta.Instructions`.
+`mvn -B -ntp clean verify` com código 0: Surefire 90, Failsafe 4, linhas 94,74% (1946 de 2054), branches 87,11%
+(831 de 954; `bytecode` 92,9%, `archive` 95,3%), SpotBugs 0. Ratchet elevado para 94% e 87%. Os 6 branches que
+restam em `bytecode` são defesas que o ASM não aciona.
+
+Quinta etapa, mesmo dia: revisão independente por agente só de leitura, veredito `APPROVED`. Dois achados `MEDIUM`
+corrigidos, cada um com teste que falhava antes: conteúdo de entrada-diretório agora conta em `maxTotalBytes`, e a
+contagem ZIP64 (`0xFFFF`) gera `ARCHIVE_ENTRY_COUNT_UNVERIFIED` em vez de desligar a conferência em silêncio.
+`mvn -B -ntp clean verify` com código 0: Surefire 94, Failsafe 4, linhas 94,76% (1952 de 2060), branches 87,08%
+(836 de 960), SpotBugs 0. Achados `LOW` abertos listados em `docs/QUALITY_GATE.md`.
+
+Sexta etapa, 27/11/2026: `maxEntries` passou a valer por arquivo (cada biblioteca aninhada conta à parte), com dois
+testes. `mvn -B -ntp clean verify` com código 0: Surefire 96, Failsafe 4, SpotBugs 0. Gitleaks 8.30.1 e OSV-Scanner
+2.7.1 baixados dos releases oficiais com checksum conferido: sem segredos e sem vulnerabilidades conhecidas. Actions
+do workflow fixadas por SHA.
+
+Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
+independente das mudanças.
+
+## Próximos passos sugeridos
+
+1. Rodar o build em Linux para validar a portabilidade (o wrapper já rodou no Windows em 26/11/2026).
+2. Configurar CI (build com JDK 21 e 25).
+3. Decidir se o repositório recebe o primeiro commit e uma licença própria.
+4. v0.2: hierarquia de tipos para reduzir `UNRESOLVED`, anotações compostas, visualização decompilada opcional.

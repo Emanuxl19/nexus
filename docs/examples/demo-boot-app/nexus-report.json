@@ -1,0 +1,3028 @@
+{
+  "schemaVersion" : "1.0",
+  "tool" : {
+    "name" : "nexus",
+    "version" : "0.1.0"
+  },
+  "artifact" : {
+    "fileName" : "demo-boot-app.jar",
+    "sha256" : "236a4a1641c79378d3702ac9ab213c35119058ee2e4e3cc5c3e7a441fb58e521",
+    "sizeBytes" : 11248,
+    "layout" : "SPRING_BOOT_JAR",
+    "multiRelease" : false,
+    "manifest" : {
+      "Class-Path" : "lib/helper-3.1.jar",
+      "Main-Class" : "org.springframework.boot.loader.launch.JarLauncher",
+      "Manifest-Version" : "1.0",
+      "Start-Class" : "fixtures.web.DemoApplication"
+    }
+  },
+  "options" : {
+    "targetJava" : 21,
+    "includeLibs" : true,
+    "limits" : {
+      "maxInputBytes" : 268435456,
+      "maxEntries" : 25000,
+      "maxEntryBytes" : 16777216,
+      "maxNestedJarBytes" : 67108864,
+      "maxTotalBytes" : 536870912,
+      "maxNestedDepth" : 1,
+      "timeBudgetMillis" : 60000,
+      "maxFindings" : 100000,
+      "maxCallEdges" : 2000000,
+      "maxDiagnostics" : 1000
+    }
+  },
+  "partial" : false,
+  "summary" : {
+    "classes" : 16,
+    "methods" : 49,
+    "fields" : 12,
+    "callReferences" : 44,
+    "dependencies" : 6,
+    "findings" : 17,
+    "diagnostics" : 4
+  },
+  "classes" : [
+    {
+      "name" : "fixtures.calls.CallKinds",
+      "entry" : "BOOT-INF/classes/fixtures/calls/CallKinds.class",
+      "origin" : "APPLICATION",
+      "release" : null,
+      "majorVersion" : 65,
+      "minorVersion" : 0,
+      "accessFlags" : 33,
+      "modifiers" : [
+        "public"
+      ],
+      "superName" : "fixtures.calls.BaseKinds",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : "CallKinds.java",
+      "annotations" : [ ],
+      "fields" : [ ],
+      "methods" : [
+        {
+          "name" : "<init>",
+          "descriptor" : "()V",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 3,
+          "firstLine" : 4
+        },
+        {
+          "name" : "helper",
+          "descriptor" : "()I",
+          "signature" : null,
+          "accessFlags" : 9,
+          "modifiers" : [
+            "public",
+            "static"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 7
+        },
+        {
+          "name" : "staticCall",
+          "descriptor" : "()I",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 11
+        },
+        {
+          "name" : "specialCall",
+          "descriptor" : "()Ljava/lang/Object;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 4,
+          "firstLine" : 15
+        },
+        {
+          "name" : "virtualCall",
+          "descriptor" : "(Ljava/lang/StringBuilder;)I",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 3,
+          "firstLine" : 19
+        },
+        {
+          "name" : "interfaceCall",
+          "descriptor" : "(Ljava/lang/Runnable;)V",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 3,
+          "firstLine" : 23
+        },
+        {
+          "name" : "lambdaCall",
+          "descriptor" : "()Ljava/lang/Runnable;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 27
+        },
+        {
+          "name" : "inheritedCall",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 3,
+          "firstLine" : 31
+        },
+        {
+          "name" : "lambda$lambdaCall$0",
+          "descriptor" : "()V",
+          "signature" : null,
+          "accessFlags" : 4106,
+          "modifiers" : [
+            "private",
+            "static",
+            "synthetic"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 3,
+          "firstLine" : 27
+        }
+      ],
+      "referencedTypes" : [
+        "fixtures.calls.BaseKinds",
+        "java.lang.Object",
+        "java.lang.Runnable",
+        "java.lang.String",
+        "java.lang.StringBuilder",
+        "java.lang.invoke.LambdaMetafactory"
+      ]
+    },
+    {
+      "name" : "fixtures.data.OrderRepository",
+      "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+      "origin" : "APPLICATION",
+      "release" : null,
+      "majorVersion" : 65,
+      "minorVersion" : 0,
+      "accessFlags" : 33,
+      "modifiers" : [
+        "public"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : "OrderRepository.java",
+      "annotations" : [ ],
+      "fields" : [
+        {
+          "name" : "PASSWORD",
+          "descriptor" : "Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 26,
+          "modifiers" : [
+            "private",
+            "static",
+            "final"
+          ],
+          "annotations" : [ ]
+        },
+        {
+          "name" : "connection",
+          "descriptor" : "Ljava/sql/Connection;",
+          "signature" : null,
+          "accessFlags" : 18,
+          "modifiers" : [
+            "private",
+            "final"
+          ],
+          "annotations" : [ ]
+        }
+      ],
+      "methods" : [
+        {
+          "name" : "<init>",
+          "descriptor" : "(Ljava/sql/Connection;)V",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 6,
+          "firstLine" : 16
+        },
+        {
+          "name" : "findCustomer",
+          "descriptor" : "(J)Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [
+            "java.sql.SQLException"
+          ],
+          "annotations" : [
+            {
+              "type" : "org.springframework.transaction.annotation.Transactional",
+              "runtimeVisible" : true
+            }
+          ],
+          "hasCode" : true,
+          "instructionCount" : 55,
+          "firstLine" : 22
+        },
+        {
+          "name" : "lookupByKey",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 32
+        },
+        {
+          "name" : "connectionUrl",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 36
+        },
+        {
+          "name" : "cleanupCommand",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 40
+        }
+      ],
+      "referencedTypes" : [
+        "java.lang.Object",
+        "java.lang.String",
+        "java.lang.Throwable",
+        "java.sql.Connection",
+        "java.sql.PreparedStatement",
+        "java.sql.ResultSet",
+        "java.sql.SQLException",
+        "org.springframework.transaction.annotation.Transactional"
+      ]
+    },
+    {
+      "name" : "fixtures.hazard.SideEffect",
+      "entry" : "BOOT-INF/classes/fixtures/hazard/SideEffect.class",
+      "origin" : "APPLICATION",
+      "release" : null,
+      "majorVersion" : 65,
+      "minorVersion" : 0,
+      "accessFlags" : 49,
+      "modifiers" : [
+        "public",
+        "final"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : "SideEffect.java",
+      "annotations" : [ ],
+      "fields" : [
+        {
+          "name" : "MARKER_NAME",
+          "descriptor" : "Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 25,
+          "modifiers" : [
+            "public",
+            "static",
+            "final"
+          ],
+          "annotations" : [ ]
+        }
+      ],
+      "methods" : [
+        {
+          "name" : "<init>",
+          "descriptor" : "()V",
+          "signature" : null,
+          "accessFlags" : 2,
+          "modifiers" : [
+            "private"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 3,
+          "firstLine" : 23
+        },
+        {
+          "name" : "touch",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 9,
+          "modifiers" : [
+            "public",
+            "static"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 27
+        },
+        {
+          "name" : "<clinit>",
+          "descriptor" : "()V",
+          "signature" : null,
+          "accessFlags" : 8,
+          "modifiers" : [
+            "static"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 22,
+          "firstLine" : 17
+        }
+      ],
+      "referencedTypes" : [
+        "java.io.IOException",
+        "java.lang.CharSequence",
+        "java.lang.IllegalStateException",
+        "java.lang.Object",
+        "java.lang.String",
+        "java.lang.System",
+        "java.lang.Throwable",
+        "java.nio.file.Files",
+        "java.nio.file.OpenOption",
+        "java.nio.file.Path"
+      ]
+    },
+    {
+      "name" : "fixtures.simple.Circle",
+      "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class",
+      "origin" : "APPLICATION",
+      "release" : null,
+      "majorVersion" : 65,
+      "minorVersion" : 0,
+      "accessFlags" : 33,
+      "modifiers" : [
+        "public"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [
+        "fixtures.simple.Shape",
+        "java.lang.Comparable"
+      ],
+      "signature" : "Ljava/lang/Object;Lfixtures/simple/Shape;Ljava/lang/Comparable<Lfixtures/simple/Circle;>;",
+      "sourceFile" : "Circle.java",
+      "annotations" : [ ],
+      "fields" : [
+        {
+          "name" : "KIND",
+          "descriptor" : "Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 25,
+          "modifiers" : [
+            "public",
+            "static",
+            "final"
+          ],
+          "annotations" : [ ]
+        },
+        {
+          "name" : "radius",
+          "descriptor" : "D",
+          "signature" : null,
+          "accessFlags" : 18,
+          "modifiers" : [
+            "private",
+            "final"
+          ],
+          "annotations" : [ ]
+        },
+        {
+          "name" : "revision",
+          "descriptor" : "I",
+          "signature" : null,
+          "accessFlags" : 68,
+          "modifiers" : [
+            "protected",
+            "volatile"
+          ],
+          "annotations" : [ ]
+        }
+      ],
+      "methods" : [
+        {
+          "name" : "<init>",
+          "descriptor" : "(D)V",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 6,
+          "firstLine" : 10
+        },
+        {
+          "name" : "area",
+          "descriptor" : "()D",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 8,
+          "firstLine" : 16
+        },
+        {
+          "name" : "name",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 21
+        },
+        {
+          "name" : "scale",
+          "descriptor" : "(D)Lfixtures/simple/Circle;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 8,
+          "firstLine" : 25
+        },
+        {
+          "name" : "scale",
+          "descriptor" : "(I)Lfixtures/simple/Circle;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 5,
+          "firstLine" : 29
+        },
+        {
+          "name" : "scale",
+          "descriptor" : "(DD)Lfixtures/simple/Circle;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 10,
+          "firstLine" : 33
+        },
+        {
+          "name" : "validate",
+          "descriptor" : "()V",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [
+            "java.lang.IllegalStateException"
+          ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 11,
+          "firstLine" : 37
+        },
+        {
+          "name" : "compareTo",
+          "descriptor" : "(Lfixtures/simple/Circle;)I",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 6,
+          "firstLine" : 44
+        },
+        {
+          "name" : "compareTo",
+          "descriptor" : "(Ljava/lang/Object;)I",
+          "signature" : null,
+          "accessFlags" : 4161,
+          "modifiers" : [
+            "public",
+            "bridge",
+            "synthetic"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 5,
+          "firstLine" : 3
+        }
+      ],
+      "referencedTypes" : [
+        "fixtures.simple.Shape",
+        "java.lang.Comparable",
+        "java.lang.Double",
+        "java.lang.IllegalStateException",
+        "java.lang.Object",
+        "java.lang.String"
+      ]
+    },
+    {
+      "name" : "fixtures.simple.Shape",
+      "entry" : "BOOT-INF/classes/fixtures/simple/Shape.class",
+      "origin" : "APPLICATION",
+      "release" : null,
+      "majorVersion" : 65,
+      "minorVersion" : 0,
+      "accessFlags" : 1537,
+      "modifiers" : [
+        "public",
+        "abstract",
+        "interface"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : "Shape.java",
+      "annotations" : [ ],
+      "fields" : [ ],
+      "methods" : [
+        {
+          "name" : "area",
+          "descriptor" : "()D",
+          "signature" : null,
+          "accessFlags" : 1025,
+          "modifiers" : [
+            "public",
+            "abstract"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : false,
+          "instructionCount" : 0,
+          "firstLine" : null
+        },
+        {
+          "name" : "name",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1025,
+          "modifiers" : [
+            "public",
+            "abstract"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : false,
+          "instructionCount" : 0,
+          "firstLine" : null
+        }
+      ],
+      "referencedTypes" : [
+        "java.lang.Object",
+        "java.lang.String"
+      ]
+    },
+    {
+      "name" : "fixtures.simple.ShapeRegistry",
+      "entry" : "BOOT-INF/classes/fixtures/simple/ShapeRegistry.class",
+      "origin" : "APPLICATION",
+      "release" : null,
+      "majorVersion" : 65,
+      "minorVersion" : 0,
+      "accessFlags" : 49,
+      "modifiers" : [
+        "public",
+        "final"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : "ShapeRegistry.java",
+      "annotations" : [ ],
+      "fields" : [
+        {
+          "name" : "shapes",
+          "descriptor" : "Ljava/util/List;",
+          "signature" : "Ljava/util/List<Lfixtures/simple/Shape;>;",
+          "accessFlags" : 18,
+          "modifiers" : [
+            "private",
+            "final"
+          ],
+          "annotations" : [ ]
+        }
+      ],
+      "methods" : [
+        {
+          "name" : "<init>",
+          "descriptor" : "()V",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 8,
+          "firstLine" : 6
+        },
+        {
+          "name" : "create",
+          "descriptor" : "()Lfixtures/simple/ShapeRegistry;",
+          "signature" : null,
+          "accessFlags" : 9,
+          "modifiers" : [
+            "public",
+            "static"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 4,
+          "firstLine" : 11
+        },
+        {
+          "name" : "register",
+          "descriptor" : "(Lfixtures/simple/Shape;)V",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 6,
+          "firstLine" : 15
+        },
+        {
+          "name" : "total",
+          "descriptor" : "()D",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 7,
+          "firstLine" : 19
+        },
+        {
+          "name" : "lambda$total$0",
+          "descriptor" : "(Lfixtures/simple/Shape;)D",
+          "signature" : null,
+          "accessFlags" : 4106,
+          "modifiers" : [
+            "private",
+            "static",
+            "synthetic"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 3,
+          "firstLine" : 19
+        }
+      ],
+      "referencedTypes" : [
+        "fixtures.simple.Shape",
+        "java.lang.Object",
+        "java.lang.invoke.LambdaMetafactory",
+        "java.util.ArrayList",
+        "java.util.List",
+        "java.util.function.ToDoubleFunction",
+        "java.util.stream.DoubleStream",
+        "java.util.stream.Stream"
+      ]
+    },
+    {
+      "name" : "fixtures.web.AuditedGet",
+      "entry" : "BOOT-INF/classes/fixtures/web/AuditedGet.class",
+      "origin" : "APPLICATION",
+      "release" : null,
+      "majorVersion" : 65,
+      "minorVersion" : 0,
+      "accessFlags" : 9729,
+      "modifiers" : [
+        "public",
+        "abstract",
+        "interface",
+        "annotation"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [
+        "java.lang.annotation.Annotation"
+      ],
+      "signature" : null,
+      "sourceFile" : "AuditedGet.java",
+      "annotations" : [
+        {
+          "type" : "java.lang.annotation.Target",
+          "runtimeVisible" : true
+        },
+        {
+          "type" : "java.lang.annotation.Retention",
+          "runtimeVisible" : true
+        },
+        {
+          "type" : "org.springframework.web.bind.annotation.RequestMapping",
+          "runtimeVisible" : true
+        }
+      ],
+      "fields" : [ ],
+      "methods" : [
+        {
+          "name" : "route",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1025,
+          "modifiers" : [
+            "public",
+            "abstract"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : false,
+          "instructionCount" : 0,
+          "firstLine" : null
+        }
+      ],
+      "referencedTypes" : [
+        "java.lang.Object",
+        "java.lang.String",
+        "java.lang.annotation.Annotation",
+        "java.lang.annotation.Retention",
+        "java.lang.annotation.Target",
+        "org.springframework.web.bind.annotation.RequestMapping"
+      ]
+    },
+    {
+      "name" : "fixtures.web.ConflictController",
+      "entry" : "BOOT-INF/classes/fixtures/web/ConflictController.class",
+      "origin" : "APPLICATION",
+      "release" : null,
+      "majorVersion" : 65,
+      "minorVersion" : 0,
+      "accessFlags" : 33,
+      "modifiers" : [
+        "public"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : "ConflictController.java",
+      "annotations" : [
+        {
+          "type" : "org.springframework.web.bind.annotation.RestController",
+          "runtimeVisible" : true
+        }
+      ],
+      "fields" : [ ],
+      "methods" : [
+        {
+          "name" : "<init>",
+          "descriptor" : "()V",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 3,
+          "firstLine" : 7
+        },
+        {
+          "name" : "conflicting",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [
+            {
+              "type" : "org.springframework.web.bind.annotation.GetMapping",
+              "runtimeVisible" : true
+            }
+          ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 11
+        },
+        {
+          "name" : "audited",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [
+            {
+              "type" : "fixtures.web.AuditedGet",
+              "runtimeVisible" : true
+            }
+          ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 16
+        }
+      ],
+      "referencedTypes" : [
+        "fixtures.web.AuditedGet",
+        "java.lang.Object",
+        "java.lang.String",
+        "org.springframework.web.bind.annotation.GetMapping",
+        "org.springframework.web.bind.annotation.RestController"
+      ]
+    },
+    {
+      "name" : "fixtures.web.ContractApi",
+      "entry" : "BOOT-INF/classes/fixtures/web/ContractApi.class",
+      "origin" : "APPLICATION",
+      "release" : null,
+      "majorVersion" : 65,
+      "minorVersion" : 0,
+      "accessFlags" : 1537,
+      "modifiers" : [
+        "public",
+        "abstract",
+        "interface"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : "ContractApi.java",
+      "annotations" : [ ],
+      "fields" : [ ],
+      "methods" : [
+        {
+          "name" : "contract",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1025,
+          "modifiers" : [
+            "public",
+            "abstract"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [
+            {
+              "type" : "org.springframework.web.bind.annotation.GetMapping",
+              "runtimeVisible" : true
+            }
+          ],
+          "hasCode" : false,
+          "instructionCount" : 0,
+          "firstLine" : null
+        }
+      ],
+      "referencedTypes" : [
+        "java.lang.Object",
+        "java.lang.String",
+        "org.springframework.web.bind.annotation.GetMapping"
+      ]
+    },
+    {
+      "name" : "fixtures.web.OrderController",
+      "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
+      "origin" : "APPLICATION",
+      "release" : null,
+      "majorVersion" : 65,
+      "minorVersion" : 0,
+      "accessFlags" : 33,
+      "modifiers" : [
+        "public"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : "OrderController.java",
+      "annotations" : [
+        {
+          "type" : "org.springframework.web.bind.annotation.RestController",
+          "runtimeVisible" : true
+        },
+        {
+          "type" : "org.springframework.web.bind.annotation.RequestMapping",
+          "runtimeVisible" : true
+        }
+      ],
+      "fields" : [ ],
+      "methods" : [
+        {
+          "name" : "<init>",
+          "descriptor" : "()V",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 3,
+          "firstLine" : 13
+        },
+        {
+          "name" : "find",
+          "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [
+            {
+              "type" : "org.springframework.web.bind.annotation.GetMapping",
+              "runtimeVisible" : true
+            }
+          ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 17
+        },
+        {
+          "name" : "create",
+          "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [
+            {
+              "type" : "org.springframework.web.bind.annotation.PostMapping",
+              "runtimeVisible" : true
+            }
+          ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 22
+        },
+        {
+          "name" : "search",
+          "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [
+            {
+              "type" : "org.springframework.web.bind.annotation.RequestMapping",
+              "runtimeVisible" : true
+            }
+          ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 28
+        },
+        {
+          "name" : "any",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [
+            {
+              "type" : "org.springframework.web.bind.annotation.RequestMapping",
+              "runtimeVisible" : true
+            }
+          ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 33
+        },
+        {
+          "name" : "delete",
+          "descriptor" : "(Ljava/lang/String;)V",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [
+            {
+              "type" : "org.springframework.web.bind.annotation.DeleteMapping",
+              "runtimeVisible" : true
+            }
+          ],
+          "hasCode" : true,
+          "instructionCount" : 1,
+          "firstLine" : 38
+        },
+        {
+          "name" : "update",
+          "descriptor" : "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [
+            {
+              "type" : "org.springframework.web.bind.annotation.PutMapping",
+              "runtimeVisible" : true
+            }
+          ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 42
+        },
+        {
+          "name" : "notMapped",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 46
+        }
+      ],
+      "referencedTypes" : [
+        "java.lang.Object",
+        "java.lang.String",
+        "org.springframework.web.bind.annotation.DeleteMapping",
+        "org.springframework.web.bind.annotation.GetMapping",
+        "org.springframework.web.bind.annotation.PostMapping",
+        "org.springframework.web.bind.annotation.PutMapping",
+        "org.springframework.web.bind.annotation.RequestMapping",
+        "org.springframework.web.bind.annotation.RestController"
+      ]
+    },
+    {
+      "name" : "fixtures.web.RootController",
+      "entry" : "BOOT-INF/classes/fixtures/web/RootController.class",
+      "origin" : "APPLICATION",
+      "release" : null,
+      "majorVersion" : 65,
+      "minorVersion" : 0,
+      "accessFlags" : 33,
+      "modifiers" : [
+        "public"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : "RootController.java",
+      "annotations" : [
+        {
+          "type" : "org.springframework.web.bind.annotation.RestController",
+          "runtimeVisible" : true
+        }
+      ],
+      "fields" : [ ],
+      "methods" : [
+        {
+          "name" : "<init>",
+          "descriptor" : "()V",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [ ],
+          "hasCode" : true,
+          "instructionCount" : 3,
+          "firstLine" : 7
+        },
+        {
+          "name" : "health",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [
+            {
+              "type" : "org.springframework.web.bind.annotation.GetMapping",
+              "runtimeVisible" : true
+            }
+          ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 11
+        },
+        {
+          "name" : "status",
+          "descriptor" : "()Ljava/lang/String;",
+          "signature" : null,
+          "accessFlags" : 1,
+          "modifiers" : [
+            "public"
+          ],
+          "exceptions" : [ ],
+          "annotations" : [
+            {
+              "type" : "org.springframework.web.bind.annotation.GetMapping",
+              "runtimeVisible" : true
+            }
+          ],
+          "hasCode" : true,
+          "instructionCount" : 2,
+          "firstLine" : 16
+        }
+      ],
+      "referencedTypes" : [
+        "java.lang.Object",
+        "java.lang.String",
+        "org.springframework.web.bind.annotation.GetMapping",
+        "org.springframework.web.bind.annotation.RestController"
+      ]
+    },
+    {
+      "name" : "com.acme.core.Engine",
+      "entry" : "BOOT-INF/lib/acme-core-1.4.2.jar!/com/acme/core/Engine.class",
+      "origin" : "LIBRARY",
+      "release" : null,
+      "majorVersion" : 61,
+      "minorVersion" : 0,
+      "accessFlags" : 33,
+      "modifiers" : [
+        "public"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : null,
+      "annotations" : [ ],
+      "fields" : [
+        {
+          "name" : "ENGINE",
+          "descriptor" : "I",
+          "signature" : null,
+          "accessFlags" : 9,
+          "modifiers" : [
+            "public",
+            "static"
+          ],
+          "annotations" : [ ]
+        }
+      ],
+      "methods" : [ ],
+      "referencedTypes" : [
+        "java.lang.Object"
+      ]
+    },
+    {
+      "name" : "org.legacy.Old",
+      "entry" : "BOOT-INF/lib/legacy.jar!/org/legacy/Old.class",
+      "origin" : "LIBRARY",
+      "release" : null,
+      "majorVersion" : 61,
+      "minorVersion" : 0,
+      "accessFlags" : 33,
+      "modifiers" : [
+        "public"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : null,
+      "annotations" : [ ],
+      "fields" : [
+        {
+          "name" : "MARKER",
+          "descriptor" : "I",
+          "signature" : null,
+          "accessFlags" : 9,
+          "modifiers" : [
+            "public",
+            "static"
+          ],
+          "annotations" : [ ]
+        }
+      ],
+      "methods" : [ ],
+      "referencedTypes" : [
+        "java.lang.Object"
+      ]
+    },
+    {
+      "name" : "org.bridge.Api",
+      "entry" : "BOOT-INF/lib/log4j-1.2-api-2.20.0.jar!/org/bridge/Api.class",
+      "origin" : "LIBRARY",
+      "release" : null,
+      "majorVersion" : 61,
+      "minorVersion" : 0,
+      "accessFlags" : 33,
+      "modifiers" : [
+        "public"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : null,
+      "annotations" : [ ],
+      "fields" : [
+        {
+          "name" : "MARKER",
+          "descriptor" : "I",
+          "signature" : null,
+          "accessFlags" : 9,
+          "modifiers" : [
+            "public",
+            "static"
+          ],
+          "annotations" : [ ]
+        }
+      ],
+      "methods" : [ ],
+      "referencedTypes" : [
+        "java.lang.Object"
+      ]
+    },
+    {
+      "name" : "org.plain.Utils",
+      "entry" : "BOOT-INF/lib/plain-utils-2.0.1.jar!/org/plain/Utils.class",
+      "origin" : "LIBRARY",
+      "release" : null,
+      "majorVersion" : 61,
+      "minorVersion" : 0,
+      "accessFlags" : 33,
+      "modifiers" : [
+        "public"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : null,
+      "annotations" : [ ],
+      "fields" : [
+        {
+          "name" : "MARKER",
+          "descriptor" : "I",
+          "signature" : null,
+          "accessFlags" : 9,
+          "modifiers" : [
+            "public",
+            "static"
+          ],
+          "annotations" : [ ]
+        }
+      ],
+      "methods" : [ ],
+      "referencedTypes" : [
+        "java.lang.Object"
+      ]
+    },
+    {
+      "name" : "org.springframework.boot.loader.launch.JarLauncher",
+      "entry" : "org/springframework/boot/loader/launch/JarLauncher.class",
+      "origin" : "CONTAINER_ROOT",
+      "release" : null,
+      "majorVersion" : 61,
+      "minorVersion" : 0,
+      "accessFlags" : 33,
+      "modifiers" : [
+        "public"
+      ],
+      "superName" : "java.lang.Object",
+      "interfaces" : [ ],
+      "signature" : null,
+      "sourceFile" : null,
+      "annotations" : [ ],
+      "fields" : [
+        {
+          "name" : "LAUNCHER",
+          "descriptor" : "I",
+          "signature" : null,
+          "accessFlags" : 9,
+          "modifiers" : [
+            "public",
+            "static"
+          ],
+          "annotations" : [ ]
+        }
+      ],
+      "methods" : [ ],
+      "referencedTypes" : [
+        "java.lang.Object"
+      ]
+    }
+  ],
+  "callReferences" : [
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/calls/CallKinds.class",
+        "className" : "fixtures.calls.CallKinds",
+        "methodName" : "<init>",
+        "descriptor" : "()V"
+      },
+      "instructionOrdinal" : 1,
+      "sourceLine" : 4,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "fixtures.calls.BaseKinds",
+        "name" : "<init>",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/calls/CallKinds.class",
+        "className" : "fixtures.calls.CallKinds",
+        "methodName" : "inheritedCall",
+        "descriptor" : "()Ljava/lang/String;"
+      },
+      "instructionOrdinal" : 1,
+      "sourceLine" : 31,
+      "opcode" : "INVOKEVIRTUAL",
+      "kind" : "UNRESOLVED",
+      "resolution" : "NOT_DECLARED_ON_OWNER",
+      "target" : {
+        "owner" : "fixtures.calls.CallKinds",
+        "name" : "inherited",
+        "descriptor" : "()Ljava/lang/String;",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/calls/CallKinds.class",
+        "className" : "fixtures.calls.CallKinds",
+        "methodName" : "interfaceCall",
+        "descriptor" : "(Ljava/lang/Runnable;)V"
+      },
+      "instructionOrdinal" : 1,
+      "sourceLine" : 23,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.Runnable",
+        "name" : "run",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/calls/CallKinds.class",
+        "className" : "fixtures.calls.CallKinds",
+        "methodName" : "lambda$lambdaCall$0",
+        "descriptor" : "()V"
+      },
+      "instructionOrdinal" : 0,
+      "sourceLine" : 27,
+      "opcode" : "INVOKESTATIC",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "DECLARED_IN_ARTIFACT",
+      "target" : {
+        "owner" : "fixtures.calls.CallKinds",
+        "name" : "helper",
+        "descriptor" : "()I",
+        "entry" : "BOOT-INF/classes/fixtures/calls/CallKinds.class"
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/calls/CallKinds.class",
+        "className" : "fixtures.calls.CallKinds",
+        "methodName" : "lambdaCall",
+        "descriptor" : "()Ljava/lang/Runnable;"
+      },
+      "instructionOrdinal" : 0,
+      "sourceLine" : 27,
+      "opcode" : "INVOKEDYNAMIC",
+      "kind" : "DYNAMIC_SITE",
+      "resolution" : "NOT_APPLICABLE",
+      "target" : {
+        "owner" : null,
+        "name" : "run",
+        "descriptor" : "()Ljava/lang/Runnable;",
+        "entry" : null
+      },
+      "bootstrap" : {
+        "owner" : "java.lang.invoke.LambdaMetafactory",
+        "name" : "metafactory",
+        "descriptor" : "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;",
+        "methodHandles" : [
+          "fixtures.calls.CallKinds#lambda$lambdaCall$0()V"
+        ]
+      }
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/calls/CallKinds.class",
+        "className" : "fixtures.calls.CallKinds",
+        "methodName" : "specialCall",
+        "descriptor" : "()Ljava/lang/Object;"
+      },
+      "instructionOrdinal" : 2,
+      "sourceLine" : 15,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.StringBuilder",
+        "name" : "<init>",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/calls/CallKinds.class",
+        "className" : "fixtures.calls.CallKinds",
+        "methodName" : "staticCall",
+        "descriptor" : "()I"
+      },
+      "instructionOrdinal" : 0,
+      "sourceLine" : 11,
+      "opcode" : "INVOKESTATIC",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "DECLARED_IN_ARTIFACT",
+      "target" : {
+        "owner" : "fixtures.calls.CallKinds",
+        "name" : "helper",
+        "descriptor" : "()I",
+        "entry" : "BOOT-INF/classes/fixtures/calls/CallKinds.class"
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/calls/CallKinds.class",
+        "className" : "fixtures.calls.CallKinds",
+        "methodName" : "virtualCall",
+        "descriptor" : "(Ljava/lang/StringBuilder;)I"
+      },
+      "instructionOrdinal" : 1,
+      "sourceLine" : 19,
+      "opcode" : "INVOKEVIRTUAL",
+      "kind" : "VIRTUAL_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.StringBuilder",
+        "name" : "length",
+        "descriptor" : "()I",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+        "className" : "fixtures.data.OrderRepository",
+        "methodName" : "<init>",
+        "descriptor" : "(Ljava/sql/Connection;)V"
+      },
+      "instructionOrdinal" : 1,
+      "sourceLine" : 16,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.Object",
+        "name" : "<init>",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+        "className" : "fixtures.data.OrderRepository",
+        "methodName" : "findCustomer",
+        "descriptor" : "(J)Ljava/lang/String;"
+      },
+      "instructionOrdinal" : 3,
+      "sourceLine" : 23,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.sql.Connection",
+        "name" : "prepareStatement",
+        "descriptor" : "(Ljava/lang/String;)Ljava/sql/PreparedStatement;",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+        "className" : "fixtures.data.OrderRepository",
+        "methodName" : "findCustomer",
+        "descriptor" : "(J)Ljava/lang/String;"
+      },
+      "instructionOrdinal" : 8,
+      "sourceLine" : 24,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.sql.PreparedStatement",
+        "name" : "setLong",
+        "descriptor" : "(IJ)V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+        "className" : "fixtures.data.OrderRepository",
+        "methodName" : "findCustomer",
+        "descriptor" : "(J)Ljava/lang/String;"
+      },
+      "instructionOrdinal" : 10,
+      "sourceLine" : 25,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.sql.PreparedStatement",
+        "name" : "executeQuery",
+        "descriptor" : "()Ljava/sql/ResultSet;",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+        "className" : "fixtures.data.OrderRepository",
+        "methodName" : "findCustomer",
+        "descriptor" : "(J)Ljava/lang/String;"
+      },
+      "instructionOrdinal" : 13,
+      "sourceLine" : 26,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.sql.ResultSet",
+        "name" : "next",
+        "descriptor" : "()Z",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+        "className" : "fixtures.data.OrderRepository",
+        "methodName" : "findCustomer",
+        "descriptor" : "(J)Ljava/lang/String;"
+      },
+      "instructionOrdinal" : 17,
+      "sourceLine" : 26,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.sql.ResultSet",
+        "name" : "getString",
+        "descriptor" : "(I)Ljava/lang/String;",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+        "className" : "fixtures.data.OrderRepository",
+        "methodName" : "findCustomer",
+        "descriptor" : "(J)Ljava/lang/String;"
+      },
+      "instructionOrdinal" : 24,
+      "sourceLine" : 27,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.sql.ResultSet",
+        "name" : "close",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+        "className" : "fixtures.data.OrderRepository",
+        "methodName" : "findCustomer",
+        "descriptor" : "(J)Ljava/lang/String;"
+      },
+      "instructionOrdinal" : 28,
+      "sourceLine" : 28,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.sql.PreparedStatement",
+        "name" : "close",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+        "className" : "fixtures.data.OrderRepository",
+        "methodName" : "findCustomer",
+        "descriptor" : "(J)Ljava/lang/String;"
+      },
+      "instructionOrdinal" : 35,
+      "sourceLine" : 25,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.sql.ResultSet",
+        "name" : "close",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+        "className" : "fixtures.data.OrderRepository",
+        "methodName" : "findCustomer",
+        "descriptor" : "(J)Ljava/lang/String;"
+      },
+      "instructionOrdinal" : 40,
+      "sourceLine" : 25,
+      "opcode" : "INVOKEVIRTUAL",
+      "kind" : "VIRTUAL_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.Throwable",
+        "name" : "addSuppressed",
+        "descriptor" : "(Ljava/lang/Throwable;)V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+        "className" : "fixtures.data.OrderRepository",
+        "methodName" : "findCustomer",
+        "descriptor" : "(J)Ljava/lang/String;"
+      },
+      "instructionOrdinal" : 47,
+      "sourceLine" : 22,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.sql.PreparedStatement",
+        "name" : "close",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+        "className" : "fixtures.data.OrderRepository",
+        "methodName" : "findCustomer",
+        "descriptor" : "(J)Ljava/lang/String;"
+      },
+      "instructionOrdinal" : 52,
+      "sourceLine" : 22,
+      "opcode" : "INVOKEVIRTUAL",
+      "kind" : "VIRTUAL_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.Throwable",
+        "name" : "addSuppressed",
+        "descriptor" : "(Ljava/lang/Throwable;)V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/hazard/SideEffect.class",
+        "className" : "fixtures.hazard.SideEffect",
+        "methodName" : "<clinit>",
+        "descriptor" : "()V"
+      },
+      "instructionOrdinal" : 1,
+      "sourceLine" : 17,
+      "opcode" : "INVOKESTATIC",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.System",
+        "name" : "getProperty",
+        "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/hazard/SideEffect.class",
+        "className" : "fixtures.hazard.SideEffect",
+        "methodName" : "<clinit>",
+        "descriptor" : "()V"
+      },
+      "instructionOrdinal" : 8,
+      "sourceLine" : 17,
+      "opcode" : "INVOKESTATIC",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.nio.file.Path",
+        "name" : "of",
+        "descriptor" : "(Ljava/lang/String;[Ljava/lang/String;)Ljava/nio/file/Path;",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/hazard/SideEffect.class",
+        "className" : "fixtures.hazard.SideEffect",
+        "methodName" : "<clinit>",
+        "descriptor" : "()V"
+      },
+      "instructionOrdinal" : 12,
+      "sourceLine" : 17,
+      "opcode" : "INVOKESTATIC",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.nio.file.Files",
+        "name" : "writeString",
+        "descriptor" : "(Ljava/nio/file/Path;Ljava/lang/CharSequence;[Ljava/nio/file/OpenOption;)Ljava/nio/file/Path;",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/hazard/SideEffect.class",
+        "className" : "fixtures.hazard.SideEffect",
+        "methodName" : "<clinit>",
+        "descriptor" : "()V"
+      },
+      "instructionOrdinal" : 19,
+      "sourceLine" : 19,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.IllegalStateException",
+        "name" : "<init>",
+        "descriptor" : "(Ljava/lang/Throwable;)V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/hazard/SideEffect.class",
+        "className" : "fixtures.hazard.SideEffect",
+        "methodName" : "<init>",
+        "descriptor" : "()V"
+      },
+      "instructionOrdinal" : 1,
+      "sourceLine" : 23,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.Object",
+        "name" : "<init>",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class",
+        "className" : "fixtures.simple.Circle",
+        "methodName" : "<init>",
+        "descriptor" : "(D)V"
+      },
+      "instructionOrdinal" : 1,
+      "sourceLine" : 10,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.Object",
+        "name" : "<init>",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class",
+        "className" : "fixtures.simple.Circle",
+        "methodName" : "compareTo",
+        "descriptor" : "(Lfixtures/simple/Circle;)I"
+      },
+      "instructionOrdinal" : 4,
+      "sourceLine" : 44,
+      "opcode" : "INVOKESTATIC",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.Double",
+        "name" : "compare",
+        "descriptor" : "(DD)I",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class",
+        "className" : "fixtures.simple.Circle",
+        "methodName" : "compareTo",
+        "descriptor" : "(Ljava/lang/Object;)I"
+      },
+      "instructionOrdinal" : 3,
+      "sourceLine" : 3,
+      "opcode" : "INVOKEVIRTUAL",
+      "kind" : "VIRTUAL_REFERENCE",
+      "resolution" : "DECLARED_IN_ARTIFACT",
+      "target" : {
+        "owner" : "fixtures.simple.Circle",
+        "name" : "compareTo",
+        "descriptor" : "(Lfixtures/simple/Circle;)I",
+        "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class"
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class",
+        "className" : "fixtures.simple.Circle",
+        "methodName" : "scale",
+        "descriptor" : "(D)Lfixtures/simple/Circle;"
+      },
+      "instructionOrdinal" : 6,
+      "sourceLine" : 25,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "DECLARED_IN_ARTIFACT",
+      "target" : {
+        "owner" : "fixtures.simple.Circle",
+        "name" : "<init>",
+        "descriptor" : "(D)V",
+        "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class"
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class",
+        "className" : "fixtures.simple.Circle",
+        "methodName" : "scale",
+        "descriptor" : "(DD)Lfixtures/simple/Circle;"
+      },
+      "instructionOrdinal" : 8,
+      "sourceLine" : 33,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "DECLARED_IN_ARTIFACT",
+      "target" : {
+        "owner" : "fixtures.simple.Circle",
+        "name" : "<init>",
+        "descriptor" : "(D)V",
+        "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class"
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class",
+        "className" : "fixtures.simple.Circle",
+        "methodName" : "scale",
+        "descriptor" : "(I)Lfixtures/simple/Circle;"
+      },
+      "instructionOrdinal" : 3,
+      "sourceLine" : 29,
+      "opcode" : "INVOKEVIRTUAL",
+      "kind" : "VIRTUAL_REFERENCE",
+      "resolution" : "DECLARED_IN_ARTIFACT",
+      "target" : {
+        "owner" : "fixtures.simple.Circle",
+        "name" : "scale",
+        "descriptor" : "(D)Lfixtures/simple/Circle;",
+        "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class"
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/Circle.class",
+        "className" : "fixtures.simple.Circle",
+        "methodName" : "validate",
+        "descriptor" : "()V"
+      },
+      "instructionOrdinal" : 8,
+      "sourceLine" : 38,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.IllegalStateException",
+        "name" : "<init>",
+        "descriptor" : "(Ljava/lang/String;)V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/ShapeRegistry.class",
+        "className" : "fixtures.simple.ShapeRegistry",
+        "methodName" : "<init>",
+        "descriptor" : "()V"
+      },
+      "instructionOrdinal" : 1,
+      "sourceLine" : 6,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.Object",
+        "name" : "<init>",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/ShapeRegistry.class",
+        "className" : "fixtures.simple.ShapeRegistry",
+        "methodName" : "<init>",
+        "descriptor" : "()V"
+      },
+      "instructionOrdinal" : 5,
+      "sourceLine" : 8,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.util.ArrayList",
+        "name" : "<init>",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/ShapeRegistry.class",
+        "className" : "fixtures.simple.ShapeRegistry",
+        "methodName" : "create",
+        "descriptor" : "()Lfixtures/simple/ShapeRegistry;"
+      },
+      "instructionOrdinal" : 2,
+      "sourceLine" : 11,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "DECLARED_IN_ARTIFACT",
+      "target" : {
+        "owner" : "fixtures.simple.ShapeRegistry",
+        "name" : "<init>",
+        "descriptor" : "()V",
+        "entry" : "BOOT-INF/classes/fixtures/simple/ShapeRegistry.class"
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/ShapeRegistry.class",
+        "className" : "fixtures.simple.ShapeRegistry",
+        "methodName" : "lambda$total$0",
+        "descriptor" : "(Lfixtures/simple/Shape;)D"
+      },
+      "instructionOrdinal" : 1,
+      "sourceLine" : 19,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "DECLARED_IN_ARTIFACT",
+      "target" : {
+        "owner" : "fixtures.simple.Shape",
+        "name" : "area",
+        "descriptor" : "()D",
+        "entry" : "BOOT-INF/classes/fixtures/simple/Shape.class"
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/ShapeRegistry.class",
+        "className" : "fixtures.simple.ShapeRegistry",
+        "methodName" : "register",
+        "descriptor" : "(Lfixtures/simple/Shape;)V"
+      },
+      "instructionOrdinal" : 3,
+      "sourceLine" : 15,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.util.List",
+        "name" : "add",
+        "descriptor" : "(Ljava/lang/Object;)Z",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/ShapeRegistry.class",
+        "className" : "fixtures.simple.ShapeRegistry",
+        "methodName" : "total",
+        "descriptor" : "()D"
+      },
+      "instructionOrdinal" : 2,
+      "sourceLine" : 19,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.util.List",
+        "name" : "stream",
+        "descriptor" : "()Ljava/util/stream/Stream;",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/ShapeRegistry.class",
+        "className" : "fixtures.simple.ShapeRegistry",
+        "methodName" : "total",
+        "descriptor" : "()D"
+      },
+      "instructionOrdinal" : 3,
+      "sourceLine" : 19,
+      "opcode" : "INVOKEDYNAMIC",
+      "kind" : "DYNAMIC_SITE",
+      "resolution" : "NOT_APPLICABLE",
+      "target" : {
+        "owner" : null,
+        "name" : "applyAsDouble",
+        "descriptor" : "()Ljava/util/function/ToDoubleFunction;",
+        "entry" : null
+      },
+      "bootstrap" : {
+        "owner" : "java.lang.invoke.LambdaMetafactory",
+        "name" : "metafactory",
+        "descriptor" : "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodType;Ljava/lang/invoke/MethodHandle;Ljava/lang/invoke/MethodType;)Ljava/lang/invoke/CallSite;",
+        "methodHandles" : [
+          "fixtures.simple.ShapeRegistry#lambda$total$0(Lfixtures/simple/Shape;)D"
+        ]
+      }
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/ShapeRegistry.class",
+        "className" : "fixtures.simple.ShapeRegistry",
+        "methodName" : "total",
+        "descriptor" : "()D"
+      },
+      "instructionOrdinal" : 4,
+      "sourceLine" : 19,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.util.stream.Stream",
+        "name" : "mapToDouble",
+        "descriptor" : "(Ljava/util/function/ToDoubleFunction;)Ljava/util/stream/DoubleStream;",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/simple/ShapeRegistry.class",
+        "className" : "fixtures.simple.ShapeRegistry",
+        "methodName" : "total",
+        "descriptor" : "()D"
+      },
+      "instructionOrdinal" : 5,
+      "sourceLine" : 19,
+      "opcode" : "INVOKEINTERFACE",
+      "kind" : "INTERFACE_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.util.stream.DoubleStream",
+        "name" : "sum",
+        "descriptor" : "()D",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/web/ConflictController.class",
+        "className" : "fixtures.web.ConflictController",
+        "methodName" : "<init>",
+        "descriptor" : "()V"
+      },
+      "instructionOrdinal" : 1,
+      "sourceLine" : 7,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.Object",
+        "name" : "<init>",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
+        "className" : "fixtures.web.OrderController",
+        "methodName" : "<init>",
+        "descriptor" : "()V"
+      },
+      "instructionOrdinal" : 1,
+      "sourceLine" : 13,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.Object",
+        "name" : "<init>",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    },
+    {
+      "caller" : {
+        "entry" : "BOOT-INF/classes/fixtures/web/RootController.class",
+        "className" : "fixtures.web.RootController",
+        "methodName" : "<init>",
+        "descriptor" : "()V"
+      },
+      "instructionOrdinal" : 1,
+      "sourceLine" : 7,
+      "opcode" : "INVOKESPECIAL",
+      "kind" : "DIRECT_REFERENCE",
+      "resolution" : "EXTERNAL",
+      "target" : {
+        "owner" : "java.lang.Object",
+        "name" : "<init>",
+        "descriptor" : "()V",
+        "entry" : null
+      },
+      "bootstrap" : null
+    }
+  ],
+  "dependencies" : [
+    {
+      "role" : "EMBEDDED_COORDINATES",
+      "name" : "demo-app",
+      "entry" : "META-INF/maven/dev.nexus.fixture/demo-app/pom.properties",
+      "groupId" : "dev.nexus.fixture",
+      "artifactId" : "demo-app",
+      "version" : "1.0.0",
+      "coordinatesStatus" : "OBSERVED",
+      "coordinatesSource" : "POM_PROPERTIES",
+      "sha256" : null,
+      "sizeBytes" : null,
+      "classesAnalyzed" : false
+    },
+    {
+      "role" : "MANIFEST_CLASS_PATH",
+      "name" : "lib/helper-3.1.jar",
+      "entry" : "META-INF/MANIFEST.MF",
+      "groupId" : null,
+      "artifactId" : "helper",
+      "version" : "3.1",
+      "coordinatesStatus" : "INFERRED",
+      "coordinatesSource" : "FILE_NAME",
+      "sha256" : null,
+      "sizeBytes" : null,
+      "classesAnalyzed" : false
+    },
+    {
+      "role" : "NESTED_LIBRARY",
+      "name" : "acme-core-1.4.2.jar",
+      "entry" : "BOOT-INF/lib/acme-core-1.4.2.jar",
+      "groupId" : "com.acme",
+      "artifactId" : "acme-core",
+      "version" : "1.4.2",
+      "coordinatesStatus" : "OBSERVED",
+      "coordinatesSource" : "POM_PROPERTIES",
+      "sha256" : "586ffcb4efb79af6518b29d2cd2fc60669f8c1cef71fbe7a1940389991afcef0",
+      "sizeBytes" : 654,
+      "classesAnalyzed" : true
+    },
+    {
+      "role" : "NESTED_LIBRARY",
+      "name" : "legacy.jar",
+      "entry" : "BOOT-INF/lib/legacy.jar",
+      "groupId" : null,
+      "artifactId" : null,
+      "version" : null,
+      "coordinatesStatus" : "UNKNOWN",
+      "coordinatesSource" : "NONE",
+      "sha256" : "506371e0e57a0bab4da3bff83ddf67ccfd7c66a9c2b46ca5454658a1f26c745f",
+      "sizeBytes" : 398,
+      "classesAnalyzed" : true
+    },
+    {
+      "role" : "NESTED_LIBRARY",
+      "name" : "log4j-1.2-api-2.20.0.jar",
+      "entry" : "BOOT-INF/lib/log4j-1.2-api-2.20.0.jar",
+      "groupId" : null,
+      "artifactId" : null,
+      "version" : null,
+      "coordinatesStatus" : "UNKNOWN",
+      "coordinatesSource" : "NONE",
+      "sha256" : "a405a4b231ef9fac464346cb1fdf9b3242a435965ccf649107333de7cd447317",
+      "sizeBytes" : 398,
+      "classesAnalyzed" : true
+    },
+    {
+      "role" : "NESTED_LIBRARY",
+      "name" : "plain-utils-2.0.1.jar",
+      "entry" : "BOOT-INF/lib/plain-utils-2.0.1.jar",
+      "groupId" : null,
+      "artifactId" : "plain-utils",
+      "version" : "2.0.1",
+      "coordinatesStatus" : "INFERRED",
+      "coordinatesSource" : "FILE_NAME",
+      "sha256" : "90d055c9eea6c698f4296769b90b3a533392d701a4352ba7d884a34b71348b65",
+      "sizeBytes" : 401,
+      "classesAnalyzed" : true
+    }
+  ],
+  "externalPackages" : [
+    {
+      "name" : "fixtures.calls",
+      "referencingClasses" : 1,
+      "jdk" : false
+    },
+    {
+      "name" : "java.io",
+      "referencingClasses" : 1,
+      "jdk" : true
+    },
+    {
+      "name" : "java.lang",
+      "referencingClasses" : 16,
+      "jdk" : true
+    },
+    {
+      "name" : "java.lang.annotation",
+      "referencingClasses" : 1,
+      "jdk" : true
+    },
+    {
+      "name" : "java.lang.invoke",
+      "referencingClasses" : 2,
+      "jdk" : true
+    },
+    {
+      "name" : "java.nio.file",
+      "referencingClasses" : 1,
+      "jdk" : true
+    },
+    {
+      "name" : "java.sql",
+      "referencingClasses" : 1,
+      "jdk" : true
+    },
+    {
+      "name" : "java.util",
+      "referencingClasses" : 1,
+      "jdk" : true
+    },
+    {
+      "name" : "java.util.function",
+      "referencingClasses" : 1,
+      "jdk" : true
+    },
+    {
+      "name" : "java.util.stream",
+      "referencingClasses" : 1,
+      "jdk" : true
+    },
+    {
+      "name" : "org.springframework.transaction.annotation",
+      "referencingClasses" : 1,
+      "jdk" : false
+    },
+    {
+      "name" : "org.springframework.web.bind.annotation",
+      "referencingClasses" : 5,
+      "jdk" : false
+    }
+  ],
+  "findings" : [
+    {
+      "id" : "c30dfc4cc386775eb9247a0bf3a16d05",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.ContractApi#contract()Ljava/lang/String;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : false,
+        "headers" : [ ],
+        "httpMethod" : "GET",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.GetMapping",
+        "params" : [ ],
+        "path" : "/contract",
+        "produces" : [ ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/ContractApi.class",
+          "className" : "fixtures.web.ContractApi",
+          "methodName" : "contract",
+          "descriptor" : "()Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "e6c2c5c1f476f18c3de70a082c5247a2",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.OrderController#any()Ljava/lang/String;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "ANY",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.RequestMapping",
+        "params" : [ ],
+        "path" : "/orders/any",
+        "produces" : [ ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
+          "className" : "fixtures.web.OrderController",
+          "methodName" : "any",
+          "descriptor" : "()Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "89d82952ad0b894211818251e5298078",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.OrderController#create(Ljava/lang/String;)Ljava/lang/String;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "POST",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.PostMapping",
+        "params" : [ ],
+        "path" : "/orders",
+        "produces" : [ ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
+          "className" : "fixtures.web.OrderController",
+          "methodName" : "create",
+          "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "6e0f50e561758e532e704a4364d5c30a",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.OrderController#delete(Ljava/lang/String;)V",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [
+          "X-Confirm=yes"
+        ],
+        "httpMethod" : "DELETE",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.DeleteMapping",
+        "params" : [ ],
+        "path" : "/orders/{id}",
+        "produces" : [ ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
+          "className" : "fixtures.web.OrderController",
+          "methodName" : "delete",
+          "descriptor" : "(Ljava/lang/String;)V",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "1ce8624443eea8b377c01b1f073fff40",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.OrderController#find(Ljava/lang/String;)Ljava/lang/String;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "GET",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.GetMapping",
+        "params" : [ ],
+        "path" : "/orders/{id}",
+        "produces" : [ ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
+          "className" : "fixtures.web.OrderController",
+          "methodName" : "find",
+          "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "4ab3c36f92a921a3d7d549a2edfc933a",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.OrderController#search(Ljava/lang/String;)Ljava/lang/String;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "POST",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.RequestMapping",
+        "params" : [
+          "q"
+        ],
+        "path" : "/orders/search",
+        "produces" : [
+          "application/json"
+        ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
+          "className" : "fixtures.web.OrderController",
+          "methodName" : "search",
+          "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "5190a2e18de92acfcfc9fc14b078136b",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.OrderController#search(Ljava/lang/String;)Ljava/lang/String;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "POST",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.RequestMapping",
+        "params" : [
+          "q"
+        ],
+        "path" : "/orders/query",
+        "produces" : [
+          "application/json"
+        ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
+          "className" : "fixtures.web.OrderController",
+          "methodName" : "search",
+          "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "67b4bf8588ee9ef2f4ac7d4f68881497",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.OrderController#search(Ljava/lang/String;)Ljava/lang/String;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "GET",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.RequestMapping",
+        "params" : [
+          "q"
+        ],
+        "path" : "/orders/search",
+        "produces" : [
+          "application/json"
+        ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
+          "className" : "fixtures.web.OrderController",
+          "methodName" : "search",
+          "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "fa5af28d8c6f22cfa9cde5ae26b94c91",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.OrderController#search(Ljava/lang/String;)Ljava/lang/String;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "GET",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.RequestMapping",
+        "params" : [
+          "q"
+        ],
+        "path" : "/orders/query",
+        "produces" : [
+          "application/json"
+        ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
+          "className" : "fixtures.web.OrderController",
+          "methodName" : "search",
+          "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "97a8078497627775206ee08c52f64914",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.OrderController#update(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+      "value" : {
+        "consumes" : [
+          "application/json"
+        ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "PUT",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.PutMapping",
+        "params" : [ ],
+        "path" : "/orders/{id}",
+        "produces" : [ ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/OrderController.class",
+          "className" : "fixtures.web.OrderController",
+          "methodName" : "update",
+          "descriptor" : "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "cefb988a784d109dbaeff8a92f064f6a",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.RootController#health()Ljava/lang/String;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "GET",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.GetMapping",
+        "params" : [ ],
+        "path" : "",
+        "produces" : [ ],
+        "unresolvedPlaceholder" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/RootController.class",
+          "className" : "fixtures.web.RootController",
+          "methodName" : "health",
+          "descriptor" : "()Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "3ddd0239f6b862425da0c302c057030f",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.web.RootController#status()Ljava/lang/String;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "GET",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.GetMapping",
+        "params" : [ ],
+        "path" : "${app.status-path}",
+        "produces" : [ ],
+        "unresolvedPlaceholder" : true
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/RootController.class",
+          "className" : "fixtures.web.RootController",
+          "methodName" : "status",
+          "descriptor" : "()Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied"
+      ]
+    },
+    {
+      "id" : "43d27698fa3338ae8867b26b6ac7625b",
+      "kind" : "JDBC_CALL",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.data.OrderRepository#findCustomer(J)Ljava/lang/String;@10",
+      "value" : {
+        "descriptor" : "()Ljava/sql/ResultSet;",
+        "name" : "executeQuery",
+        "opcode" : "INVOKEINTERFACE",
+        "owner" : "java.sql.PreparedStatement"
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+          "className" : "fixtures.data.OrderRepository",
+          "methodName" : "findCustomer",
+          "descriptor" : "(J)Ljava/lang/String;",
+          "sourceLine" : 25,
+          "instructionOrdinal" : 10,
+          "source" : "CLASSFILE_INSTRUCTION"
+        }
+      ],
+      "limitations" : [
+        "Symbolic call reference; execution and the statement actually sent are not verified"
+      ]
+    },
+    {
+      "id" : "a22bab8baf1631bece035a03926a3168",
+      "kind" : "JDBC_CALL",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.data.OrderRepository#findCustomer(J)Ljava/lang/String;@3",
+      "value" : {
+        "descriptor" : "(Ljava/lang/String;)Ljava/sql/PreparedStatement;",
+        "name" : "prepareStatement",
+        "opcode" : "INVOKEINTERFACE",
+        "owner" : "java.sql.Connection"
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+          "className" : "fixtures.data.OrderRepository",
+          "methodName" : "findCustomer",
+          "descriptor" : "(J)Ljava/lang/String;",
+          "sourceLine" : 23,
+          "instructionOrdinal" : 3,
+          "source" : "CLASSFILE_INSTRUCTION"
+        }
+      ],
+      "limitations" : [
+        "Symbolic call reference; execution and the statement actually sent are not verified"
+      ]
+    },
+    {
+      "id" : "c4971f6471cba3b48f8db3ea29ef220e",
+      "kind" : "SQL_STRING",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.data.OrderRepository#findCustomer(J)Ljava/lang/String;@2",
+      "value" : {
+        "originalLength" : 40,
+        "sql" : "SELECT customer FROM orders WHERE id = ?",
+        "truncated" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+          "className" : "fixtures.data.OrderRepository",
+          "methodName" : "findCustomer",
+          "descriptor" : "(J)Ljava/lang/String;",
+          "sourceLine" : 22,
+          "instructionOrdinal" : 2,
+          "source" : "CLASSFILE_CONSTANT"
+        }
+      ],
+      "limitations" : [
+        "String constant that resembles SQL; not shown to be executed as a query",
+        "Quoted literals and credential-like assignments are redacted; text may be truncated"
+      ]
+    },
+    {
+      "id" : "19a92a23b24cc07dd195fec174289294",
+      "kind" : "SQL_STRING",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.data.OrderRepository#lookupByKey()Ljava/lang/String;@0",
+      "value" : {
+        "originalLength" : 77,
+        "sql" : "SELECT id FROM users WHERE api_key = '<redacted>' AND password=<redacted>",
+        "truncated" : false
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+          "className" : "fixtures.data.OrderRepository",
+          "methodName" : "lookupByKey",
+          "descriptor" : "()Ljava/lang/String;",
+          "sourceLine" : 32,
+          "instructionOrdinal" : 0,
+          "source" : "CLASSFILE_CONSTANT"
+        }
+      ],
+      "limitations" : [
+        "String constant that resembles SQL; not shown to be executed as a query",
+        "Quoted literals and credential-like assignments are redacted; text may be truncated"
+      ]
+    },
+    {
+      "id" : "2e8cb381293ee0016672eaa94f95147e",
+      "kind" : "TRANSACTIONAL_ANNOTATION",
+      "status" : "OBSERVED",
+      "subject" : "fixtures.data.OrderRepository#findCustomer(J)Ljava/lang/String;",
+      "value" : {
+        "annotation" : "org.springframework.transaction.annotation.Transactional",
+        "scope" : "METHOD"
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/data/OrderRepository.class",
+          "className" : "fixtures.data.OrderRepository",
+          "methodName" : "findCustomer",
+          "descriptor" : "(J)Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Annotation presence only; runtime transaction or query behaviour is not verified"
+      ]
+    }
+  ],
+  "diagnostics" : [
+    {
+      "code" : "COMPOSED_MAPPING_UNSUPPORTED",
+      "severity" : "WARNING",
+      "message" : "method fixtures.web.ConflictController#audited()Ljava/lang/String; uses a custom annotation that is itself a request mapping; composed annotations are not resolved",
+      "entry" : "BOOT-INF/classes/fixtures/web/ConflictController.class"
+    },
+    {
+      "code" : "MAPPING_ALIAS_CONFLICT",
+      "severity" : "WARNING",
+      "message" : "method fixtures.web.ConflictController#conflicting()Ljava/lang/String; declares different 'value' and 'path'; no endpoint is reported",
+      "entry" : "BOOT-INF/classes/fixtures/web/ConflictController.class"
+    },
+    {
+      "code" : "MAPPING_ON_ABSTRACT_TYPE",
+      "severity" : "WARNING",
+      "message" : "mappings are declared on interface or abstract type fixtures.web.ContractApi; they are reported on that type and inheritance by implementing classes is not resolved",
+      "entry" : "BOOT-INF/classes/fixtures/web/ContractApi.class"
+    },
+    {
+      "code" : "MAPPING_PLACEHOLDER_UNRESOLVED",
+      "severity" : "WARNING",
+      "message" : "mapping of fixtures.web.RootController#status()Ljava/lang/String; contains a placeholder; the declared text is reported unresolved",
+      "entry" : "BOOT-INF/classes/fixtures/web/RootController.class"
+    }
+  ],
+  "limitations" : [
+    "The artifact is never executed; results describe class files and archive metadata only.",
+    "Original source code is not reconstructed.",
+    "Call references are symbolic. Virtual dispatch, reflection, dependency injection, proxies and invokedynamic targets are not resolved, and the type hierarchy is not walked.",
+    "Declared request mappings are not proof of routes exposed at run time.",
+    "SQL strings, JDBC/JPA references and transactional annotations are static indicators, not confirmed behaviour or business rules.",
+    "Dependency coordinates are reported as declared or inferred; no vulnerability data is attached.",
+    "ZIP entries are read from local file headers; only the entry count is checked against the central directory, and ZIP64 archives are not checked. The hash and the scan read the file separately.",
+    "WAR, AAR, JMOD and module descriptors are not supported layouts.",
+    "The time budget is cooperative and is not a sandbox."
+  ]
+}
