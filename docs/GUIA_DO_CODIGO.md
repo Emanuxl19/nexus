@@ -360,7 +360,10 @@ São o alvo da análise. Os testes leem seus bytes como recurso e nunca as carre
 | `web/OrderController` | Mapeamentos comuns: tipo e método, arrays, aliases, `ANY`, `consumes`, `produces`, `params`, `headers` |
 | `web/RootController` | Mapeamento vazio e caminho com placeholder |
 | `web/ConflictController` | Alias conflitante e uso de anotação composta |
-| `web/AuditedGet` | Anotação composta, que é ela mesma um mapeamento |
+| `web/AuditedGet` | Anotação composta sem `@AliasFor`: é resolvida |
+| `web/AliasedGet` | Anotação composta com `@AliasFor`: só gera diagnóstico |
+| `web/VersionOne` | Anotação composta de tipo, que fixa um prefixo de caminho |
+| `web/ComposedController` | Usa as três anotações compostas |
 | `web/ContractApi` | Mapeamento declarado em interface |
 | `data/OrderRepository` | JDBC, `@Transactional`, SQL e strings com segredos falsos |
 | `hazard/SideEffect` | Inicializador estático que gravaria um arquivo se a classe fosse carregada |

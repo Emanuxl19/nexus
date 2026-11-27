@@ -21,6 +21,10 @@ import java.util.TreeSet;
  * Reports request mappings declared with the Spring MVC/WebFlux annotations, matched by annotation type. This is
  * what the class files declare; whether a route is exposed at run time (bean registration, context path, servlet
  * mapping, property placeholders, programmatic routes) is not determined.
+ *
+ * <p>A composed annotation, defined in the artifact and itself annotated with one request mapping, contributes
+ * that mapping when none of its attributes is an {@code @AliasFor}: only then is the mapping the same at every
+ * place the annotation is used. Such endpoints are INFERRED, not OBSERVED.
  */
 public final class EndpointAnalyzer {
 
@@ -37,14 +41,21 @@ public final class EndpointAnalyzer {
     private static final Set<String> ROUTER_OWNERS = Set.of(
             "org.springframework.web.reactive.function.server.RouterFunctions",
             "org.springframework.web.servlet.function.RouterFunctions");
+    private static final String ALIAS_FOR = "org.springframework.core.annotation.AliasFor";
     private static final String ANY = "ANY";
 
     private static final List<String> LIMITATIONS = List.of(
             "Runtime routing not verified",
             "Context path, servlet mapping and property placeholders are not applied");
+    private static final String COMPOSED_LIMITATION =
+            "Mapping declared through a composed annotation; resolved from its meta-annotation only";
 
     private record Mapping(String annotation, boolean aliasConflict, List<String> paths, List<String> methods,
             List<String> consumes, List<String> produces, List<String> params, List<String> headers) {
+    }
+
+    /** A mapping annotation and, when it was reached through a composed annotation, the name of that annotation. */
+    private record Declared(AnnotationInfo mapping, String via) {
     }
 
     public List<Finding> analyze(List<ClassInfo> classes, ClassIndex index, List<CallEdge> callEdges,
@@ -59,16 +70,19 @@ public final class EndpointAnalyzer {
 
     private void analyzeClass(ClassInfo info, ClassIndex index, FindingFactory factory, DiagnosticLog log,
             List<Finding> findings) {
-        List<AnnotationInfo> classMappings = known(info.annotations());
+        List<Declared> classMappings = new ArrayList<>();
+        boolean classUsable = declared(info.annotations(), index, "type " + info.name(),
+                "no endpoint is reported for its methods", info.entry(), log, classMappings);
         Mapping classMapping = null;
-        boolean classUsable = true;
+        String classVia = null;
         if (classMappings.size() > 1) {
             log.warning("MULTIPLE_MAPPING_ANNOTATIONS",
                     "type declares more than one request mapping annotation; its methods are not reported",
                     info.entry());
             classUsable = false;
         } else if (classMappings.size() == 1) {
-            classMapping = parse(classMappings.get(0));
+            classMapping = parse(classMappings.get(0).mapping());
+            classVia = classMappings.get(0).via();
             if (classMapping.aliasConflict()) {
                 log.warning("MAPPING_ALIAS_CONFLICT",
                         "type-level mapping declares different 'value' and 'path'; no endpoint is reported for "
@@ -76,27 +90,19 @@ public final class EndpointAnalyzer {
                 classUsable = false;
             }
         }
-        if (composed(info.annotations(), index)) {
-            log.warning("COMPOSED_MAPPING_UNSUPPORTED",
-                    "type " + info.name() + " uses a custom annotation that is itself a request mapping; composed"
-                            + " annotations are not resolved", info.entry());
-        }
 
         boolean stereotype = info.annotations().stream().anyMatch(a -> STEREOTYPES.contains(a.typeName()));
         int mappedMethods = 0;
         for (MethodInfo method : info.methods()) {
-            List<AnnotationInfo> mappings = known(method.annotations());
             String methodLabel = info.name() + "#" + method.name() + method.descriptor();
-            if (composed(method.annotations(), index)) {
-                log.warning("COMPOSED_MAPPING_UNSUPPORTED",
-                        "method " + methodLabel + " uses a custom annotation that is itself a request mapping;"
-                                + " composed annotations are not resolved", info.entry());
-            }
+            List<Declared> mappings = new ArrayList<>();
+            boolean methodUsable = declared(method.annotations(), index, "method " + methodLabel,
+                    "no endpoint is reported", info.entry(), log, mappings);
             if (mappings.isEmpty()) {
                 continue;
             }
             mappedMethods++;
-            if (!classUsable) {
+            if (!classUsable || !methodUsable) {
                 continue;
             }
             if (mappings.size() > 1) {
@@ -105,22 +111,29 @@ public final class EndpointAnalyzer {
                                 + " is reported", info.entry());
                 continue;
             }
-            Mapping mapping = parse(mappings.get(0));
+            Mapping mapping = parse(mappings.get(0).mapping());
             if (mapping.aliasConflict()) {
                 log.warning("MAPPING_ALIAS_CONFLICT",
                         "method " + methodLabel + " declares different 'value' and 'path'; no endpoint is reported",
                         info.entry());
                 continue;
             }
-            emit(info, method, classMapping, mapping, stereotype, factory, log, findings);
+            List<String> via = new ArrayList<>();
+            if (classVia != null) {
+                via.add(classVia);
+            }
+            if (mappings.get(0).via() != null) {
+                via.add(mappings.get(0).via());
+            }
+            emit(info, method, classMapping, mapping, via, stereotype, factory, log, findings);
         }
         if (mappedMethods > 0) {
             reportInheritance(info, classMapping, index, log);
         }
     }
 
-    private void emit(ClassInfo info, MethodInfo method, Mapping classMapping, Mapping mapping, boolean stereotype,
-            FindingFactory factory, DiagnosticLog log, List<Finding> findings) {
+    private void emit(ClassInfo info, MethodInfo method, Mapping classMapping, Mapping mapping, List<String> via,
+            boolean stereotype, FindingFactory factory, DiagnosticLog log, List<Finding> findings) {
         List<String> classPaths = classMapping == null ? List.of() : classMapping.paths();
         Set<String> paths = new TreeSet<>();
         for (String prefix : classPaths.isEmpty() ? List.of("") : classPaths) {
@@ -143,6 +156,13 @@ public final class EndpointAnalyzer {
         List<String> params = union(classMapping == null ? List.of() : classMapping.params(), mapping.params());
         List<String> headers = union(classMapping == null ? List.of() : classMapping.headers(), mapping.headers());
 
+        // The mapping of a composed annotation is not written on the element itself, so it is inferred.
+        EvidenceStatus status = via.isEmpty() ? EvidenceStatus.OBSERVED : EvidenceStatus.INFERRED;
+        List<String> limitations = new ArrayList<>(LIMITATIONS);
+        if (!via.isEmpty()) {
+            limitations.add(COMPOSED_LIMITATION);
+        }
+
         String subject = info.name() + "#" + method.name() + method.descriptor();
         Evidence evidence = new Evidence(info.entry(), info.name(), method.name(), method.descriptor(), null, null,
                 Evidence.CLASSFILE_ANNOTATION);
@@ -164,8 +184,11 @@ public final class EndpointAnalyzer {
                 value.put("mappingAnnotation", mapping.annotation());
                 value.put("controllerStereotype", stereotype);
                 value.put("unresolvedPlaceholder", placeholder);
-                findings.add(factory.create(Finding.DECLARED_ENDPOINT, EvidenceStatus.OBSERVED, subject, value,
-                        evidence, LIMITATIONS));
+                if (!via.isEmpty()) {
+                    value.put("viaAnnotations", via);
+                }
+                findings.add(factory.create(Finding.DECLARED_ENDPOINT, status, subject, value, evidence,
+                        limitations));
             }
         }
     }
@@ -221,15 +244,47 @@ public final class EndpointAnalyzer {
         return REQUEST_MAPPING.equals(typeName) || SHORTCUTS.containsKey(typeName);
     }
 
-    /** True when an annotation defined in the artifact is itself annotated with a request mapping. */
-    private static boolean composed(List<AnnotationInfo> annotations, ClassIndex index) {
+    /**
+     * Collects the mappings an element declares, directly or through a composed annotation defined in the
+     * artifact. Returns false, after a diagnostic, when a composed annotation carries a mapping that cannot be
+     * resolved; the element then gets no endpoint, because the unresolved mapping could change it.
+     */
+    private static boolean declared(List<AnnotationInfo> annotations, ClassIndex index, String label,
+            String consequence, String entry, DiagnosticLog log, List<Declared> found) {
+        boolean usable = true;
         for (AnnotationInfo annotation : annotations) {
             if (isMapping(annotation.typeName())) {
+                found.add(new Declared(annotation, null));
                 continue;
             }
             ClassInfo type = index.unique(annotation.typeName());
-            if (type != null && !known(type.annotations()).isEmpty()) {
-                return true;
+            List<AnnotationInfo> carried = type == null ? List.of() : known(type.annotations());
+            if (carried.isEmpty()) {
+                continue;
+            }
+            String problem = null;
+            if (carried.size() > 1) {
+                problem = "which carries more than one request mapping";
+            } else if (declaresAlias(type)) {
+                problem = "whose attributes override the mapping through @AliasFor";
+            }
+            if (problem == null) {
+                found.add(new Declared(carried.get(0), type.name()));
+            } else {
+                usable = false;
+                log.warning("COMPOSED_MAPPING_UNSUPPORTED", label + " uses composed annotation " + type.name()
+                        + ", " + problem + "; " + consequence, entry);
+            }
+        }
+        return usable;
+    }
+
+    private static boolean declaresAlias(ClassInfo annotationType) {
+        for (MethodInfo attribute : annotationType.methods()) {
+            for (AnnotationInfo annotation : attribute.annotations()) {
+                if (ALIAS_FOR.equals(annotation.typeName())) {
+                    return true;
+                }
             }
         }
         return false;

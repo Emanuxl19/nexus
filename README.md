@@ -150,9 +150,12 @@ Esses controles reduzem riscos conhecidos; não são uma garantia de segurança 
   sobrescritas em subtipos não são seguidos. Uma aresta é uma referência simbólica, não prova de execução, e o
   grafo não é completo. A hierarquia só é usada para achar a declaração que o dono herda, e só dentro do
   artefato: se uma superclasse está fora dele, o método herdado continua `UNRESOLVED`.
-- Endpoints são **mapeamentos declarados**, não rotas expostas: context path, placeholders (`${...}`), anotações
-  compostas, herança de mapeamentos e rotas programáticas (`RouterFunctions`) geram diagnóstico e não são
-  resolvidos. Caminhos são reportados como declarados, sem barra inicial acrescentada.
+- Endpoints são **mapeamentos declarados**, não rotas expostas: context path, placeholders (`${...}`), herança
+  de mapeamentos e rotas programáticas (`RouterFunctions`) geram diagnóstico e não são resolvidos. Caminhos são
+  reportados como declarados, sem barra inicial acrescentada.
+- Anotação composta (uma anotação do próprio artefato que carrega um mapeamento do Spring) é resolvida só quando
+  nenhum atributo dela usa `@AliasFor`; o endpoint sai com status `INFERRED`. Com `@AliasFor`, gera diagnóstico e
+  nenhum endpoint.
 - Indicadores de SQL/JDBC/JPA são heurísticos e não confirmam consulta executada nem regra de negócio. SQL montado
   por concatenação dinâmica não é detectado.
 - Entradas são lidas pelos cabeçalhos locais do ZIP; do diretório central só a contagem de entradas é conferida, e

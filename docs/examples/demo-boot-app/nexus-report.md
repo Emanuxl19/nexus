@@ -30,8 +30,8 @@ Static analysis only. The artifact was not executed.
 | Call references: DYNAMIC\_SITE | 2 |
 | Call references: UNRESOLVED | 1 |
 | Dependencies | 6 |
-| Findings | 17 |
-| Diagnostics | 4 |
+| Findings | 18 |
+| Diagnostics | 3 |
 
 ## Declared endpoints
 
@@ -39,6 +39,7 @@ Declared mappings as read from annotations, not verified runtime routes.
 
 | HTTP method | Path | Handler | Status |
 |---|---|---|---|
+| GET |  | fixtures.web.ConflictController\#audited()Ljava/lang/String; | INFERRED |
 | GET | /contract | fixtures.web.ContractApi\#contract()Ljava/lang/String; | OBSERVED |
 | ANY | /orders/any | fixtures.web.OrderController\#any()Ljava/lang/String; | OBSERVED |
 | POST | /orders | fixtures.web.OrderController\#create(Ljava/lang/String;)Ljava/lang/String; | OBSERVED |
@@ -102,7 +103,6 @@ Referenced packages not defined in the analyzed classes: 12 (3 outside java.* an
 
 | Severity | Code | Entry | Message |
 |---|---|---|---|
-| WARNING | COMPOSED\_MAPPING\_UNSUPPORTED | BOOT-INF/classes/fixtures/web/ConflictController.class | method fixtures.web.ConflictController\#audited()Ljava/lang/String; uses a custom annotation that is itself a request mapping; composed annotations are not resolved |
 | WARNING | MAPPING\_ALIAS\_CONFLICT | BOOT-INF/classes/fixtures/web/ConflictController.class | method fixtures.web.ConflictController\#conflicting()Ljava/lang/String; declares different 'value' and 'path'; no endpoint is reported |
 | WARNING | MAPPING\_ON\_ABSTRACT\_TYPE | BOOT-INF/classes/fixtures/web/ContractApi.class | mappings are declared on interface or abstract type fixtures.web.ContractApi; they are reported on that type and inheritance by implementing classes is not resolved |
 | WARNING | MAPPING\_PLACEHOLDER\_UNRESOLVED | BOOT-INF/classes/fixtures/web/RootController.class | mapping of fixtures.web.RootController\#status()Ljava/lang/String; contains a placeholder; the declared text is reported unresolved |

@@ -80,12 +80,79 @@ class AnalysisUnitsTest {
     }
 
     @Test
-    void composedAnnotationOnATypeIsReportedAsUnsupported() {
-        ClassInfo custom = type("app.ApiGet", List.of("annotation"), null, List.of(),
-                annotation(WEB + "RequestMapping", Map.of()));
-        ClassInfo user = type("app.User", List.of(), null, List.of(), annotation("app.ApiGet", Map.of()));
+    void composedAnnotationContributesTheMappingOfItsMetaAnnotation() {
+        ClassInfo prefix = type("app.Api", List.of("annotation"), null, List.of(),
+                annotation(WEB + "RequestMapping", Map.of("value", List.of("/api"))));
+        ClassInfo get = type("app.ApiGet", List.of("annotation"), null, List.of(method("note")),
+                annotation(WEB + "GetMapping", Map.of("value", List.of("/items"))));
+        ClassInfo composedBoth = type("app.Both", List.of(), null,
+                List.of(method("list", annotation("app.ApiGet", Map.of("note", "x")))),
+                annotation("app.Api", Map.of()));
+        ClassInfo composedMethodOnly = type("app.MethodOnly", List.of(), null,
+                List.of(method("list", annotation("app.ApiGet", Map.of()))),
+                annotation(WEB + "RequestMapping", Map.of("value", List.of("/direct"))));
+        ClassInfo plain = type("app.Plain", List.of(), null,
+                List.of(method("list", annotation(WEB + "GetMapping", Map.of("value", List.of("/items"))))));
+        List<ClassInfo> classes = List.of(prefix, get, composedBoth, composedMethodOnly, plain);
 
-        assertEquals(List.of("COMPOSED_MAPPING_UNSUPPORTED"), endpointCodes(List.of(custom, user), List.of()));
+        assertEquals(List.of(), endpointCodes(classes, List.of()));
+        assertEquals(List.of(
+                "app.Both GET /api/items INFERRED [app.Api, app.ApiGet] 3",
+                "app.MethodOnly GET /direct/items INFERRED [app.ApiGet] 3",
+                "app.Plain GET /items OBSERVED null 2"),
+                endpoints(classes, List.of()).stream().map(f -> f.subject().substring(0, f.subject().indexOf('#'))
+                        + " " + f.value().get("httpMethod") + " " + f.value().get("path") + " " + f.status() + " "
+                        + f.value().get("viaAnnotations") + " " + f.limitations().size()).toList());
+        assertEquals(WEB + "GetMapping", endpoints(classes, List.of()).get(0).value().get("mappingAnnotation"));
+    }
+
+    @Test
+    void composedAnnotationThatCannotBeResolvedIsDiagnosedAndYieldsNoEndpoint() {
+        AnnotationInfo aliasFor = annotation("org.springframework.core.annotation.AliasFor", Map.of());
+        ClassInfo aliased = type("app.Aliased", List.of("annotation"), null,
+                List.of(method("plain"), method("route", aliasFor)), annotation(WEB + "GetMapping", Map.of()));
+        ClassInfo twice = type("app.Twice", List.of("annotation"), null, List.of(),
+                annotation(WEB + "GetMapping", Map.of()), annotation(WEB + "PostMapping", Map.of()));
+        ClassInfo onMethod = type("app.OnMethod", List.of(), null, List.of(
+                method("first", annotation("app.Aliased", Map.of())),
+                method("second", annotation("app.Twice", Map.of()))));
+        ClassInfo onType = type("app.OnType", List.of(), null,
+                List.of(method("list", annotation(WEB + "GetMapping", Map.of()))),
+                annotation("app.Aliased", Map.of()));
+        List<ClassInfo> classes = List.of(aliased, twice, onMethod, onType);
+        DiagnosticLog log = new DiagnosticLog(100);
+
+        List<Finding> findings = new EndpointAnalyzer().analyze(classes, new ClassIndex(classes), List.of(),
+                factory, log);
+
+        assertTrue(findings.isEmpty());
+        assertEquals(List.of(
+                "method app.OnMethod#first()V uses composed annotation app.Aliased, whose attributes override the"
+                        + " mapping through @AliasFor; no endpoint is reported",
+                "method app.OnMethod#second()V uses composed annotation app.Twice, which carries more than one"
+                        + " request mapping; no endpoint is reported",
+                "type app.OnType uses composed annotation app.Aliased, whose attributes override the mapping"
+                        + " through @AliasFor; no endpoint is reported for its methods",
+                // app.Twice is itself a type with two mappings.
+                "MULTIPLE_MAPPING_ANNOTATIONS"),
+                log.sorted().stream().map(d -> d.code().equals("COMPOSED_MAPPING_UNSUPPORTED") ? d.message()
+                        : d.code()).toList());
+    }
+
+    @Test
+    void directAndComposedMappingsOnTheSameElementCountAsMultiple() {
+        ClassInfo get = type("app.ApiGet", List.of("annotation"), null, List.of(),
+                annotation(WEB + "GetMapping", Map.of()));
+        ClassInfo user = type("app.User", List.of(), null, List.of(method("both",
+                annotation("app.ApiGet", Map.of()), annotation(WEB + "PostMapping", Map.of()))));
+        ClassInfo unrelated = type("app.Marked", List.of(), null, List.of(method("list",
+                annotation("app.User", Map.of()), annotation("ext.Unknown", Map.of()),
+                annotation(WEB + "GetMapping", Map.of("value", List.of("/ok"))))));
+
+        assertEquals(List.of("MULTIPLE_MAPPING_ANNOTATIONS"),
+                endpointCodes(List.of(get, user, unrelated), List.of()));
+        assertEquals(List.of("/ok"), endpoints(List.of(get, user, unrelated), List.of()).stream()
+                .map(f -> f.value().get("path")).toList());
     }
 
     @Test

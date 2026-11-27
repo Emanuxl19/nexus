@@ -7,7 +7,7 @@ import java.lang.annotation.Target;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
 
-/** A composed annotation: Spring would treat it as a GET mapping, NEXUS v0.1 only diagnoses it. */
+/** A composed annotation: a GET mapping. Its own attribute is not an alias, so Spring ignores it. */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 @RequestMapping(method = RequestMethod.GET)

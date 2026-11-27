@@ -40,8 +40,8 @@
     "fields" : 12,
     "callReferences" : 44,
     "dependencies" : 6,
-    "findings" : 17,
-    "diagnostics" : 4
+    "findings" : 18,
+    "diagnostics" : 3
   },
   "classes" : [
     {
@@ -2500,6 +2500,42 @@
   ],
   "findings" : [
     {
+      "id" : "91d0f3386c40105755f4c73c44ab6475",
+      "kind" : "DECLARED_ENDPOINT",
+      "status" : "INFERRED",
+      "subject" : "fixtures.web.ConflictController#audited()Ljava/lang/String;",
+      "value" : {
+        "consumes" : [ ],
+        "controllerStereotype" : true,
+        "headers" : [ ],
+        "httpMethod" : "GET",
+        "mappingAnnotation" : "org.springframework.web.bind.annotation.RequestMapping",
+        "params" : [ ],
+        "path" : "",
+        "produces" : [ ],
+        "unresolvedPlaceholder" : false,
+        "viaAnnotations" : [
+          "fixtures.web.AuditedGet"
+        ]
+      },
+      "evidence" : [
+        {
+          "entry" : "BOOT-INF/classes/fixtures/web/ConflictController.class",
+          "className" : "fixtures.web.ConflictController",
+          "methodName" : "audited",
+          "descriptor" : "()Ljava/lang/String;",
+          "sourceLine" : null,
+          "instructionOrdinal" : null,
+          "source" : "CLASSFILE_ANNOTATION"
+        }
+      ],
+      "limitations" : [
+        "Runtime routing not verified",
+        "Context path, servlet mapping and property placeholders are not applied",
+        "Mapping declared through a composed annotation; resolved from its meta-annotation only"
+      ]
+    },
+    {
       "id" : "59aa0ac68eb7aa79c87250d6f6080adb",
       "kind" : "DECLARED_ENDPOINT",
       "status" : "OBSERVED",
@@ -3033,12 +3069,6 @@
     }
   ],
   "diagnostics" : [
-    {
-      "code" : "COMPOSED_MAPPING_UNSUPPORTED",
-      "severity" : "WARNING",
-      "message" : "method fixtures.web.ConflictController#audited()Ljava/lang/String; uses a custom annotation that is itself a request mapping; composed annotations are not resolved",
-      "entry" : "BOOT-INF/classes/fixtures/web/ConflictController.class"
-    },
     {
       "code" : "MAPPING_ALIAS_CONFLICT",
       "severity" : "WARNING",

@@ -51,7 +51,7 @@ Comandos reais desta sessão, a partir da raiz do repositório com `JAVA_HOME` n
 | `mvn wrapper:wrapper -Dmaven=3.9.12 -Dtype=only-script` | `mvnw` e `mvnw.cmd` gerados |
 | `java -jar target\nexus-0.1.0.jar --help` | código 0 |
 | `java -jar target\nexus-0.1.0.jar --version` | `nexus 0.1.0`, código 0 |
-| `... analyze target\fixtures\demo-boot-app.jar --out docs\examples\demo-boot-app --include-libs` | código 0; 16 classes, 44 referências de chamada, 17 achados, 4 diagnósticos; três relatórios gravados |
+| `... analyze target\fixtures\demo-boot-app.jar --out docs\examples\demo-boot-app --include-libs` | código 0; 16 classes, 44 referências de chamada, 18 achados, 3 diagnósticos (17 e 4 antes da resolução de anotações compostas); três relatórios gravados |
 | mesmo `analyze` repetido sem `--overwrite` | código 2, nenhum arquivo alterado |
 | `... inspect target\fixtures\demo-boot-app.jar --endpoints` | código 0, 12 mapeamentos |
 | `... inspect target\fixtures\demo-boot-app.jar --dependencies` | código 0, 6 dependências (2 OBSERVED, 2 INFERRED, 2 UNKNOWN) |
@@ -278,6 +278,12 @@ e arquivos de referência regerados. `mvn -B -ntp clean verify` com código 0: S
 (2143 de 2197), branches 93,81% (985 de 1050), SpotBugs 0. PIT em `dev.nexus.analysis`: 261 de 274 (95%); em
 `TypeHierarchy` sobrou um mutante de fronteira equivalente.
 
+Décima sétima etapa, 27/11/2026: anotações de mapeamento compostas. Uma anotação do artefato que carrega um único
+mapeamento e não tem atributo com `@AliasFor` passa a gerar endpoint, com status `INFERRED` e o campo
+`viaAnnotations`; os demais casos continuam só com `COMPOSED_MAPPING_UNSUPPORTED` e sem endpoint. Atalho
+`nexus.cmd` na raiz. `mvn -B -ntp clean verify` com código 0: Surefire 169, Failsafe 4, linhas 97,48% (2170 de
+2226), branches 93,74% (1003 de 1070), SpotBugs 0. PIT em `EndpointAnalyzer`: 101 de 102.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 
@@ -286,4 +292,4 @@ independente das mudanças.
 1. Rodar o build em Linux para validar a portabilidade (o wrapper já rodou no Windows em 26/11/2026).
 2. CI em macOS (hoje roda em Linux e Windows).
 3. Decidir se o repositório recebe o primeiro commit e uma licença própria.
-4. v0.2: anotações compostas, comparação entre versões, visualização decompilada opcional (a hierarquia de tipos já foi feita).
+4. v0.2: aplicar `@AliasFor` em anotações compostas (exige ler `AnnotationDefault`), comparação entre versões, visualização decompilada opcional. Hierarquia de tipos e anotações compostas sem `@AliasFor` já foram feitas.

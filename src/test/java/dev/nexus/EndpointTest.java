@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.nexus.domain.AnalysisResult;
+import dev.nexus.domain.Diagnostic;
 import dev.nexus.domain.Evidence;
 import dev.nexus.domain.EvidenceStatus;
 import dev.nexus.domain.Finding;
@@ -65,6 +66,36 @@ class EndpointTest {
     }
 
     @Test
+    void composedAnnotationsAreResolvedOnlyWhenTheirAttributesCannotChangeTheMapping() {
+        AnalysisResult result = Fixtures.analyze(Fixtures.write(temp, "composed.jar", new JarBuilder()
+                .manifest()
+                .fixtureClass("", "fixtures/web/ComposedController")
+                .fixtureClass("", Fixtures.AUDITED_GET)
+                .fixtureClass("", "fixtures/web/AliasedGet")
+                .fixtureClass("", "fixtures/web/VersionOne")
+                .build()));
+
+        assertFalse(result.partial());
+        assertEquals(Set.of("GET /v1"), routes(result));
+        Finding audited = endpoint(result, "GET", "/v1");
+        assertEquals("fixtures.web.ComposedController#audited()Ljava/lang/String;", audited.subject());
+        assertEquals(EvidenceStatus.INFERRED, audited.status());
+        assertEquals(List.of("fixtures.web.VersionOne", "fixtures.web.AuditedGet"),
+                audited.value().get("viaAnnotations"));
+        assertEquals("org.springframework.web.bind.annotation.RequestMapping",
+                audited.value().get("mappingAnnotation"));
+        assertEquals(true, audited.value().get("controllerStereotype"));
+        assertTrue(audited.limitations().contains(
+                "Mapping declared through a composed annotation; resolved from its meta-annotation only"));
+
+        List<Diagnostic> unsupported = Fixtures.diagnostics(result, "COMPOSED_MAPPING_UNSUPPORTED");
+        assertEquals(1, unsupported.size());
+        assertEquals("method fixtures.web.ComposedController#aliased()Ljava/lang/String; uses composed annotation"
+                + " fixtures.web.AliasedGet, whose attributes override the mapping through @AliasFor; no endpoint"
+                + " is reported", unsupported.get(0).message());
+    }
+
+    @Test
     void t11_unsupportedMappingsProduceDiagnosticsInsteadOfInventedRoutes() {
         AnalysisResult result = Fixtures.analyze(Fixtures.write(temp, "edge.jar", new JarBuilder()
                 .manifest()
@@ -83,9 +114,7 @@ class EndpointTest {
 
         assertEquals(1, Fixtures.diagnostics(result, "MAPPING_ALIAS_CONFLICT").size());
         assertTrue(Fixtures.diagnostics(result, "MAPPING_ALIAS_CONFLICT").get(0).message().contains("conflicting"));
-        assertEquals(1, Fixtures.diagnostics(result, "COMPOSED_MAPPING_UNSUPPORTED").size());
-        assertTrue(Fixtures.diagnostics(result, "COMPOSED_MAPPING_UNSUPPORTED").get(0).message()
-                .contains("audited"));
+        assertFalse(Fixtures.hasDiagnostic(result, "COMPOSED_MAPPING_UNSUPPORTED"));
         assertEquals("fixtures/web/ContractApi.class",
                 Fixtures.diagnostics(result, "MAPPING_ON_ABSTRACT_TYPE").get(0).entry());
 
