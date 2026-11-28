@@ -69,6 +69,17 @@
       <artifactId>asm</artifactId>
       <version>${asm.version}</version>
     </dependency>
+    <!-- Tree and analysis APIs: used only by dev.nexus.bytecode.SqlFlowScanner (intra-method data flow). -->
+    <dependency>
+      <groupId>org.ow2.asm</groupId>
+      <artifactId>asm-tree</artifactId>
+      <version>${asm.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.ow2.asm</groupId>
+      <artifactId>asm-analysis</artifactId>
+      <version>${asm.version}</version>
+    </dependency>
     <dependency>
       <groupId>info.picocli</groupId>
       <artifactId>picocli</artifactId>

@@ -8,9 +8,17 @@ public final class ParseBudget {
 
     private long remainingCallSites;
     private long remainingStrings;
+    private static final long DEFAULT_RETAINED_BYTES = 256L * 1024 * 1024;
+    private long remainingRetainedBytes;
     private boolean exceeded;
 
     public ParseBudget(long maxCallSites, long maxStrings) {
+        this(maxCallSites, maxStrings, DEFAULT_RETAINED_BYTES);
+    }
+
+    /** {@code maxRetainedBytes} caps the class bytes kept for the second SQL-flow pass. */
+    public ParseBudget(long maxCallSites, long maxStrings, long maxRetainedBytes) {
+        this.remainingRetainedBytes = maxRetainedBytes;
         this.remainingCallSites = maxCallSites;
         this.remainingStrings = maxStrings;
     }
@@ -30,6 +38,15 @@ public final class ParseBudget {
             return false;
         }
         remainingStrings--;
+        return true;
+    }
+
+    /** Whether the bytes of one more class may wait for the second SQL-flow pass; a refusal is not an overflow. */
+    boolean takeRetainedBytes(long size) {
+        if (size > remainingRetainedBytes) {
+            return false;
+        }
+        remainingRetainedBytes -= size;
         return true;
     }
 

@@ -183,6 +183,7 @@ public final class MarkdownExporter {
         Map<String, Object> value = finding.value();
         return switch (finding.kind()) {
             case Finding.SQL_STRING -> text(value.get("sql"));
+            case Finding.SQL_INJECTION_CANDIDATE -> text(value.get("sink")) + " " + text(value.get("construction"));
             case Finding.QUERY_ANNOTATION -> text(value.get("annotation")) + " " + text(value.get("query"));
             case Finding.TRANSACTIONAL_ANNOTATION -> text(value.get("annotation"));
             default -> text(value.get("owner")) + "#" + text(value.get("name")) + text(value.get("descriptor"));

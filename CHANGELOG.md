@@ -3,6 +3,18 @@
 Mudanças visíveis para quem usa o NEXUS, da mais recente para a mais antiga. O número do esquema do relatório
 JSON (`schemaVersion`) é independente do número da versão da ferramenta.
 
+## Não lançado
+
+### Novo
+
+- **Candidatos a SQL Injection.** Achado `SQL_INJECTION_CANDIDATE` (status `INFERRED`) quando um texto montado a
+  partir de parâmetro ou de API de leitura de entrada chega ao SQL de uma chamada de banco dentro do mesmo método.
+  Segue métodos auxiliares de um nível (resumos de retorno), leituras de `Map`/`List`/`Enumeration` e índice de
+  array. Não segue campos nem mais de um nível de método auxiliar, não avalia condições, e não é vulnerabilidade
+  confirmada. Diagnóstico novo: `SQL_FLOW_SKIPPED`.
+- **Medição em conjunto rotulado.** No OWASP Benchmark (504 casos de SQLi): acerto 40,8% e falsos positivos 26,7%.
+  Detalhes e como reproduzir em `docs/AVALIACAO_SQLI.md`; script `scripts/owasp_benchmark_eval.py`.
+
 ## 0.2.0 — 28/11/2026
 
 ### Novo

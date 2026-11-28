@@ -1,0 +1,529 @@
+package dev.nexus.bytecode;
+
+import dev.nexus.domain.MethodId;
+import dev.nexus.domain.SqlFlow;
+import dev.nexus.domain.SqlFlow.FlowSource;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.Handle;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
+import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.LineNumberNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
+import org.objectweb.asm.tree.analysis.Analyzer;
+import org.objectweb.asm.tree.analysis.AnalyzerException;
+import org.objectweb.asm.tree.analysis.Frame;
+import org.objectweb.asm.tree.analysis.SourceInterpreter;
+import org.objectweb.asm.tree.analysis.SourceValue;
+
+/**
+ * Finds strings that reach the SQL argument of a database call and are derived from a parameter of the same
+ * method or from an input-reading API. The analysis is intra-method and flow-insensitive for string builders and
+ * arrays; it reads bytes only and never loads a class. Numeric values are never reported as sources because they
+ * cannot carry SQL text.
+ */
+final class SqlFlowScanner {
+
+    static final int MAX_INSTRUCTIONS = 20_000;
+    private static final int MAX_DEPTH = 40;
+    private static final int MAX_FRAGMENTS = 3;
+    private static final int MAX_FRAGMENT_LENGTH = 240;
+
+    private static final Set<String> JDBC_STATEMENT = Set.of("execute", "executeQuery", "executeUpdate",
+            "executeLargeUpdate", "addBatch");
+    private static final Set<String> TEMPLATE = Set.of("query", "queryForObject", "queryForList", "queryForMap",
+            "queryForRowSet", "queryForStream", "update", "batchUpdate", "execute");
+    private static final Set<String> QUERY_FACTORY = Set.of("createQuery", "createNativeQuery", "createSQLQuery");
+    private static final Map<String, Set<String>> SINKS = Map.ofEntries(
+            Map.entry("java/sql/Statement", JDBC_STATEMENT),
+            Map.entry("java/sql/Connection", Set.of("prepareStatement", "prepareCall", "nativeSQL")),
+            Map.entry("org/springframework/jdbc/core/JdbcTemplate", TEMPLATE),
+            Map.entry("org/springframework/jdbc/core/namedparam/NamedParameterJdbcTemplate", TEMPLATE),
+            Map.entry("jakarta/persistence/EntityManager", QUERY_FACTORY),
+            Map.entry("javax/persistence/EntityManager", QUERY_FACTORY),
+            Map.entry("org/hibernate/Session", QUERY_FACTORY));
+
+    private static final Map<String, Set<String>> INPUT_APIS = Map.of(
+            "jakarta/servlet/ServletRequest", Set.of("getParameter", "getParameterValues", "getParameterMap"),
+            "javax/servlet/ServletRequest", Set.of("getParameter", "getParameterValues", "getParameterMap"),
+            "jakarta/servlet/http/HttpServletRequest",
+            Set.of("getParameter", "getHeader", "getHeaders", "getParameterNames", "getQueryString", "getPathInfo",
+                    "getRequestURI"),
+            "javax/servlet/http/HttpServletRequest",
+            Set.of("getParameter", "getHeader", "getHeaders", "getParameterNames", "getQueryString", "getPathInfo",
+                    "getRequestURI"),
+            "javax/servlet/http/Cookie", Set.of("getValue"),
+            "jakarta/servlet/http/Cookie", Set.of("getValue"),
+            "java/io/BufferedReader", Set.of("readLine"),
+            "java/util/Scanner", Set.of("nextLine", "next"));
+
+    private static final Set<String> CONTAINER_READS = Set.of("java/util/Map.get", "java/util/List.get",
+            "java/util/Enumeration.nextElement", "java/util/Iterator.next");
+    private static final Set<String> PROPAGATORS = Set.of("java/net/URLDecoder.decode");
+    private static final Set<String> BUILDERS = Set.of("java/lang/StringBuilder", "java/lang/StringBuffer");
+    private static final Set<String> PASS_THROUGH = Set.of("valueOf", "format", "formatted", "join", "trim",
+            "strip", "toLowerCase", "toUpperCase", "replace", "replaceAll", "substring", "concat", "repeat");
+    private static final Set<String> NON_INJECTABLE = Set.of("java/lang/Long", "java/lang/Integer",
+            "java/lang/Short", "java/lang/Byte", "java/lang/Double", "java/lang/Float", "java/lang/Boolean",
+            "java/lang/Number", "java/math/BigDecimal", "java/math/BigInteger", "java/util/UUID");
+
+    record Result(List<SqlFlow> flows, int skippedMethods) {
+    }
+
+    /** What one class contributes before flows are resolved: return summaries and whether it calls a sink. */
+    record Prepared(Map<String, ReturnSummary> summaries, boolean hasSinks) {
+    }
+
+    private static ClassNode read(byte[] bytes) {
+        ClassNode node = new ClassNode();
+        try {
+            new ClassReader(bytes).accept(node, ClassReader.SKIP_FRAMES);
+            return node;
+        } catch (RuntimeException | StackOverflowError | AssertionError e) {
+            return null;
+        }
+    }
+
+    Prepared prepare(byte[] bytes) {
+        ClassNode node = read(bytes);
+        if (node == null) {
+            return new Prepared(Map.of(), false);
+        }
+        Map<String, ReturnSummary> summaries = new java.util.TreeMap<>();
+        boolean sinks = false;
+        for (MethodNode method : node.methods) {
+            sinks |= method.instructions.size() > 0 && hasSink(method);
+            if (!Type.getReturnType(method.desc).getDescriptor().equals("Ljava/lang/String;")
+                    || method.instructions.size() == 0 || method.instructions.size() > MAX_INSTRUCTIONS) {
+                continue;
+            }
+            try {
+                ReturnSummary summary = new MethodScan(node, method, null, node.name, new ArrayList<>(), Map.of())
+                        .summary();
+                if (summary != null) {
+                    summaries.put(node.name + "." + method.name + method.desc, summary);
+                }
+            } catch (AnalyzerException | RuntimeException | StackOverflowError e) {
+                // no summary: calls to this method stay opaque
+            }
+        }
+        return new Prepared(summaries, sinks);
+    }
+
+    Result scan(byte[] bytes, String entry, Map<String, ReturnSummary> summaries) {
+        ClassNode node = read(bytes);
+        if (node == null) {
+            return new Result(List.of(), 1);
+        }
+        List<SqlFlow> flows = new ArrayList<>();
+        int skipped = 0;
+        for (MethodNode method : node.methods) {
+            if (method.instructions.size() == 0 || !hasSink(method)) {
+                continue;
+            }
+            if (method.instructions.size() > MAX_INSTRUCTIONS) {
+                skipped++;
+                continue;
+            }
+            try {
+                MethodScan scan = new MethodScan(node, method, entry, dotted(node.name), flows, summaries);
+                scan.run();
+                if (scan.incomplete) {
+                    skipped++;
+                }
+            } catch (AnalyzerException | RuntimeException | StackOverflowError e) {
+                skipped++;
+            }
+        }
+        return new Result(flows, skipped);
+    }
+
+    private static boolean hasSink(MethodNode method) {
+        for (AbstractInsnNode insn : method.instructions) {
+            if (insn instanceof MethodInsnNode call && isSink(call)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isSink(MethodInsnNode call) {
+        Set<String> names = SINKS.get(call.owner);
+        return names != null && names.contains(call.name) && sqlArgument(call.desc) >= 0;
+    }
+
+    /** Index among the declared arguments of the first String parameter, or -1. */
+    private static int sqlArgument(String desc) {
+        Type[] args = Type.getArgumentTypes(desc);
+        for (int i = 0; i < args.length; i++) {
+            if (args[i].getDescriptor().equals("Ljava/lang/String;")) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean injectable(Type type) {
+        return switch (type.getSort()) {
+            case Type.CHAR -> true;
+            case Type.OBJECT -> !NON_INJECTABLE.contains(type.getInternalName());
+            case Type.ARRAY -> false;
+            default -> false;
+        };
+    }
+
+    /** One method: frames, producer resolution and the accumulated taint of each sink argument. */
+    private static final class MethodScan {
+
+        private final ClassNode owner;
+        private final MethodNode method;
+        private final String entry;
+        private final String className;
+        private final List<SqlFlow> out;
+        private final AbstractInsnNode[] insns;
+        private final int[] ordinal;
+        private Frame<SourceValue>[] frames;
+        private final Type[] paramTypes;
+        private final boolean isStatic;
+        private final Map<String, ReturnSummary> summaries;
+        boolean incomplete;
+
+        MethodScan(ClassNode owner, MethodNode method, String entry, String className, List<SqlFlow> out,
+                Map<String, ReturnSummary> summaries) {
+            this.summaries = summaries;
+            this.owner = owner;
+            this.method = method;
+            this.entry = entry;
+            this.className = className;
+            this.out = out;
+            this.insns = method.instructions.toArray();
+            this.ordinal = new int[insns.length];
+            int next = 0;
+            for (int i = 0; i < insns.length; i++) {
+                ordinal[i] = next;
+                if (insns[i].getOpcode() >= 0) {
+                    next++;
+                }
+            }
+            this.paramTypes = Type.getArgumentTypes(method.desc);
+            this.isStatic = (method.access & Opcodes.ACC_STATIC) != 0;
+        }
+
+        /** Which parameters and input APIs reach the returned string; null when the method never returns one. */
+        ReturnSummary summary() throws AnalyzerException {
+            frames = new Analyzer<>(new SourceInterpreter()).analyze(owner.name, method);
+            Taint taint = new Taint();
+            boolean returns = false;
+            for (int i = 0; i < insns.length; i++) {
+                if (insns[i].getOpcode() == Opcodes.ARETURN && frames[i] != null) {
+                    returns = true;
+                    resolve(frames[i].getStack(frames[i].getStackSize() - 1), taint, new HashSet<>(), 0);
+                }
+            }
+            if (!returns || incomplete || (taint.paramIndexes.isEmpty() && !taint.hasInputApi())) {
+                return null;
+            }
+            return new ReturnSummary(taint.paramIndexes, taint.hasInputApi());
+        }
+
+        void run() throws AnalyzerException {
+            frames = new Analyzer<>(new SourceInterpreter()).analyze(owner.name, method);
+            for (int i = 0; i < insns.length; i++) {
+                if (insns[i] instanceof MethodInsnNode call && isSink(call) && frames[i] != null) {
+                    Taint taint = new Taint();
+                    int sqlIndex = sqlArgument(call.desc);
+                    int argCount = Type.getArgumentTypes(call.desc).length;
+                    Frame<SourceValue> frame = frames[i];
+                    SourceValue sql = frame.getStack(frame.getStackSize() - argCount + sqlIndex);
+                    resolve(sql, taint, new HashSet<>(), 0);
+                    if (!taint.sources.isEmpty()) {
+                        String construction = taint.concatenation ? SqlFlow.CONCATENATION : SqlFlow.DIRECT;
+                        MethodId id = new MethodId(entry, className, method.name, method.desc);
+                        out.add(new SqlFlow(id, ordinal[i], lineOf(i), dotted(call.owner), call.name, construction,
+                                new ArrayList<>(taint.sources), taint.fragments));
+                    }
+                }
+            }
+        }
+
+        private Integer lineOf(int index) {
+            for (int i = index; i >= 0; i--) {
+                if (insns[i] instanceof LineNumberNode line) {
+                    return line.line;
+                }
+            }
+            return null;
+        }
+
+        /** Follows copies (loads, stores, dup, cast) back to the instructions that really produce the value. */
+        private void resolve(SourceValue value, Taint taint, Set<Integer> seen, int depth) {
+            if (depth > MAX_DEPTH) {
+                incomplete = true;
+                return;
+            }
+            for (AbstractInsnNode producer : value.insns) {
+                follow(producer, taint, seen, depth + 1);
+            }
+        }
+
+        private void follow(AbstractInsnNode insn, Taint taint, Set<Integer> seen, int depth) {
+            int index = method.instructions.indexOf(insn);
+            if (!seen.add(index) || frames[index] == null) {
+                return;
+            }
+            Frame<SourceValue> frame = frames[index];
+            switch (insn.getOpcode()) {
+                case Opcodes.ALOAD, Opcodes.ILOAD -> {
+                    int slot = ((VarInsnNode) insn).var;
+                    SourceValue local = frame.getLocal(slot);
+                    if (local.insns.isEmpty()) {
+                        parameter(slot, taint);
+                    } else {
+                        resolve(local, taint, seen, depth);
+                    }
+                }
+                case Opcodes.ASTORE, Opcodes.ISTORE, Opcodes.DUP, Opcodes.CHECKCAST ->
+                        resolve(frame.getStack(frame.getStackSize() - 1), taint, seen, depth);
+                default -> produce(insn, index, taint, seen, depth);
+            }
+        }
+
+        private void parameter(int slot, Taint taint) {
+            int cursor = isStatic ? 0 : 1;
+            for (int i = 0; i < paramTypes.length; i++) {
+                if (cursor == slot) {
+                    if (injectable(paramTypes[i]) || (paramTypes[i].getSort() == Type.ARRAY
+                            && injectable(paramTypes[i].getElementType()))) {
+                        taint.paramIndexes.add(i);
+                        taint.sources.add(new FlowSource(FlowSource.PARAMETER,
+                                "parameter " + (i + 1) + " " + paramTypes[i].getClassName()));
+                    }
+                    return;
+                }
+                cursor += paramTypes[i].getSize();
+            }
+        }
+
+        private void produce(AbstractInsnNode insn, int index, Taint taint, Set<Integer> seen, int depth) {
+            if (insn instanceof LdcInsnNode ldc) {
+                if (ldc.cst instanceof String text) {
+                    taint.fragment(text);
+                }
+            } else if (insn instanceof InvokeDynamicInsnNode indy) {
+                concatenation(indy, index, taint, seen, depth);
+            } else if (insn instanceof MethodInsnNode call) {
+                call(call, index, taint, seen, depth);
+            } else if (insn.getOpcode() == Opcodes.AALOAD) {
+                Frame<SourceValue> frame = frames[index];
+                resolve(frame.getStack(frame.getStackSize() - 2), taint, seen, depth);
+            }
+        }
+
+        private void concatenation(InvokeDynamicInsnNode indy, int index, Taint taint, Set<Integer> seen,
+                int depth) {
+            Handle bsm = indy.bsm;
+            if (!bsm.getOwner().equals("java/lang/invoke/StringConcatFactory")) {
+                return;
+            }
+            taint.concatenation = true;
+            if (indy.bsmArgs.length > 0 && indy.bsmArgs[0] instanceof String recipe) {
+                for (String piece : recipe.split("[\u0001\u0002]")) {
+                    taint.fragment(piece);
+                }
+            }
+            arguments(Type.getArgumentTypes(indy.desc), index, false, taint, seen, depth);
+        }
+
+        /** Resolves the arguments of the call at {@code index}, skipping the receiver and numeric values. */
+        private void arguments(Type[] types, int index, boolean hasReceiver, Taint taint, Set<Integer> seen,
+                int depth) {
+            Frame<SourceValue> frame = frames[index];
+            int base = frame.getStackSize() - types.length;
+            for (int i = 0; i < types.length; i++) {
+                if (injectable(types[i])) {
+                    resolve(frame.getStack(base + i), taint, seen, depth);
+                } else if (types[i].getSort() == Type.ARRAY) {
+                    elements(frame.getStack(base + i), taint, seen, depth);
+                }
+            }
+            if (hasReceiver) {
+                resolve(frame.getStack(base - 1), taint, seen, depth);
+            }
+        }
+
+        private void call(MethodInsnNode call, int index, Taint taint, Set<Integer> seen, int depth) {
+            Set<String> inputs = INPUT_APIS.get(call.owner);
+            if (inputs != null && inputs.contains(call.name)) {
+                taint.sources.add(new FlowSource(FlowSource.INPUT_API, dotted(call.owner) + "." + call.name));
+                return;
+            }
+            if (BUILDERS.contains(call.owner) && call.name.equals("toString")) {
+                Frame<SourceValue> frame = frames[index];
+                builder(builderOrigins(frame.getStack(frame.getStackSize() - 1), new HashSet<>(), 0), taint, seen,
+                        depth);
+                return;
+            }
+            if (CONTAINER_READS.contains(call.owner + "." + call.name)) {
+                Frame<SourceValue> frame = frames[index];
+                resolve(frame.getStack(frame.getStackSize() - Type.getArgumentTypes(call.desc).length - 1), taint,
+                        seen, depth);
+                return;
+            }
+            if (PROPAGATORS.contains(call.owner + "." + call.name)) {
+                arguments(Type.getArgumentTypes(call.desc), index, false, taint, seen, depth);
+                return;
+            }
+            ReturnSummary known = summaries.get(call.owner + "." + call.name + call.desc);
+            if (known != null) {
+                Type[] args = Type.getArgumentTypes(call.desc);
+                Frame<SourceValue> frame = frames[index];
+                int base = frame.getStackSize() - args.length;
+                for (int param : known.params()) {
+                    resolve(frame.getStack(base + param), taint, seen, depth);
+                }
+                if (known.input()) {
+                    taint.sources.add(new FlowSource(FlowSource.INPUT_API,
+                            dotted(call.owner) + "." + call.name + " (returns input)"));
+                }
+                return;
+            }
+            if (call.owner.equals("java/lang/String") && PASS_THROUGH.contains(call.name)) {
+                if (call.name.equals("concat")) {
+                    taint.concatenation = true;
+                }
+                arguments(Type.getArgumentTypes(call.desc), index, call.getOpcode() != Opcodes.INVOKESTATIC, taint,
+                        seen, depth);
+                return;
+            }
+        }
+
+        /** Elements stored into an array that is passed as a varargs value, e.g. to String.format. */
+        private void elements(SourceValue array, Taint taint, Set<Integer> seen, int depth) {
+            Set<Integer> origins = new HashSet<>();
+            collectOrigins(array, origins, new HashSet<>(), 0, Opcodes.ANEWARRAY, null);
+            if (origins.isEmpty()) {
+                return;
+            }
+            for (int i = 0; i < insns.length; i++) {
+                if (insns[i].getOpcode() == Opcodes.AASTORE && frames[i] != null) {
+                    Frame<SourceValue> frame = frames[i];
+                    int top = frame.getStackSize();
+                    Set<Integer> target = new HashSet<>();
+                    collectOrigins(frame.getStack(top - 3), target, new HashSet<>(), 0, Opcodes.ANEWARRAY, null);
+                    if (!disjoint(origins, target)) {
+                        resolve(frame.getStack(top - 1), taint, seen, depth);
+                    }
+                }
+            }
+        }
+
+        private Set<Integer> builderOrigins(SourceValue value, Set<Integer> seen, int depth) {
+            Set<Integer> origins = new HashSet<>();
+            collectOrigins(value, origins, seen, depth, Opcodes.NEW, BUILDERS);
+            return origins;
+        }
+
+        /** Finds the creating instruction (NEW or ANEWARRAY) that a reference value comes from. */
+        private void collectOrigins(SourceValue value, Set<Integer> origins, Set<Integer> seen, int depth,
+                int creator, Set<String> builderTypes) {
+            if (depth > MAX_DEPTH) {
+                incomplete = true;
+                return;
+            }
+            for (AbstractInsnNode producer : value.insns) {
+                int index = method.instructions.indexOf(producer);
+                if (!seen.add(index) || frames[index] == null) {
+                    continue;
+                }
+                Frame<SourceValue> frame = frames[index];
+                int opcode = producer.getOpcode();
+                if (opcode == creator) {
+                    origins.add(index);
+                } else if (opcode == Opcodes.ALOAD || opcode == Opcodes.ILOAD) {
+                    collectOrigins(frame.getLocal(((VarInsnNode) producer).var), origins, seen, depth + 1, creator,
+                            builderTypes);
+                } else if (opcode == Opcodes.ASTORE || opcode == Opcodes.DUP || opcode == Opcodes.CHECKCAST) {
+                    collectOrigins(frame.getStack(frame.getStackSize() - 1), origins, seen, depth + 1, creator,
+                            builderTypes);
+                } else if (producer instanceof MethodInsnNode call && builderTypes != null
+                        && BUILDERS.contains(call.owner) && !call.name.equals("toString")) {
+                    int args = Type.getArgumentTypes(call.desc).length;
+                    collectOrigins(frame.getStack(frame.getStackSize() - args - 1), origins, seen, depth + 1,
+                            creator, builderTypes);
+                }
+            }
+        }
+
+        private void builder(Set<Integer> origins, Taint taint, Set<Integer> seen, int depth) {
+            for (int i = 0; i < insns.length; i++) {
+                if (!(insns[i] instanceof MethodInsnNode call) || !BUILDERS.contains(call.owner)
+                        || frames[i] == null || !isMutator(call)) {
+                    continue;
+                }
+                Type[] args = Type.getArgumentTypes(call.desc);
+                Frame<SourceValue> frame = frames[i];
+                int top = frame.getStackSize();
+                Set<Integer> receiver = builderOrigins(frame.getStack(top - args.length - 1), new HashSet<>(), 0);
+                if (disjoint(origins, receiver)) {
+                    continue;
+                }
+                taint.concatenation = true;
+                Type last = args.length == 0 ? null : args[args.length - 1];
+                if (last != null && injectable(last)) {
+                    resolve(frame.getStack(top - 1), taint, seen, depth);
+                }
+            }
+        }
+
+        private static boolean isMutator(MethodInsnNode call) {
+            return call.name.equals("append") || call.name.equals("insert") || call.name.equals("<init>");
+        }
+
+        private static boolean disjoint(Set<Integer> a, Set<Integer> b) {
+            for (Integer item : a) {
+                if (b.contains(item)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
+    private static String dotted(String internalName) {
+        return internalName.replace('/', '.');
+    }
+
+    private static final class Taint {
+
+        final Set<FlowSource> sources = new LinkedHashSet<>();
+        final List<String> fragments = new ArrayList<>();
+        final Set<Integer> paramIndexes = new java.util.TreeSet<>();
+        boolean concatenation;
+
+        boolean hasInputApi() {
+            for (FlowSource source : sources) {
+                if (source.kind().equals(FlowSource.INPUT_API)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        void fragment(String text) {
+            if (!text.isBlank() && fragments.size() < MAX_FRAGMENTS) {
+                fragments.add(text.length() > MAX_FRAGMENT_LENGTH ? text.substring(0, MAX_FRAGMENT_LENGTH) : text);
+            }
+        }
+    }
+}

@@ -55,7 +55,7 @@ public final class ClassFileParser {
         try {
             ClassCollector collector = new ClassCollector(entry, origin, release, retainString, budget);
             new ClassReader(bytes).accept(collector, ClassReader.SKIP_FRAMES);
-            return collector.result();
+            return collector.result(bytes);
         } catch (ClassParseException e) {
             throw e;
         } catch (IllegalArgumentException e) {
@@ -109,7 +109,7 @@ public final class ClassFileParser {
             this.budget = budget;
         }
 
-        ParsedClass result() {
+        ParsedClass result(byte[] bytes) {
             if (name == null) {
                 throw new ClassParseException("class file declares no class");
             }
@@ -118,7 +118,22 @@ public final class ClassFileParser {
                     access & Modifiers.CLASS_FILE_MASK, Modifiers.ofClass(access), superName, interfaces, signature,
                     sourceFile, List.copyOf(annotations), List.copyOf(fields), List.copyOf(methods),
                     List.copyOf(types));
-            return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings));
+            if (origin == ClassOrigin.LIBRARY) {
+                return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings));
+            }
+            SqlFlowScanner scanner = new SqlFlowScanner();
+            SqlFlowScanner.Prepared prepared = scanner.prepare(bytes);
+            if (!prepared.hasSinks()) {
+                return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings), List.of(), 0,
+                        prepared.summaries(), null);
+            }
+            if (budget.takeRetainedBytes(bytes.length)) {
+                return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings), List.of(), 0,
+                        prepared.summaries(), new RetainedClass(bytes, entry));
+            }
+            SqlFlowScanner.Result now = scanner.scan(bytes, entry, Map.of());
+            return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings), now.flows(),
+                    now.skippedMethods(), prepared.summaries(), null);
         }
 
         @Override

@@ -6,6 +6,7 @@ import dev.nexus.analysis.DependencyAnalyzer;
 import dev.nexus.analysis.EndpointAnalyzer;
 import dev.nexus.analysis.FindingFactory;
 import dev.nexus.analysis.IndicatorAnalyzer;
+import dev.nexus.analysis.SqlInjectionAnalyzer;
 import dev.nexus.analysis.SqlText;
 import dev.nexus.archive.ArchiveScan;
 import dev.nexus.archive.ArchiveScanner;
@@ -17,6 +18,7 @@ import dev.nexus.bytecode.ClassFileParser;
 import dev.nexus.bytecode.ClassParseException;
 import dev.nexus.bytecode.ParseBudget;
 import dev.nexus.bytecode.ParsedClass;
+import dev.nexus.bytecode.SqlFlowPass;
 import dev.nexus.domain.AnalysisLimits;
 import dev.nexus.domain.AnalysisOptions;
 import dev.nexus.domain.AnalysisResult;
@@ -25,6 +27,7 @@ import dev.nexus.domain.ArtifactLayout;
 import dev.nexus.domain.CallEdge;
 import dev.nexus.domain.CallSite;
 import dev.nexus.domain.ClassInfo;
+import dev.nexus.domain.SqlFlow;
 import dev.nexus.domain.ClassOrigin;
 import dev.nexus.domain.Dependency;
 import dev.nexus.domain.ExternalPackage;
@@ -268,8 +271,7 @@ public final class ArtifactAnalyzer {
                         "entry path does not match the declared class name " + info.name(), candidate.path());
             }
             if (candidate.kind() == EntryKind.ROOT_CLASS && scan.bootLayout()) {
-                selected.add(new ParsedClass(info.withOrigin(ClassOrigin.CONTAINER_ROOT),
-                        candidate.parsed().callSites(), candidate.parsed().strings()));
+                selected.add(candidate.parsed().withInfo(info.withOrigin(ClassOrigin.CONTAINER_ROOT)));
             } else {
                 selected.add(candidate.parsed());
             }
@@ -283,10 +285,14 @@ public final class ArtifactAnalyzer {
         List<ClassInfo> classes = new ArrayList<>();
         List<CallSite> callSites = new ArrayList<>();
         List<StringConstant> strings = new ArrayList<>();
-        for (ParsedClass item : parsed) {
+        List<SqlFlow> sqlFlows = new ArrayList<>();
+        int flowSkipped = 0;
+        for (ParsedClass item : SqlFlowPass.complete(parsed)) {
             classes.add(item.info());
             callSites.addAll(item.callSites());
             strings.addAll(item.strings());
+            sqlFlows.addAll(item.sqlFlows());
+            flowSkipped += item.flowMethodsSkipped();
         }
         classes.sort(Comparator.comparing(ClassInfo::entry));
 
@@ -297,6 +303,11 @@ public final class ArtifactAnalyzer {
         List<Finding> findings = new ArrayList<>();
         findings.addAll(new EndpointAnalyzer().analyze(classes, index, callEdges, factory, log));
         findings.addAll(new IndicatorAnalyzer().analyze(classes, callEdges, strings, factory));
+        findings.addAll(new SqlInjectionAnalyzer().analyze(sqlFlows, factory));
+        if (flowSkipped > 0) {
+            log.warning("SQL_FLOW_SKIPPED", flowSkipped + " methods were not analysed for SQL data flow (too large"
+                    + " or not analysable)", null);
+        }
         findings.sort(FINDING_ORDER);
 
         DependencyAnalyzer dependencyAnalyzer = new DependencyAnalyzer();

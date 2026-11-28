@@ -27,4 +27,5 @@ public record Finding(
     public static final String SQL_STRING = "SQL_STRING";
     public static final String QUERY_ANNOTATION = "QUERY_ANNOTATION";
     public static final String TRANSACTIONAL_ANNOTATION = "TRANSACTIONAL_ANNOTATION";
+    public static final String SQL_INJECTION_CANDIDATE = "SQL_INJECTION_CANDIDATE";
 }
