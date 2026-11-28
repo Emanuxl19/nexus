@@ -301,6 +301,14 @@ classes já compiladas, empacotadas num JAR temporário), os 4 endpoints reporta
 `mvn -B -ntp clean verify` com código 0: Surefire 181, Failsafe 5, SpotBugs 0. Limite desta validação: nenhum dos
 dois artefatos usa anotação composta própria, então a resolução de `@AliasFor` só foi exercitada pelas fixtures.
 
+Vigésima etapa, 27/11/2026: comando `diff` (comparação entre duas versões de um artefato). `ArtifactComparator`
+compara dois resultados de análise: classes por nome, membros por nome e descriptor, endpoints por caminho, método
+HTTP e handler, dependências por papel e coordenadas. Relatório em Markdown ou JSON (`DiffExporter`), com esquema
+próprio 1.0. Caso real: cópia do `desafioapi` com três alterações no controlador; o relatório mostrou as três e
+nada mais. `mvn -B -ntp clean verify` com código 0: Surefire 192, Failsafe 5, linhas 97,78% (2559 de 2617), branches 94,47% (1179 de 1248),
+SpotBugs 0. PIT nas classes novas: 112 de 121 na primeira rodada, 116 de 117 depois de quatro testes novos e da
+remoção de duas ordenações redundantes; o que sobrou é equivalente.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 
@@ -309,4 +317,4 @@ independente das mudanças.
 1. Rodar o build em Linux para validar a portabilidade (o wrapper já rodou no Windows em 26/11/2026).
 2. CI em macOS (hoje roda em Linux e Windows).
 3. Decidir se o repositório recebe o primeiro commit e uma licença própria.
-4. v0.2: comparação entre versões, visualização decompilada opcional. Hierarquia de tipos e anotações compostas (com `@AliasFor` explícito) já foram feitas.
+4. v0.2: visualização decompilada opcional (exige avaliar licença e segurança de uma biblioteca externa). Hierarquia de tipos, anotações compostas com `@AliasFor` explícito e comparação entre versões já foram feitas.

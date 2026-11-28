@@ -1,0 +1,174 @@
+{
+  "schemaVersion" : "1.0",
+  "tool" : {
+    "name" : "nexus",
+    "version" : "0.1.0"
+  },
+  "old" : {
+    "fileName" : "orders-1.0 <old>.jar",
+    "sha256" : "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+    "sizeBytes" : 1000,
+    "layout" : "PLAIN_JAR",
+    "partial" : true
+  },
+  "new" : {
+    "fileName" : "orders-1.1.jar",
+    "sha256" : "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+    "sizeBytes" : 1000,
+    "layout" : "PLAIN_JAR",
+    "partial" : false
+  },
+  "options" : {
+    "targetJava" : 21,
+    "includeLibs" : false
+  },
+  "identical" : false,
+  "summary" : {
+    "addedClasses" : 1,
+    "removedClasses" : 1,
+    "changedClasses" : 1,
+    "unchangedClasses" : 1,
+    "ambiguousClasses" : 1,
+    "endpointChanges" : 2,
+    "dependencyChanges" : 4
+  },
+  "addedClasses" : [
+    "app.New"
+  ],
+  "removedClasses" : [
+    "app.Gone"
+  ],
+  "changedClasses" : [
+    {
+      "name" : "app.Changed",
+      "changes" : [
+        {
+          "change" : "CHANGED",
+          "member" : "CLASS_FILE_VERSION",
+          "signature" : null,
+          "detail" : "61.0 -> 65.0"
+        },
+        {
+          "change" : "CHANGED",
+          "member" : "CLASS_MODIFIERS",
+          "signature" : null,
+          "detail" : "[public] -> [public, final]"
+        },
+        {
+          "change" : "CHANGED",
+          "member" : "SUPERCLASS",
+          "signature" : null,
+          "detail" : "app.Base -> app.Other"
+        },
+        {
+          "change" : "ADDED",
+          "member" : "INTERFACE",
+          "signature" : "a.New",
+          "detail" : null
+        },
+        {
+          "change" : "REMOVED",
+          "member" : "INTERFACE",
+          "signature" : "a.Old",
+          "detail" : null
+        },
+        {
+          "change" : "ADDED",
+          "member" : "FIELD",
+          "signature" : "added:Z",
+          "detail" : null
+        },
+        {
+          "change" : "CHANGED",
+          "member" : "FIELD",
+          "signature" : "count:I",
+          "detail" : "modifiers [private] -> [private, final]"
+        },
+        {
+          "change" : "REMOVED",
+          "member" : "FIELD",
+          "signature" : "gone:J",
+          "detail" : null
+        },
+        {
+          "change" : "REMOVED",
+          "member" : "METHOD",
+          "signature" : "drop()V",
+          "detail" : null
+        },
+        {
+          "change" : "ADDED",
+          "member" : "METHOD",
+          "signature" : "fresh(I)V",
+          "detail" : null
+        },
+        {
+          "change" : "CHANGED",
+          "member" : "METHOD",
+          "signature" : "run()V",
+          "detail" : "modifiers [public] -> [public, static]"
+        },
+        {
+          "change" : "CHANGED",
+          "member" : "METHOD",
+          "signature" : "run()V",
+          "detail" : "instruction count 5 -> 9"
+        }
+      ]
+    }
+  ],
+  "ambiguousClasses" : [
+    "app.Twice"
+  ],
+  "endpointChanges" : [
+    {
+      "change" : "REMOVED",
+      "httpMethod" : "GET",
+      "path" : "/b|x",
+      "handler" : "app.C#b()V"
+    },
+    {
+      "change" : "ADDED",
+      "httpMethod" : "POST",
+      "path" : "/b|x",
+      "handler" : "app.C#b()V"
+    }
+  ],
+  "dependencyChanges" : [
+    {
+      "change" : "ADDED",
+      "role" : "MANIFEST_CLASS_PATH",
+      "key" : "extra.jar",
+      "oldVersion" : null,
+      "newVersion" : null
+    },
+    {
+      "change" : "VERSION_CHANGED",
+      "role" : "NESTED_LIBRARY",
+      "key" : "g:core",
+      "oldVersion" : "1.0",
+      "newVersion" : "1.1"
+    },
+    {
+      "change" : "REMOVED",
+      "role" : "NESTED_LIBRARY",
+      "key" : "plain.jar",
+      "oldVersion" : null,
+      "newVersion" : null
+    },
+    {
+      "change" : "CONTENT_CHANGED",
+      "role" : "NESTED_LIBRARY",
+      "key" : "util",
+      "oldVersion" : "2.0",
+      "newVersion" : "2.0"
+    }
+  ],
+  "limitations" : [
+    "Only what both analyses reported is compared; a partial analysis hides differences.",
+    "Method bodies are compared by instruction count only; a change that keeps the count is not reported.",
+    "Classes are matched by name; a class defined more than once in either artifact is not compared.",
+    "A renamed class or member appears as one removal and one addition.",
+    "Compiler-generated members, such as lambda bodies, may be renamed by an unrelated change."
+  ]
+}

@@ -62,7 +62,11 @@ abstract class AnalysisCommand implements Callable<Integer> {
     Long timeBudgetSeconds;
 
     AnalysisResult analyze() {
-        return new ArtifactAnalyzer().analyze(file, options());
+        return analyze(file);
+    }
+
+    AnalysisResult analyze(Path artifact) {
+        return new ArtifactAnalyzer().analyze(artifact, options());
     }
 
     /** Prints diagnostics to standard error and maps the result to an exit code. */

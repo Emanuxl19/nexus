@@ -44,10 +44,16 @@ nexus analyze <file> --out <dir> [--format json|markdown|all] [--overwrite]
 nexus inspect <file> --classes | --endpoints | --dependencies | --calls
 nexus graph   <file> [--format graphml] --out <file> [--overwrite]
 nexus report  <file> [--format markdown|json] --out <file> [--overwrite]
+nexus diff    <old-file> <new-file> [--format markdown|json] --out <file> [--overwrite]
 nexus --help | --version
 ```
 
-Opções comuns aos quatro comandos: `--target-java <release>` (padrão 21), `--include-libs` e os limites
+`diff` analisa os dois artefatos e reporta classes, membros, endpoints declarados e dependências que foram
+adicionados, removidos ou alterados. Corpos de método são comparados só pela contagem de instruções. O código de
+retorno não indica se houve diferença (0 com as duas análises completas, 3 se alguma foi parcial); o campo
+`identical` do JSON indica.
+
+Opções comuns aos cinco comandos: `--target-java <release>` (padrão 21), `--include-libs` e os limites
 `--max-input-bytes`, `--max-entries`, `--max-entry-bytes`, `--max-nested-jar-bytes`, `--max-total-bytes`,
 `--max-nested-depth`, `--time-budget-seconds`.
 

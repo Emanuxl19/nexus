@@ -26,7 +26,8 @@ import picocli.CommandLine.Spec;
         mixinStandardHelpOptions = true,
         versionProvider = NexusCli.Version.class,
         description = "Static analysis of authorized JAR and .class files. The analyzed artifact is never executed.",
-        subcommands = {AnalyzeCommand.class, InspectCommand.class, GraphCommand.class, ReportCommand.class},
+        subcommands = {AnalyzeCommand.class, InspectCommand.class, GraphCommand.class, ReportCommand.class,
+                DiffCommand.class},
         footer = {"", "Exit codes: 0 complete, 1 unexpected error, 2 invalid usage, 3 partial result,"
                 + " 4 input rejected."})
 public final class NexusCli implements Runnable {
@@ -75,7 +76,7 @@ public final class NexusCli implements Runnable {
 
     @Override
     public void run() {
-        throw new ParameterException(spec.commandLine(), "Missing command: analyze, inspect, graph or report");
+        throw new ParameterException(spec.commandLine(), "Missing command: analyze, inspect, graph, report or diff");
     }
 
     private static PrintWriter utf8(FileDescriptor descriptor) {

@@ -263,6 +263,7 @@ Cada arquivo responde a uma pergunta sobre as classes já lidas.
 | `ClassIndex` | Esta classe está no artefato? `contains`, `ambiguous` e `unique`, que só devolve a classe quando há exatamente uma definição |
 | `CallReferenceAnalyzer` | Que tipo de chamada é esta? `analyze` classifica e ordena todos os call sites; `classify` aplica a regra por opcode e pela presença do alvo, e consulta `TypeHierarchy` quando o dono não declara o método |
 | `TypeHierarchy` | De qual supertipo do artefato o dono herda este método? Superclasses primeiro, depois interfaces; para sem resposta em superclasse externa, supertipo duplicado, interfaces sem relação entre si ou depois de 256 supertipos |
+| `ArtifactComparator` | O que mudou entre duas análises? `compare` casa classes por nome, membros por nome e descriptor, endpoints e dependências por chave, e devolve um `ArtifactDiff` |
 | `CallGraphBuilder` | Como fica o grafo? `build` cria um nó por método e uma aresta por chamada; `target` decide o nó de destino; `declared`, `put` e `shortHash` geram identificadores determinísticos |
 | `EndpointAnalyzer` | Que mapeamentos REST estão declarados? Detalhado abaixo |
 | `IndicatorAnalyzer` | Há sinais de acesso a dados? `analyze` percorre chamadas, strings e anotações; `callFinding`, `sqlFinding` e `annotationFindings` criam os achados |
@@ -292,6 +293,7 @@ Cada arquivo responde a uma pergunta sobre as classes já lidas.
 | Arquivo | Responsabilidade |
 |---|---|
 | `JsonExporter` | `export(result)` monta o JSON completo com ordem de campos fixa. Há um método por seção: `artifact`, `options`, `summary`, `classNode`, `callNode`, `dependencyNode`, `packageNode`, `findingNode`, `diagnosticNode`. `annotations` exporta só o tipo da anotação |
+| `DiffExporter` | `json(diff)` e `markdown(diff)` escrevem a comparação de dois artefatos, com as mesmas regras de sanitização e o mesmo teto de 500 linhas por tabela |
 | `MarkdownExporter` | `export(result)` gera o resumo legível, com um método por seção: `artifact`, `summary`, `endpoints`, `indicators`, `dependencies`, `classes`, `diagnostics`. `capped` e `note` limitam cada tabela a 500 linhas |
 | `GraphMlExporter` | `export(graph)` escreve o grafo em GraphML com o escritor XML do JDK. `data` omite valores ausentes |
 | `TextSanitizer` | Torna seguro o texto vindo do artefato. `wellFormed` corrige surrogates sem par; `visible` mostra caracteres de controle e de formatação como `\uXXXX`; `markdown` escapa HTML, formatação e links automáticos |
