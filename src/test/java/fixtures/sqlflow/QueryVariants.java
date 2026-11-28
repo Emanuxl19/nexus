@@ -43,6 +43,55 @@ public class QueryVariants {
         connection.createStatement().execute("SELECT " + map.get("k")[0] + names.nextElement());
     }
 
+    void constantTrueBranch(String x) throws SQLException {
+        int n = 106;
+        String bar = (7 * 18) + n > 200 ? "safe" : x;
+        connection.createStatement().execute("SELECT " + bar);
+    }
+
+    void constantFalseBranch(String x) throws SQLException {
+        int n = 1;
+        String bar = n > 200 ? "safe" : x;
+        connection.createStatement().execute("SELECT " + bar);
+    }
+
+    void constantArithmetic(String x) throws SQLException {
+        int n = -(10 / 2 % 3) + 250;
+        n++;
+        n -= 2;
+        int z = 0;
+        int w = n * 2 - (5 / (z + 1));
+        String bar = w > 100 ? "safe" : x;
+        connection.createStatement().execute("SELECT " + bar);
+    }
+
+    void constantIfEq(String x) throws SQLException {
+        int k = 0;
+        String bar;
+        if (k == 0) {
+            bar = "safe";
+        } else {
+            bar = x;
+        }
+        connection.createStatement().execute("SELECT " + bar);
+    }
+
+    void constantInLoop(String x) throws SQLException {
+        int i = 0;
+        String bar = x;
+        while (i < 3) {
+            i++;
+        }
+        connection.createStatement().execute("SELECT " + bar);
+    }
+
+    void dividedByZero(String x) throws SQLException {
+        int z = 0;
+        int q = 5 / z;
+        String bar = q > 1 ? "safe" : x;
+        connection.createStatement().execute("SELECT " + bar);
+    }
+
     void unknownCall(Object o) throws SQLException {
         connection.createStatement().execute("SELECT " + o.hashCode() + String.valueOf(o.toString().length()));
     }

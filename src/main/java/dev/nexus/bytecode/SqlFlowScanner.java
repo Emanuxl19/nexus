@@ -58,11 +58,11 @@ final class SqlFlowScanner {
             "jakarta/servlet/ServletRequest", Set.of("getParameter", "getParameterValues", "getParameterMap"),
             "javax/servlet/ServletRequest", Set.of("getParameter", "getParameterValues", "getParameterMap"),
             "jakarta/servlet/http/HttpServletRequest",
-            Set.of("getParameter", "getHeader", "getHeaders", "getParameterNames", "getQueryString", "getPathInfo",
-                    "getRequestURI"),
+            Set.of("getParameter", "getParameterValues", "getParameterMap", "getHeader", "getHeaders",
+                    "getParameterNames", "getQueryString", "getPathInfo", "getRequestURI"),
             "javax/servlet/http/HttpServletRequest",
-            Set.of("getParameter", "getHeader", "getHeaders", "getParameterNames", "getQueryString", "getPathInfo",
-                    "getRequestURI"),
+            Set.of("getParameter", "getParameterValues", "getParameterMap", "getHeader", "getHeaders",
+                    "getParameterNames", "getQueryString", "getPathInfo", "getRequestURI"),
             "javax/servlet/http/Cookie", Set.of("getValue"),
             "jakarta/servlet/http/Cookie", Set.of("getValue"),
             "java/io/BufferedReader", Set.of("readLine"),
@@ -85,21 +85,15 @@ final class SqlFlowScanner {
     record Prepared(Map<String, ReturnSummary> summaries, boolean hasSinks) {
     }
 
+    /** The parser has already read these bytes, so a failure here is reported by the parser as a malformed class. */
     private static ClassNode read(byte[] bytes) {
         ClassNode node = new ClassNode();
-        try {
-            new ClassReader(bytes).accept(node, ClassReader.SKIP_FRAMES);
-            return node;
-        } catch (RuntimeException | StackOverflowError | AssertionError e) {
-            return null;
-        }
+        new ClassReader(bytes).accept(node, ClassReader.SKIP_FRAMES);
+        return node;
     }
 
     Prepared prepare(byte[] bytes) {
         ClassNode node = read(bytes);
-        if (node == null) {
-            return new Prepared(Map.of(), false);
-        }
         Map<String, ReturnSummary> summaries = new java.util.TreeMap<>();
         boolean sinks = false;
         for (MethodNode method : node.methods) {
@@ -109,7 +103,9 @@ final class SqlFlowScanner {
                 continue;
             }
             try {
-                ReturnSummary summary = new MethodScan(node, method, null, node.name, new ArrayList<>(), Map.of())
+                ConstantPruner.prune(node.name, method);
+                ReturnSummary summary = new MethodScan(node, method, null, node.name, new ArrayList<>(), Map.of(),
+                        Map.of())
                         .summary();
                 if (summary != null) {
                     summaries.put(node.name + "." + method.name + method.desc, summary);
@@ -123,9 +119,6 @@ final class SqlFlowScanner {
 
     Result scan(byte[] bytes, String entry, Map<String, ReturnSummary> summaries) {
         ClassNode node = read(bytes);
-        if (node == null) {
-            return new Result(List.of(), 1);
-        }
         List<SqlFlow> flows = new ArrayList<>();
         int skipped = 0;
         for (MethodNode method : node.methods) {
@@ -137,7 +130,10 @@ final class SqlFlowScanner {
                 continue;
             }
             try {
-                MethodScan scan = new MethodScan(node, method, entry, dotted(node.name), flows, summaries);
+                Map<AbstractInsnNode, Integer> ordinals = ordinalsOf(method);
+                ConstantPruner.prune(node.name, method);
+                MethodScan scan = new MethodScan(node, method, entry, dotted(node.name), flows, summaries,
+                        ordinals);
                 scan.run();
                 if (scan.incomplete) {
                     skipped++;
@@ -147,6 +143,18 @@ final class SqlFlowScanner {
             }
         }
         return new Result(flows, skipped);
+    }
+
+    /** Zero-based index of each real instruction, taken before pruning so that evidence keeps its position. */
+    private static Map<AbstractInsnNode, Integer> ordinalsOf(MethodNode method) {
+        Map<AbstractInsnNode, Integer> ordinals = new java.util.IdentityHashMap<>();
+        int next = 0;
+        for (AbstractInsnNode insn : method.instructions) {
+            if (insn.getOpcode() >= 0) {
+                ordinals.put(insn, next++);
+            }
+        }
+        return ordinals;
     }
 
     private static boolean hasSink(MethodNode method) {
@@ -200,7 +208,7 @@ final class SqlFlowScanner {
         boolean incomplete;
 
         MethodScan(ClassNode owner, MethodNode method, String entry, String className, List<SqlFlow> out,
-                Map<String, ReturnSummary> summaries) {
+                Map<String, ReturnSummary> summaries, Map<AbstractInsnNode, Integer> ordinals) {
             this.summaries = summaries;
             this.owner = owner;
             this.method = method;
@@ -209,12 +217,8 @@ final class SqlFlowScanner {
             this.out = out;
             this.insns = method.instructions.toArray();
             this.ordinal = new int[insns.length];
-            int next = 0;
             for (int i = 0; i < insns.length; i++) {
-                ordinal[i] = next;
-                if (insns[i].getOpcode() >= 0) {
-                    next++;
-                }
+                ordinal[i] = ordinals.getOrDefault(insns[i], -1);
             }
             this.paramTypes = Type.getArgumentTypes(method.desc);
             this.isStatic = (method.access & Opcodes.ACC_STATIC) != 0;

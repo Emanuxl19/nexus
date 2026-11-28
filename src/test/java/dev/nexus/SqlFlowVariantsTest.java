@@ -61,8 +61,9 @@ class SqlFlowVariantsTest {
     @Test
     void variantsAreReportedOrIgnoredAsExpected() {
         ParsedClass parsed = parse(Fixtures.classBytes("fixtures/sqlflow/QueryVariants"));
-        assertEquals(List.of("arrayElement", "branches", "formatMixed", "fromScanner", "looped",
-                "viaBufferInsertAndInit", "viaCharAndObject", "viaConcatAndTrim", "viaContainers", "wideParameters"), flowMethods(parsed));
+        assertEquals(List.of("arrayElement", "branches", "constantFalseBranch", "constantInLoop", "dividedByZero", "formatMixed",
+                "fromScanner", "looped", "viaBufferInsertAndInit", "viaCharAndObject", "viaConcatAndTrim",
+                "viaContainers", "wideParameters"), flowMethods(parsed));
         assertEquals(0, parsed.flowMethodsSkipped());
     }
 
@@ -75,6 +76,16 @@ class SqlFlowVariantsTest {
                 details(flow(parsed, "viaCharAndObject")));
         assertEquals(List.of("java.util.Scanner.nextLine"), details(flow(parsed, "fromScanner")));
         assertEquals(SqlFlow.CONCATENATION, flow(parsed, "viaConcatAndTrim").construction());
+    }
+
+    @Test
+    void evidenceKeepsItsInstructionPositionAfterBranchesAreRemoved() {
+        ParsedClass parsed = parse(Fixtures.classBytes("fixtures/sqlflow/QueryVariants"));
+        SqlFlow flow = flow(parsed, "constantFalseBranch");
+        int ordinal = parsed.callSites().stream()
+                .filter(c -> c.caller().name().equals("constantFalseBranch") && c.name().equals("execute"))
+                .findFirst().orElseThrow().instructionOrdinal();
+        assertEquals(ordinal, flow.instructionOrdinal());
     }
 
     @Test

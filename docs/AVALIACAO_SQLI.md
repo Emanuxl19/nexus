@@ -24,14 +24,16 @@ Pontuação = taxa de verdadeiros positivos − taxa de falsos positivos (defini
 | + `URLDecoder.decode` e `Cookie.getValue` | 21 | 251 | 8 | 224 | 7,7% | 3,4% | 0,043 |
 | + resumos de retorno entre métodos (ADR 0013) | 81 | 191 | 42 | 190 | 29,8% | 18,1% | 0,117 |
 | + `Map.get`, `Enumeration`, índice de array, `getHeaders` | 111 | 161 | 62 | 170 | 40,8% | 26,7% | 0,141 |
+| + poda de ramos por constantes inteiras (ADR 0014) | 111 | 161 | 14 | 218 | 40,8% | 6,0% | 0,348 |
+| + `getParameterMap`/`getParameterValues` no tipo `HttpServletRequest` | 145 | 127 | 25 | 207 | 53,3% | 10,8% | 0,425 |
 
-Tempo da análise do JAR do Benchmark (4.541 classes, 111.696 referências de chamada): cerca de 9 s.
+Tempo da análise do JAR do Benchmark (4.541 classes, 111.696 referências de chamada): de 4 a 9 s.
 
 ## O que explica os erros
 
-- **Falsos positivos:** o Benchmark inclui casos como `(7*18) + num > 200 ? "constante" : param`, em que a condição
-  é sempre verdadeira. O analisador não avalia condições nem poda ramos mortos, e trata listas e mapas sem
-  distinguir elementos. Esses casos entram como candidatos.
+- **Falsos positivos que restam (25):** conforme o caso, condições que dependem de valores que o analisador não
+  avalia (strings, `charAt`, listas e mapas com elementos adicionados e removidos). A poda só avalia inteiros
+  constantes (ADR 0014).
 - **Falsos negativos que restam:** fluxo por mais de um nível de método auxiliar (o resumo é de um nível),
   chamadas virtuais resolvidas só pelo dono simbólico, e sumidouros dentro de classes auxiliares do próprio projeto.
 
@@ -39,5 +41,6 @@ Tempo da análise do JAR do Benchmark (4.541 classes, 111.696 referências de ch
 
 - Um único conjunto, escrito para testar ferramentas: não representa aplicações reais. O próprio OWASP avisa isso.
 - Não há comparação com outras ferramentas rodadas por nós; não citamos números públicos de terceiros.
-- A pontuação pode piorar ao reduzir falsos negativos; o objetivo é subir a taxa de acerto **sem** perder precisão,
-  e o próximo passo é a avaliação de constantes para podar ramos impossíveis.
+- **Risco de ajuste ao teste:** as últimas correções (fontes de `HttpServletRequest`, contêineres, poda) foram
+  motivadas pelos erros deste mesmo conjunto. Os números acima, portanto, tendem a ser otimistas para código
+  real. Um conjunto independente (outro projeto rotulado, ou código real revisado à mão) ainda falta.
