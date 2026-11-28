@@ -318,6 +318,8 @@ por um laço; o PIT revelou que uma classe de nome iniciado por `$` não era enc
 verify` com código 0: Surefire 211, Failsafe 5, linhas 97,33% (2773 de 2849), branches 94,15% (1271 de 1350), SpotBugs 0. PIT nas classes
 novas: 92 de 97. Gitleaks e OSV-Scanner sem achados com a dependência nova. JAR com 4,3 MB; autoanálise com 1.919
 classes em cerca de 5 s. No `desafioapi`, `TransacaoController` decompilado em 118 linhas com os mapeamentos.
+Workflow `Deep Checks` disparado depois do push: PIT no projeto inteiro com 1330 de 1402 (95%) e fuzzing de 3
+minutos por alvo sem achados.
 
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.

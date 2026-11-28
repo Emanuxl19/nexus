@@ -262,7 +262,11 @@ Primeira execução, em 27/11/2026 (disparo manual, commit `b1ecf4e`), tudo com 
 | `archiveStream` | 5 min 26 s | 7,7 milhões de execuções, 0 achados |
 | `archiveBytes` | 5 min 25 s | 760 mil execuções, 0 achados |
 
-São cerca de 27 minutos de GitHub Actions por semana (cada job arredonda para cima). O GitHub desliga agendamentos
+Segunda execução, em 28/11/2026 (disparo manual com 3 minutos de fuzzing, commit `e5d983a`, já com `diff` e
+`decompile`), tudo com sucesso: PIT em 12 min 7 s, 1330 mortos de 1402 (95%); 10,9 milhões de execuções em
+`classBytes`, 2,4 milhões em `archiveStream` e 377 mil em `archiveBytes`, sem achados.
+
+Com o projeto maior, são cerca de 31 minutos de GitHub Actions por semana (eram 27; cada job arredonda para cima). O GitHub desliga agendamentos
 de repositório sem atividade por 60 dias; nesse caso basta reativar o workflow na aba Actions.
 
 O total de mutantes caiu de 1091 para 1088 porque o trecho morto de `ArtifactAnalyzer` foi removido.
