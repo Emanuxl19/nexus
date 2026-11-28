@@ -9,7 +9,7 @@ Static analysis only. Neither artifact was executed. **At least one analysis was
 | Old | orders-1.0 &lt;old&gt;.jar | cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd | 1000 | PLAIN_JAR | partial |
 | New | orders-1.1.jar | cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd | 1000 | PLAIN_JAR | complete |
 
-Tool: nexus 0.1.0, comparison schema 1.0
+Tool: nexus 0.2.0, comparison schema 1.0
 
 ## Summary
 

@@ -1,0 +1,60 @@
+# Mudanças
+
+Mudanças visíveis para quem usa o NEXUS, da mais recente para a mais antiga. O número do esquema do relatório
+JSON (`schemaVersion`) é independente do número da versão da ferramenta.
+
+## 0.2.0 — 28/11/2026
+
+### Novo
+
+- **Chamadas a métodos herdados são resolvidas.** Quando o dono simbólico não declara o método e um supertipo
+  presente no artefato declara, a referência sai com resolução `DECLARED_ON_SUPERTYPE` e aponta a classe que
+  declara. Na autoanálise, 3.342 das 3.747 chamadas antes `UNRESOLVED` passaram a ser resolvidas.
+- **Anotações compostas do Spring geram endpoint.** Uma anotação do artefato que carrega um mapeamento contribui
+  esse mapeamento, com os atributos `@AliasFor` explícitos aplicados. O achado sai com status `INFERRED` e a chave
+  `viaAnnotations`.
+- **Comando `diff`.** Compara dois artefatos: classes, membros, endpoints declarados e dependências.
+- **Comando `decompile`.** Grava uma reconstrução em Java das classes pedidas, feita pelo Vineflower 1.12.0. O
+  texto não é o código original e não é redigido.
+- **Atalho `nexus.cmd`** para Windows, que localiza o Java 21 e o JAR.
+- Diagnósticos novos: `HIERARCHY_SEARCH_LIMITED`, `DECOMPILE_FAILED`, `DECOMPILE_TIMED_OUT`, `DECOMPILE_SKIPPED`,
+  `DECOMPILE_CLASS_NOT_FOUND`, `DECOMPILE_AMBIGUOUS_CLASS`.
+
+### Mudou (atenção para quem lê o JSON)
+
+- `schemaVersion` do relatório de análise foi de `1.0` para `1.1`.
+- `callReferences[].resolution` ganhou os valores `DECLARED_ON_SUPERTYPE` e `AMBIGUOUS_SUPERTYPE`.
+- `callReferences[].target` ganhou o campo `declaringClass`. `target.entry` passa a ser a entrada da classe que
+  declara o método, que pode ser diferente da do dono.
+- Achados `DECLARED_ENDPOINT` vindos de anotação composta têm `status` `INFERRED` e a chave `viaAnnotations`. Os
+  demais endpoints não mudaram, nem os seus identificadores.
+- A mensagem de `COMPOSED_MAPPING_UNSUPPORTED` passou a dizer qual atributo impediu a resolução. Um elemento com
+  esse diagnóstico não gera endpoint.
+- Um atributo de anotação composta com nome de atributo de mapeamento (`path`, `method`, `params`, `headers`,
+  `consumes`, `produces`) e sem `@AliasFor` gera diagnóstico em vez de endpoint, porque a sobrescrita por nome
+  depende da versão do Spring.
+- O limite de entradas (`--max-entries`) vale por arquivo; cada biblioteca aninhada é contada à parte.
+- Dois textos da lista `limitations` do relatório foram reescritos.
+- O JAR executável passou a empacotar o Vineflower e foi de 3,0 MB para 4,3 MB.
+
+### Corrigido
+
+- Bytes de entradas-diretório eram lidos fora do limite `--max-total-bytes`.
+- Um arquivo ZIP64 saía sem aviso de que a contagem de entradas não foi conferida
+  (`ARCHIVE_ENTRY_COUNT_UNVERIFIED`).
+- Um class file com anotação cujo tipo é um descritor de método derrubava a análise inteira; agora gera
+  `CLASS_PARSE_FAILED` só para aquela entrada.
+- Um orçamento de tempo muito grande estourava a conta e expirava de imediato.
+- Listas e mapas aninhados em valores de anotação e de achado podiam ser alterados por quem os forneceu.
+
+### Segurança
+
+- O comando `decompile` abre uma exceção documentada à regra de não carregar classes a partir de dado analisado:
+  o Vineflower carrega classes do JDK, por nome, sem inicializá-las. Os demais comandos não mudaram. Ver
+  `SECURITY.md` e `docs/adr/0011-decompilacao-opcional-com-vineflower.md`.
+
+## 0.1.0 — 26/11/2026
+
+Primeira versão: comandos `analyze`, `inspect`, `graph` e `report`; inventário de classes, referências de chamada
+e grafo, endpoints declarados do Spring MVC/WebFlux, dependências, indicadores de SQL/JDBC/JPA; relatórios em
+JSON, Markdown e GraphML; leitura de JAR, JAR Spring Boot e `.class` com limites contra arquivo hostil.

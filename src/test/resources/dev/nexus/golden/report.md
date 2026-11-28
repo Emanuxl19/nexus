@@ -14,7 +14,7 @@ Static analysis only. The artifact was not executed. **This result is partial; s
 | Target Java | 17 |
 | Libraries analyzed | true |
 | Manifest | 2 main attributes |
-| Tool | nexus 0.1.0, schema 1.1 |
+| Tool | nexus 0.2.0, schema 1.1 |
 
 ## Summary
 

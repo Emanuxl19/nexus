@@ -3,7 +3,7 @@
 O NEXUS lê arquivos que podem ter sido montados para atacar quem os analisa. Este documento diz o que ele garante
 diante de um arquivo hostil, o que não garante e como cada garantia é verificada.
 
-Versão coberta: 0.1.0.
+Versão coberta: 0.2.0.
 
 ## O que se assume
 

@@ -57,7 +57,9 @@ class NexusJarIT {
 
         Run version = run("--version");
         assertEquals(0, version.code());
-        assertEquals("nexus 0.1.0", version.out().trim());
+        assertEquals("nexus " + dev.nexus.infrastructure.ToolInfo.version(), version.out().trim());
+        assertTrue(dev.nexus.infrastructure.ToolInfo.version().matches("[0-9]+\\.[0-9]+\\.[0-9]+"),
+                "the version was not filled in by the build");
     }
 
     @Test

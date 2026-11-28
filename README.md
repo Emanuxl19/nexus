@@ -35,7 +35,7 @@ export JAVA_HOME=/caminho/para/jdk-21
 ```
 
 O build compila as fixtures próprias, roda os testes unitários, empacota o JAR executável
-`target/nexus-0.1.0.jar` e executa os testes de integração contra esse JAR.
+`target/nexus-0.2.0.jar` e executa os testes de integração contra esse JAR.
 
 ## Uso
 
@@ -71,17 +71,17 @@ No Windows, o atalho `nexus.cmd` na raiz do projeto encontra o Java 21 sozinho e
 PowerShell:
 
 ```powershell
-java -jar target\nexus-0.1.0.jar analyze app.jar --out relatorios --include-libs
-java -jar target\nexus-0.1.0.jar inspect app.jar --endpoints
-java -jar target\nexus-0.1.0.jar graph app.jar --format graphml --out relatorios\chamadas.graphml
-java -jar target\nexus-0.1.0.jar report app.jar --format markdown --out relatorios\resumo.md
+java -jar target\nexus-0.2.0.jar analyze app.jar --out relatorios --include-libs
+java -jar target\nexus-0.2.0.jar inspect app.jar --endpoints
+java -jar target\nexus-0.2.0.jar graph app.jar --format graphml --out relatorios\chamadas.graphml
+java -jar target\nexus-0.2.0.jar report app.jar --format markdown --out relatorios\resumo.md
 ```
 
 Linux/macOS:
 
 ```bash
-java -jar target/nexus-0.1.0.jar analyze app.jar --out relatorios --include-libs
-java -jar target/nexus-0.1.0.jar inspect app.jar --endpoints
+java -jar target/nexus-0.2.0.jar analyze app.jar --out relatorios --include-libs
+java -jar target/nexus-0.2.0.jar inspect app.jar --endpoints
 ```
 
 `analyze` grava `nexus-report.json`, `nexus-report.md` e, com `--format all` (padrão),
@@ -203,6 +203,8 @@ que pergunta em [`docs/TESTING_STRATEGY.md`](docs/TESTING_STRATEGY.md); decisõe
 [`docs/adr`](docs/adr/README.md).
 
 O código, as mensagens da CLI e o conteúdo dos relatórios estão em inglês; a documentação, em português.
+
+As mudanças de cada versão estão em [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Dependências
 

@@ -321,6 +321,13 @@ classes em cerca de 5 s. No `desafioapi`, `TransacaoController` decompilado em 1
 Workflow `Deep Checks` disparado depois do push: PIT no projeto inteiro com 1330 de 1402 (95%) e fuzzing de 3
 minutos por alvo sem achados.
 
+Vigésima segunda etapa, 28/11/2026: versão 0.2.0. `pom.xml`, README e `SECURITY.md` atualizados; `CHANGELOG.md`
+criado; `nexus.cmd` passou a localizar o JAR sem depender do número da versão; o teste de integração compara a
+versão impressa com a do build em vez de um texto fixo. Os quatro arquivos de referência mudaram em uma linha cada
+(a da versão), conferido no diff. `mvn -B -ntp clean verify` com código 0: Surefire 211, Failsafe 5, SpotBugs 0;
+`nexus.cmd --version` imprime `nexus 0.2.0`. Ainda sem tag, sem release publicado e sem licença: dependem de
+decisão do mantenedor. As linhas acima que citam `nexus-0.1.0.jar` registram o que foi executado na época.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 
