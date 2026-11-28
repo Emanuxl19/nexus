@@ -60,4 +60,14 @@ A queda de 0,425 para 0,274 confirma que os números do Benchmark eram otimistas
 - Fontes que o NEXUS **não** reconhece (`System.getenv`, `Properties`, resultado de banco de dados, `getQueryString` com `split`): 40 de 185. Se variáveis de ambiente e valores de banco são "não confiáveis" é decisão de política do usuário, não só técnica.
 - **Falsos positivos idênticos em todas as fontes (36 de 185):** um método auxiliar que recebe `String` e a leva ao SQL é acusado mesmo quando todos os chamadores passam uma constante. É a limitação já registrada no ADR 0012 ("parâmetro tratado como não confiável sem olhar os chamadores"), agora medida: cerca de 19% de falso positivo.
 
-**Próximo passo sugerido pelos dados:** resumos de sumidouro (o dual dos resumos de retorno): um método cujo parâmetro chega ao SQL passa a ser reportado no ponto de chamada em que o argumento é de fato não confiável, e deixa de ser reportado sozinho quando todos os chamadores dentro do artefato passam constantes. Isso ataca a causa dos falsos positivos e das cadeias de vários níveis ao mesmo tempo.
+**Depois dos resumos de sumidouro e das fontes de ambiente e banco (ADR 0015),** o mesmo Juliet, sem outro ajuste:
+
+| Conjunto | Acerto | Falso positivo | Pontuação |
+|---|---|---|---|
+| Juliet CWE-89, antes | 46,8% | 19,5% | 0,274 |
+| Juliet CWE-89, depois | 57,7% (1.280 de 2.220) | 0,0% (0 de 2.220) | 0,577 |
+| OWASP Benchmark, depois | 53,3% | 10,8% | 0,425 (inalterado) |
+
+Por fonte, 116 de 185 famílias em todas as fontes agora reconhecidas, inclusive ambiente, propriedades e banco; `getQueryString` fica em 4 de 185 porque o valor passa por `String.split` (um array), que o analisador não segue. Os 69 casos restantes por fonte são variantes estruturais: campos da classe, contêineres exóticos e fluxo por sobrescrita ou interface.
+
+**Cuidado com o 0,0% de falsos positivos:** os métodos "good" do Juliet são simples (constantes e consultas parametrizadas). O Benchmark, que tem armadilhas mais variadas, mantém 10,8%. Os dois números juntos descrevem o analisador melhor do que qualquer um sozinho. O Juliet continua sendo um conjunto sintético: o risco de ajuste não desapareceu, só mudou de lugar, pois a correção foi motivada pelo que ele mostrou.

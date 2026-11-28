@@ -78,8 +78,20 @@ final class SqlFlowScanner {
             "java/lang/Short", "java/lang/Byte", "java/lang/Double", "java/lang/Float", "java/lang/Boolean",
             "java/lang/Number", "java/math/BigDecimal", "java/math/BigInteger", "java/util/UUID");
 
-    record Result(List<SqlFlow> flows, int skippedMethods) {
+    /**
+     * {@code sinkParams} maps a method (dotted owner, name, descriptor) to the declared-parameter indexes that reach the
+     * SQL argument of a database call inside it.
+     */
+    record Result(List<SqlFlow> flows, int skippedMethods, List<CallFlow> callFlows,
+            Map<String, Set<Integer>> sinkParams) {
     }
+
+    private static final Map<String, Set<String>> ENVIRONMENT_APIS = Map.of("java/lang/System",
+            Set.of("getenv", "getProperty"), "java/util/Properties", Set.of("getProperty"));
+    private static final Map<String, Set<String>> DATABASE_APIS = Map.of("java/sql/ResultSet",
+            Set.of("getString", "getNString", "getObject"));
+    private static final List<String> FRAMEWORK_PREFIXES = List.of("java/", "javax/", "jakarta/", "org/springframework/",
+            "org/hibernate/", "kotlin/", "scala/");
 
     /** What one class contributes before flows are resolved: return summaries and whether it calls a sink. */
     record Prepared(Map<String, ReturnSummary> summaries, boolean hasSinks) {
@@ -104,8 +116,8 @@ final class SqlFlowScanner {
             }
             try {
                 ConstantPruner.prune(node.name, method);
-                ReturnSummary summary = new MethodScan(node, method, null, node.name, new ArrayList<>(), Map.of(),
-                        Map.of())
+                ReturnSummary summary = new MethodScan(node, method, null, node.name, new ArrayList<>(), Map.of(), Map.of(),
+                        new ArrayList<>(), new java.util.HashMap<>())
                         .summary();
                 if (summary != null) {
                     summaries.put(node.name + "." + method.name + method.desc, summary);
@@ -121,6 +133,8 @@ final class SqlFlowScanner {
         ClassNode node = read(bytes);
         List<SqlFlow> flows = new ArrayList<>();
         int skipped = 0;
+        List<CallFlow> callFlows = new ArrayList<>();
+        Map<String, Set<Integer>> sinkParams = new java.util.HashMap<>();
         for (MethodNode method : node.methods) {
             if (method.instructions.size() == 0 || !hasSink(method)) {
                 continue;
@@ -132,8 +146,8 @@ final class SqlFlowScanner {
             try {
                 Map<AbstractInsnNode, Integer> ordinals = ordinalsOf(method);
                 ConstantPruner.prune(node.name, method);
-                MethodScan scan = new MethodScan(node, method, entry, dotted(node.name), flows, summaries,
-                        ordinals);
+                MethodScan scan = new MethodScan(node, method, entry, dotted(node.name), flows, summaries, ordinals,
+                        callFlows, sinkParams);
                 scan.run();
                 if (scan.incomplete) {
                     skipped++;
@@ -142,7 +156,7 @@ final class SqlFlowScanner {
                 skipped++;
             }
         }
-        return new Result(flows, skipped);
+        return new Result(flows, skipped, callFlows, sinkParams);
     }
 
     /** Zero-based index of each real instruction, taken before pruning so that evidence keeps its position. */
@@ -157,9 +171,24 @@ final class SqlFlowScanner {
         return ordinals;
     }
 
+    /** A call into the artifact's own code with a string-like argument; it may pass that argument to a database call. */
+    private static boolean tracked(MethodInsnNode call) {
+        for (String prefix : FRAMEWORK_PREFIXES) {
+            if (call.owner.startsWith(prefix)) {
+                return false;
+            }
+        }
+        for (Type type : Type.getArgumentTypes(call.desc)) {
+            if (injectable(type)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean hasSink(MethodNode method) {
         for (AbstractInsnNode insn : method.instructions) {
-            if (insn instanceof MethodInsnNode call && isSink(call)) {
+            if (insn instanceof MethodInsnNode call && (isSink(call) || tracked(call))) {
                 return true;
             }
         }
@@ -205,10 +234,15 @@ final class SqlFlowScanner {
         private final Type[] paramTypes;
         private final boolean isStatic;
         private final Map<String, ReturnSummary> summaries;
+        private final List<CallFlow> callFlows;
+        private final Map<String, Set<Integer>> sinkParams;
         boolean incomplete;
 
         MethodScan(ClassNode owner, MethodNode method, String entry, String className, List<SqlFlow> out,
-                Map<String, ReturnSummary> summaries, Map<AbstractInsnNode, Integer> ordinals) {
+                Map<String, ReturnSummary> summaries, Map<AbstractInsnNode, Integer> ordinals,
+                List<CallFlow> callFlows, Map<String, Set<Integer>> sinkParams) {
+            this.callFlows = callFlows;
+            this.sinkParams = sinkParams;
             this.summaries = summaries;
             this.owner = owner;
             this.method = method;
@@ -235,28 +269,57 @@ final class SqlFlowScanner {
                     resolve(frames[i].getStack(frames[i].getStackSize() - 1), taint, new HashSet<>(), 0);
                 }
             }
-            if (!returns || incomplete || (taint.paramIndexes.isEmpty() && !taint.hasInputApi())) {
+            if (!returns || incomplete || (taint.paramIndexes.isEmpty() && !taint.hasExternalSource())) {
                 return null;
             }
-            return new ReturnSummary(taint.paramIndexes, taint.hasInputApi());
+            return new ReturnSummary(taint.paramIndexes, taint.hasExternalSource());
         }
 
         void run() throws AnalyzerException {
             frames = new Analyzer<>(new SourceInterpreter()).analyze(owner.name, method);
+            String methodKey = className + "." + method.name + method.desc;
+            MethodId id = new MethodId(entry, className, method.name, method.desc);
             for (int i = 0; i < insns.length; i++) {
-                if (insns[i] instanceof MethodInsnNode call && isSink(call) && frames[i] != null) {
+                if (!(insns[i] instanceof MethodInsnNode call) || frames[i] == null) {
+                    continue;
+                }
+                if (isSink(call)) {
                     Taint taint = new Taint();
                     int sqlIndex = sqlArgument(call.desc);
                     int argCount = Type.getArgumentTypes(call.desc).length;
                     Frame<SourceValue> frame = frames[i];
                     SourceValue sql = frame.getStack(frame.getStackSize() - argCount + sqlIndex);
                     resolve(sql, taint, new HashSet<>(), 0);
+                    if (!taint.paramIndexes.isEmpty()) {
+                        sinkParams.computeIfAbsent(methodKey, key -> new java.util.TreeSet<>())
+                                .addAll(taint.paramIndexes);
+                    }
                     if (!taint.sources.isEmpty()) {
                         String construction = taint.concatenation ? SqlFlow.CONCATENATION : SqlFlow.DIRECT;
-                        MethodId id = new MethodId(entry, className, method.name, method.desc);
                         out.add(new SqlFlow(id, ordinal[i], lineOf(i), dotted(call.owner), call.name, construction,
-                                new ArrayList<>(taint.sources), taint.fragments));
+                                new ArrayList<>(taint.sources), taint.fragments, false));
                     }
+                } else if (tracked(call)) {
+                    callFlowsOf(id, i, call);
+                }
+            }
+        }
+
+        private void callFlowsOf(MethodId id, int index, MethodInsnNode call) {
+            Type[] args = Type.getArgumentTypes(call.desc);
+            Frame<SourceValue> frame = frames[index];
+            int base = frame.getStackSize() - args.length;
+            for (int arg = 0; arg < args.length; arg++) {
+                if (!injectable(args[arg])) {
+                    continue;
+                }
+                Taint taint = new Taint();
+                resolve(frame.getStack(base + arg), taint, new HashSet<>(), 0);
+                if (!taint.sources.isEmpty() || !taint.paramIndexes.isEmpty()) {
+                    callFlows.add(new CallFlow(id, ordinal[index], lineOf(index),
+                            dotted(call.owner) + "." + call.name + call.desc, dotted(call.owner), call.name, arg,
+                            taint.paramIndexes, new ArrayList<>(taint.sources), taint.concatenation,
+                            taint.fragments));
                 }
             }
         }
@@ -367,6 +430,16 @@ final class SqlFlowScanner {
         }
 
         private void call(MethodInsnNode call, int index, Taint taint, Set<Integer> seen, int depth) {
+            Set<String> environment = ENVIRONMENT_APIS.get(call.owner);
+            if (environment != null && environment.contains(call.name)) {
+                taint.sources.add(new FlowSource(FlowSource.ENVIRONMENT, dotted(call.owner) + "." + call.name));
+                return;
+            }
+            Set<String> database = DATABASE_APIS.get(call.owner);
+            if (database != null && database.contains(call.name)) {
+                taint.sources.add(new FlowSource(FlowSource.DATABASE, dotted(call.owner) + "." + call.name));
+                return;
+            }
             Set<String> inputs = INPUT_APIS.get(call.owner);
             if (inputs != null && inputs.contains(call.name)) {
                 taint.sources.add(new FlowSource(FlowSource.INPUT_API, dotted(call.owner) + "." + call.name));
@@ -515,9 +588,9 @@ final class SqlFlowScanner {
         final Set<Integer> paramIndexes = new java.util.TreeSet<>();
         boolean concatenation;
 
-        boolean hasInputApi() {
+        boolean hasExternalSource() {
             for (FlowSource source : sources) {
-                if (source.kind().equals(FlowSource.INPUT_API)) {
+                if (!source.kind().equals(FlowSource.PARAMETER)) {
                     return true;
                 }
             }

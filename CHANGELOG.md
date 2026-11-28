@@ -14,7 +14,8 @@ JSON (`schemaVersion`) é independente do número da versão da ferramenta.
   confirmada. Diagnóstico novo: `SQL_FLOW_SKIPPED`.
 - **Medição em conjunto rotulado.** No OWASP Benchmark (504 casos de SQLi): acerto 53,3% e falsos positivos 10,8%.
   Detalhes e como reproduzir em `docs/AVALIACAO_SQLI.md`; script `scripts/owasp_benchmark_eval.py`.
-  No Juliet Java (CWE-89, conjunto independente): acerto 46,8% e falsos positivos 19,5%; `scripts/juliet_eval.py`.
+  No Juliet Java (CWE-89, conjunto independente): acerto 57,7% e falsos positivos 0,0%; `scripts/juliet_eval.py`.
+- **Achado reportado onde o valor é não confiável.** Um método que recebe parâmetro e o leva ao SQL não é mais acusado quando o próprio artefato o chama; o achado aparece na chamada que passa um valor externo (`viaHelper`). Fontes novas com tipo próprio: `ENVIRONMENT` (`System.getenv`/`getProperty`) e `DATABASE` (`ResultSet.getString`).
 
 ## 0.2.0 — 28/11/2026
 

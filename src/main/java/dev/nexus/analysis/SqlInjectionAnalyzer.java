@@ -27,6 +27,7 @@ public final class SqlInjectionAnalyzer {
             Map<String, Object> value = new LinkedHashMap<>();
             value.put("sink", flow.sinkOwner() + "#" + flow.sinkName());
             value.put("construction", flow.construction());
+            value.put("viaHelper", flow.viaHelper());
             List<Map<String, Object>> sources = new ArrayList<>();
             for (SqlFlow.FlowSource source : flow.sources()) {
                 Map<String, Object> item = new LinkedHashMap<>();

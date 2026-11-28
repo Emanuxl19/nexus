@@ -1,38 +1,132 @@
 package dev.nexus.bytecode;
 
+import dev.nexus.domain.CallSite;
 import dev.nexus.domain.SqlFlow;
+import dev.nexus.domain.SqlFlow.FlowSource;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
- * Second pass of the SQL data-flow analysis. Run once all classes are parsed: every class that calls a database sink
- * is scanned with the return summaries of all application methods, which lets a helper in another class pass an
- * untrusted value on. Summaries are matched by the symbolic owner of the call, so a method overridden in a subclass
- * is not considered.
+ * Second pass of the SQL data-flow analysis. Run once all classes are parsed, in three steps:
+ *
+ * <ol>
+ * <li>every class that was kept is scanned with the return summaries of all application methods, which lets a helper
+ * in another class pass an untrusted value on;
+ * <li>the methods whose parameter reaches a database call are propagated through the calls between them until nothing
+ * changes, so a chain of helpers is followed to its end;
+ * <li>a finding is reported where the value is actually untrusted: at the call that passes an external value to such
+ * a method, and inside a method only when nothing in the artifact calls it (an entry point, whose callers are
+ * unknown). A parameter is not counted as a source in a method that the artifact itself calls, because the verdict
+ * belongs to its callers.
+ * </ol>
+ *
+ * Methods are matched by the symbolic owner of the call, so a method overridden in a subclass is not considered, and
+ * calls made through reflection, lambdas or frameworks are not seen.
  */
 public final class SqlFlowPass {
+
+    private static final int MAX_CALL_FLOWS = 200_000;
+    private static final int MAX_ROUNDS = 20;
 
     private SqlFlowPass() {
     }
 
     public static List<ParsedClass> complete(List<ParsedClass> classes) {
         Map<String, ReturnSummary> summaries = new HashMap<>();
+        Set<String> called = new HashSet<>();
         for (ParsedClass item : classes) {
             item.summaries().forEach(summaries::putIfAbsent);
+            for (CallSite site : item.callSites()) {
+                if (site.owner() != null) {
+                    called.add(site.owner() + "." + site.name() + site.descriptor());
+                }
+            }
         }
-        List<ParsedClass> completed = new ArrayList<>(classes.size());
+        List<SqlFlow> flows = new ArrayList<>();
+        List<CallFlow> callFlows = new ArrayList<>();
+        Map<String, Set<Integer>> sinkParams = new HashMap<>();
+        Map<String, Integer> skipped = new HashMap<>();
         for (ParsedClass item : classes) {
+            flows.addAll(item.sqlFlows());
             if (item.retained() == null) {
-                completed.add(item);
                 continue;
             }
             SqlFlowScanner.Result result = item.retained().scan(summaries);
-            List<SqlFlow> flows = new ArrayList<>(item.sqlFlows());
             flows.addAll(result.flows());
-            completed.add(item.withFlows(flows, item.flowMethodsSkipped() + result.skippedMethods()));
+            result.sinkParams().forEach((key, value) -> sinkParams.computeIfAbsent(key, k -> new TreeSet<>())
+                    .addAll(value));
+            int extra = result.skippedMethods();
+            if (callFlows.size() + result.callFlows().size() <= MAX_CALL_FLOWS) {
+                callFlows.addAll(result.callFlows());
+            } else if (!result.callFlows().isEmpty()) {
+                extra++;
+            }
+            skipped.merge(item.info().entry(), extra, Integer::sum);
+        }
+        propagate(callFlows, sinkParams);
+        for (CallFlow call : callFlows) {
+            Set<Integer> sinkArgs = sinkParams.get(call.calleeKey());
+            if (sinkArgs != null && sinkArgs.contains(call.argIndex())) {
+                String construction = call.concatenation() ? SqlFlow.CONCATENATION : SqlFlow.DIRECT;
+                flows.add(new SqlFlow(call.caller(), call.instructionOrdinal(), call.sourceLine(),
+                        call.calleeOwner(), call.calleeName(), construction, call.sources(), call.fragments(),
+                        true));
+            }
+        }
+
+        Map<String, List<SqlFlow>> byEntry = new HashMap<>();
+        for (SqlFlow flow : flows) {
+            SqlFlow kept = withoutCallerParameters(flow, called);
+            if (kept != null) {
+                byEntry.computeIfAbsent(flow.method().entry(), key -> new ArrayList<>()).add(kept);
+            }
+        }
+        List<ParsedClass> completed = new ArrayList<>(classes.size());
+        for (ParsedClass item : classes) {
+            String entry = item.info().entry();
+            int extra = skipped.getOrDefault(entry, 0);
+            completed.add(item.withFlows(byEntry.getOrDefault(entry, List.of()), item.flowMethodsSkipped() + extra));
         }
         return completed;
+    }
+
+    /** A method whose parameter reaches a database call makes its callers' matching arguments reach it too. */
+    private static void propagate(List<CallFlow> callFlows, Map<String, Set<Integer>> sinkParams) {
+        boolean changed;
+        int rounds = 0;
+        do {
+            changed = false;
+            for (CallFlow call : callFlows) {
+                Set<Integer> sinkArgs = sinkParams.get(call.calleeKey());
+                if (!call.callerParams().isEmpty() && sinkArgs != null && sinkArgs.contains(call.argIndex())) {
+                    changed |= sinkParams.computeIfAbsent(call.callerKey(), key -> new TreeSet<>())
+                            .addAll(call.callerParams());
+                }
+            }
+        } while (changed && ++rounds < MAX_ROUNDS);
+    }
+
+    /** Drops parameter sources of a method the artifact calls; null when no source remains. */
+    private static SqlFlow withoutCallerParameters(SqlFlow flow, Set<String> called) {
+        String key = flow.method().className() + "." + flow.method().name() + flow.method().descriptor();
+        if (!called.contains(key)) {
+            return flow;
+        }
+        List<FlowSource> kept = new ArrayList<>();
+        for (FlowSource source : flow.sources()) {
+            if (!source.kind().equals(FlowSource.PARAMETER)) {
+                kept.add(source);
+            }
+        }
+        if (kept.isEmpty()) {
+            return null;
+        }
+        return new SqlFlow(flow.method(), flow.instructionOrdinal(), flow.sourceLine(), flow.sinkOwner(),
+                flow.sinkName(), flow.construction(), kept, flow.fragments(), flow.viaHelper());
     }
 }

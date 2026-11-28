@@ -11,7 +11,9 @@ import java.util.List;
  * @param construction   how the string is built: {@code CONCATENATION} when pieces are joined, {@code DIRECT} when
  *                       the untrusted value is passed on unchanged
  * @param fragments      constant pieces seen on the way (raw; the analysis redacts them before export)
- * @param instructionOrdinal zero-based index of the sink call within the method, as in {@link CallSite}
+ * @param instructionOrdinal zero-based index of the call within the method, as in {@link CallSite}
+ * @param viaHelper      true when the call is to a method of the artifact whose parameter reaches a database call,
+ *                       so the reported call is that method and not the database call itself
  */
 public record SqlFlow(
         MethodId method,
@@ -21,7 +23,8 @@ public record SqlFlow(
         String sinkName,
         String construction,
         List<FlowSource> sources,
-        List<String> fragments) {
+        List<String> fragments,
+        boolean viaHelper) {
 
     public static final String CONCATENATION = "CONCATENATION";
     public static final String DIRECT = "DIRECT";
@@ -37,5 +40,7 @@ public record SqlFlow(
 
         public static final String PARAMETER = "PARAMETER";
         public static final String INPUT_API = "INPUT_API";
+        public static final String ENVIRONMENT = "ENVIRONMENT";
+        public static final String DATABASE = "DATABASE";
     }
 }
