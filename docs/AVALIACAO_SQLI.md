@@ -44,3 +44,20 @@ Tempo da análise do JAR do Benchmark (4.541 classes, 111.696 referências de ch
 - **Risco de ajuste ao teste:** as últimas correções (fontes de `HttpServletRequest`, contêineres, poda) foram
   motivadas pelos erros deste mesmo conjunto. Os números acima, portanto, tendem a ser otimistas para código
   real. Um conjunto independente (outro projeto rotulado, ou código real revisado à mão) ainda falta.
+
+## Segundo conjunto, independente: Juliet Test Suite for Java (CWE-89)
+
+Para reduzir o risco de ajuste ao Benchmark, o analisador foi rodado, **sem nenhum ajuste posterior**, no Juliet Test Suite for Java v1.3 (NIST SARD, domínio público), apenas a pasta `CWE89_SQL_Injection`: 3.668 fontes, 3.738 classes compiladas com `javac --release 8` e nunca executadas. Unidade de contagem: a família de um caso (`..._54a` a `..._54e` formam uma família); positivo quando há achado em método `bad*` ou classe `_bad`, negativo quando há achado em `good*` ou classe `_goodN`. Script: `scripts/juliet_eval.py`. Análise do JAR em cerca de 25 s.
+
+| Conjunto | Casos | Acerto | Falso positivo | Pontuação |
+|---|---|---|---|---|
+| OWASP Benchmark (usado para ajustar) | 504 | 53,3% | 10,8% | 0,425 |
+| Juliet CWE-89 (independente) | 2.220 famílias | 46,8% | 19,5% | 0,274 |
+
+A queda de 0,425 para 0,274 confirma que os números do Benchmark eram otimistas. O que o Juliet mostra, por fonte de dados (185 famílias cada):
+
+- Fontes que o NEXUS reconhece (`BufferedReader.readLine` em arquivo, socket, console e URL; `Cookie.getValue`; `getParameter`): 120 de 185 casos (64,9%) em todas elas. Os 65 restantes são variantes estruturais: fluxo por campos da classe, cadeias de 3 a 5 métodos auxiliares em arquivos diferentes e contêineres exóticos.
+- Fontes que o NEXUS **não** reconhece (`System.getenv`, `Properties`, resultado de banco de dados, `getQueryString` com `split`): 40 de 185. Se variáveis de ambiente e valores de banco são "não confiáveis" é decisão de política do usuário, não só técnica.
+- **Falsos positivos idênticos em todas as fontes (36 de 185):** um método auxiliar que recebe `String` e a leva ao SQL é acusado mesmo quando todos os chamadores passam uma constante. É a limitação já registrada no ADR 0012 ("parâmetro tratado como não confiável sem olhar os chamadores"), agora medida: cerca de 19% de falso positivo.
+
+**Próximo passo sugerido pelos dados:** resumos de sumidouro (o dual dos resumos de retorno): um método cujo parâmetro chega ao SQL passa a ser reportado no ponto de chamada em que o argumento é de fato não confiável, e deixa de ser reportado sozinho quando todos os chamadores dentro do artefato passam constantes. Isso ataca a causa dos falsos positivos e das cadeias de vários níveis ao mesmo tempo.
