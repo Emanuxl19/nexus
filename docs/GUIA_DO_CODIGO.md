@@ -103,6 +103,14 @@ Subcomando `graph`. Roda a análise, monta o grafo de chamadas e grava um arquiv
 ### `ReportCommand`
 Subcomando `report`. Roda a análise e grava um único relatório, em Markdown ou JSON.
 
+### `DiffCommand`
+Subcomando `diff`. Analisa dois artefatos, compara os resultados com `ArtifactComparator` e grava a comparação.
+
+### `DecompileCommand`
+Subcomando `decompile`. Valida os nomes de classe (viram nomes de arquivo), reúne os bytes com
+`ClassFileCollector`, decompila com `DecompileService` e grava um `.java` por classe, com um cabeçalho que diz o
+que o texto é. `validClassName` é a validação escrita à mão que substituiu uma expressão regular.
+
 ---
 
 ## `application/` — orquestração
@@ -297,6 +305,23 @@ Cada arquivo responde a uma pergunta sobre as classes já lidas.
 | `MarkdownExporter` | `export(result)` gera o resumo legível, com um método por seção: `artifact`, `summary`, `endpoints`, `indicators`, `dependencies`, `classes`, `diagnostics`. `capped` e `note` limitam cada tabela a 500 linhas |
 | `GraphMlExporter` | `export(graph)` escreve o grafo em GraphML com o escritor XML do JDK. `data` omite valores ausentes |
 | `TextSanitizer` | Torna seguro o texto vindo do artefato. `wellFormed` corrige surrogates sem par; `visible` mostra caracteres de controle e de formatação como `\uXXXX`; `markdown` escapa HTML, formatação e links automáticos |
+
+---
+
+## `decompile/` — visão decompilada (opcional)
+
+Único pacote que usa o Vineflower. O pipeline de análise não depende dele; as duas coisas são regras do
+`ArchitectureTest`.
+
+| Arquivo | O que faz |
+|---|---|
+| `SourceDecompiler` | Contrato: bytes de classe por nome interno entram, texto por nome de classe sai |
+| `VineflowerDecompiler` | Adaptador do Vineflower, todo em memória: `MemorySource` entrega os bytes e recolhe o texto; `DiscardingSaver` e `SilentLogger` existem porque a biblioteca os exige |
+| `DecompileService` | Roda uma classe por vez numa thread com prazo; erro, falta de texto e estouro de prazo viram diagnóstico; depois de um estouro nada mais é iniciado |
+| `DecompiledClass` | Resultado de uma classe pedida; `source` nulo quando não deu |
+
+Em `application/`, `ClassFileCollector` reúne os bytes da classe pedida e das aninhadas pelo mesmo `ArchiveScanner`
+da análise.
 
 ---
 

@@ -92,7 +92,7 @@ abstract class AnalysisCommand implements Callable<Integer> {
         return spec.commandLine().getOut();
     }
 
-    private AnalysisOptions options() {
+    AnalysisOptions options() {
         try {
             AnalysisLimits limits = AnalysisLimits.defaults();
             if (maxInputBytes != null) {

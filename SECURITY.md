@@ -35,6 +35,23 @@ Limites padrão: entrada de 256 MiB, 25.000 entradas por arquivo (cada bibliotec
 classe, 64 MiB por biblioteca aninhada, 512 MiB descompactados acumulados, profundidade de aninhamento 1 e 60
 segundos. Todos são configuráveis na linha de comando.
 
+## Decompilação (comando `decompile`)
+
+O comando `decompile` é opcional e é o único que usa o Vineflower, uma biblioteca de terceiros que processa os
+bytes não confiáveis. As garantias acima valem para ele, com uma exceção e alguns limites próprios.
+
+| Ponto | Situação |
+|---|---|
+| Classes do artefato | Não são carregadas, definidas nem inicializadas. `DecompileTest.decompilingNeverInitializesTheClass` confere com a mesma classe de inicializador estático do T13 |
+| **Exceção** | Para decidir se uma chamada é varargs, o Vineflower carrega **classes do JDK** pelo nome que aparece no bytecode analisado, por um carregador que só enxerga o JDK e não as inicializa. É a única carga de classe dirigida por dado analisado em todo o NEXUS |
+| Plugins | O Vineflower procura plugins próprios por `ServiceLoader` no classpath do NEXUS. O artefato analisado não participa do classpath |
+| Isolamento | Só o pacote `dev.nexus.decompile` depende do Vineflower, e o pipeline de análise não depende desse pacote; as duas regras estão em `ArchitectureTest` |
+| Entrada e saída | Os bytes chegam pelo mesmo leitor e pelos mesmos limites da análise; a biblioteca não abre nem grava arquivos; a gravação é a do NEXUS (um `.java` por classe, sem sobrescrever sem `--overwrite`) |
+| Falha do decompilador | Qualquer erro vira `DECOMPILE_FAILED` para aquela classe; as demais seguem |
+| Tempo | Cada classe tem prazo (`--decompile-timeout-seconds`, padrão 30). A thread que passa do prazo não pode ser interrompida; nenhuma outra classe é iniciada depois dela e o processo termina com código 3 |
+| Memória | **Não contida.** Um bytecode que faça o decompilador esgotar a memória derruba o processo |
+| Redação | **Não há.** O texto decompilado traz todas as strings da classe. Todo arquivo gerado diz isso no cabeçalho |
+
 ## O que não é garantido
 
 - **O orçamento de tempo é cooperativo.** Ele é checado entre entradas, não dentro da descompactação de uma entrada.
@@ -62,8 +79,8 @@ um contêiner com limite de memória e de tempo.
 |---|---|
 | Testes, regras de arquitetura, cobertura mínima, SpotBugs com FindSecBugs, formatação | Todo `mvn verify` e todo push (job `quality-gate`, em Linux e Windows) |
 | Gitleaks no histórico e OSV-Scanner nas dependências | Todo push (job `security-scan`) e `scripts/security-scan.ps1` |
-| Mutation testing (PIT) no projeto inteiro | Sob demanda, perfil `mutation` |
-| Fuzzing (Jazzer) com mutação | Sob demanda, `scripts/fuzz.ps1`; recomendado antes de cada versão |
+| Mutation testing (PIT) no projeto inteiro | Toda semana (workflow `Deep Checks`) e sob demanda, perfil `mutation` |
+| Fuzzing (Jazzer) com mutação | Toda semana (workflow `Deep Checks`) e sob demanda, `scripts/fuzz.ps1` |
 
 Números medidos, defeitos já encontrados por cada técnica e pendências estão em `docs/QUALITY_GATE.md`.
 

@@ -74,6 +74,32 @@ class ArchitectureTest {
     }
 
     @Test
+    void onlyTheDecompilePackageTouchesTheDecompilerLibrary() {
+        noClasses().that().resideOutsideOfPackage("dev.nexus.decompile..")
+                .should().dependOnClassesThat().resideInAnyPackage("org.jetbrains.java.decompiler..",
+                        "org.vineflower..")
+                .check(production);
+    }
+
+    @Test
+    void theAnalysisNeverReachesTheDecompiler() {
+        noClasses().that().resideInAnyPackage("dev.nexus.analysis..", "dev.nexus.application..",
+                "dev.nexus.archive..", "dev.nexus.bytecode..", "dev.nexus.domain..", "dev.nexus.export..",
+                "dev.nexus.infrastructure..")
+                .should().dependOnClassesThat().resideInAPackage("dev.nexus.decompile..")
+                .check(production);
+    }
+
+    @Test
+    void theDecompilePackageKnowsOnlyInfrastructure() {
+        noClasses().that().resideInAPackage("dev.nexus.decompile..")
+                .should().dependOnClassesThat().resideInAnyPackage("dev.nexus.analysis..",
+                        "dev.nexus.application..", "dev.nexus.archive..", "dev.nexus.bytecode..",
+                        "dev.nexus.cli..", "dev.nexus.export..")
+                .check(production);
+    }
+
+    @Test
     void packagesAreFreeOfCycles() {
         slices().matching("dev.nexus.(*)..").should().beFreeOfCycles().check(production);
     }

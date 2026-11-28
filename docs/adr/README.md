@@ -15,3 +15,4 @@ Um registro não é editado depois de aceito; uma decisão nova que o substitua 
 | [0008](0008-anotacao-composta-so-sem-aliasfor.md) | Anotação composta só é resolvida quando não usa `@AliasFor` | 27/11/2026 |
 | [0009](0009-aliasfor-explicito-e-convencao-de-nome.md) | `@AliasFor` explícito é aplicado; sobrescrita por nome não | 27/11/2026 |
 | [0010](0010-diff-compara-analises.md) | O `diff` compara duas análises, não os bytes dos artefatos | 27/11/2026 |
+| [0011](0011-decompilacao-opcional-com-vineflower.md) | Decompilação opcional com Vineflower, isolada em um pacote | 27/11/2026 |

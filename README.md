@@ -45,15 +45,20 @@ nexus inspect <file> --classes | --endpoints | --dependencies | --calls
 nexus graph   <file> [--format graphml] --out <file> [--overwrite]
 nexus report  <file> [--format markdown|json] --out <file> [--overwrite]
 nexus diff    <old-file> <new-file> [--format markdown|json] --out <file> [--overwrite]
+nexus decompile <file> --class <name> [--class <name>...] --out <dir> [--overwrite]
 nexus --help | --version
 ```
+
+`decompile` grava uma reconstrução em Java das classes pedidas, um arquivo por classe de primeiro nível, feita
+pelo Vineflower. Não é o código-fonte original e **não é redigida**: todas as strings da classe aparecem no
+texto. A classe é lida como dado e nunca é carregada nem executada. Detalhes e riscos em `SECURITY.md`.
 
 `diff` analisa os dois artefatos e reporta classes, membros, endpoints declarados e dependências que foram
 adicionados, removidos ou alterados. Corpos de método são comparados só pela contagem de instruções. O código de
 retorno não indica se houve diferença (0 com as duas análises completas, 3 se alguma foi parcial); o campo
 `identical` do JSON indica.
 
-Opções comuns aos cinco comandos: `--target-java <release>` (padrão 21), `--include-libs` e os limites
+Opções comuns aos seis comandos: `--target-java <release>` (padrão 21), `--include-libs` e os limites
 `--max-input-bytes`, `--max-entries`, `--max-entry-bytes`, `--max-nested-jar-bytes`, `--max-total-bytes`,
 `--max-nested-depth`, `--time-budget-seconds`.
 
@@ -184,6 +189,7 @@ src/main/java/dev/nexus/
   analysis/        chamadas, endpoints, dependências, indicadores, grafo
   export/          JSON, Markdown, GraphML e sanitização de texto
   infrastructure/  hash, limites de tempo, diagnósticos, escrita segura
+  decompile/       único pacote que usa o Vineflower; prazo e contenção de falhas
 src/test/java/
   dev/nexus/       testes T01–T18 e teste de integração do JAR
   fixtures/        classes-alvo próprias, lidas como bytes pelos testes
@@ -205,7 +211,8 @@ O código, as mensagens da CLI e o conteúdo dos relatórios estão em inglês; 
 | ASM (`org.ow2.asm:asm`) | 9.11.1 | BSD-3-Clause | leitura de class files |
 | picocli | 4.7.7 | Apache-2.0 | CLI |
 | Jackson Databind (+ core, annotations) | 2.23.0 | Apache-2.0 | JSON |
+| Vineflower (`org.vineflower:vineflower`, artefato `slim`) | 1.12.0 | Apache-2.0 | só o comando `decompile` |
 | JUnit Jupiter | 6.1.3 | EPL-2.0 | testes |
 | Spring Web / Spring TX | 7.0.11 | Apache-2.0 | apenas anotações nas fixtures de teste |
 
-O JAR executável empacota somente ASM, picocli e Jackson.
+O JAR executável empacota ASM, picocli, Jackson e Vineflower (cerca de 4,3 MB).

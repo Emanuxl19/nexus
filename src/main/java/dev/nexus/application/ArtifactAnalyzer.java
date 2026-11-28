@@ -58,9 +58,11 @@ public final class ArtifactAnalyzer {
 
     private static final List<String> LIMITATIONS = List.of(
             "The artifact is never executed; results describe class files and archive metadata only.",
-            "Original source code is not reconstructed.",
+            "Original source code is not part of this report; the separate decompile command gives a"
+                    + " reconstruction, not the original.",
             "Call references are symbolic. Virtual dispatch, reflection, dependency injection, proxies and"
-                    + " invokedynamic targets are not resolved, and the type hierarchy is not walked.",
+                    + " invokedynamic targets are not resolved; the type hierarchy is used only to find the"
+                    + " declaration an owner inherits, inside the artifact.",
             "Declared request mappings are not proof of routes exposed at run time.",
             "SQL strings, JDBC/JPA references and transactional annotations are static indicators, not confirmed"
                     + " behaviour or business rules.",
@@ -326,7 +328,7 @@ public final class ArtifactAnalyzer {
         }
     }
 
-    private static long validate(Path file, AnalysisLimits limits) {
+    static long validate(Path file, AnalysisLimits limits) {
         if (!Files.exists(file)) {
             throw new InputRejectedException("file not found: " + file);
         }
@@ -349,7 +351,7 @@ public final class ArtifactAnalyzer {
         return size;
     }
 
-    private static byte[] readHead(Path file) {
+    static byte[] readHead(Path file) {
         try (InputStream in = Files.newInputStream(file)) {
             return in.readNBytes(4);
         } catch (IOException e) {
@@ -357,7 +359,7 @@ public final class ArtifactAnalyzer {
         }
     }
 
-    private static boolean isClassFile(byte[] head) {
+    static boolean isClassFile(byte[] head) {
         return head.length == 4 && head[0] == (byte) 0xCA && head[1] == (byte) 0xFE && head[2] == (byte) 0xBA
                 && head[3] == (byte) 0xBE;
     }

@@ -23,8 +23,8 @@ O script chama `mvnw -B -ntp clean verify` e devolve o código de saída do Mave
 | Testes unitários | Surefire 3.6.1 | zero falhas | PASSED, 152 testes |
 | Testes de integração | Failsafe 3.6.1 | zero falhas | PASSED, 4 testes |
 | Arquitetura | ArchUnit 1.5.1 | 8 regras em `ArchitectureTest` | PASSED |
-| Cobertura de linhas | JaCoCo 0.8.16 | >= 97% | PASSED, 97,78% (2559 de 2617) |
-| Cobertura de branches | JaCoCo 0.8.16 | >= 93% | PASSED, 94,47% (1179 de 1248) |
+| Cobertura de linhas | JaCoCo 0.8.16 | >= 97% | PASSED, 97,33% (2773 de 2849) |
+| Cobertura de branches | JaCoCo 0.8.16 | >= 93% | PASSED, 94,15% (1271 de 1350) |
 | Bugs e segurança | SpotBugs 4.10.5.0 + FindSecBugs 1.14.0 | zero achados, esforço máximo, prioridade média ou maior | PASSED, 0 achados em 87 classes |
 | Formatação | Spotless 3.12.0 | sem imports não usados, sem espaço no fim da linha, LF, nova linha final | PASSED, 106 arquivos |
 

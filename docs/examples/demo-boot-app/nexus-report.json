@@ -3090,8 +3090,8 @@
   ],
   "limitations" : [
     "The artifact is never executed; results describe class files and archive metadata only.",
-    "Original source code is not reconstructed.",
-    "Call references are symbolic. Virtual dispatch, reflection, dependency injection, proxies and invokedynamic targets are not resolved, and the type hierarchy is not walked.",
+    "Original source code is not part of this report; the separate decompile command gives a reconstruction, not the original.",
+    "Call references are symbolic. Virtual dispatch, reflection, dependency injection, proxies and invokedynamic targets are not resolved; the type hierarchy is used only to find the declaration an owner inherits, inside the artifact.",
     "Declared request mappings are not proof of routes exposed at run time.",
     "SQL strings, JDBC/JPA references and transactional annotations are static indicators, not confirmed behaviour or business rules.",
     "Dependency coordinates are reported as declared or inferred; no vulnerability data is attached.",

@@ -309,6 +309,16 @@ nada mais. `mvn -B -ntp clean verify` com código 0: Surefire 192, Failsafe 5, l
 SpotBugs 0. PIT nas classes novas: 112 de 121 na primeira rodada, 116 de 117 depois de quatro testes novos e da
 remoção de duas ordenações redundantes; o que sobrou é equivalente.
 
+Vigésima primeira etapa, 27/11/2026: comando `decompile`, com Vineflower 1.12.0 (Apache 2.0, artefato `slim`)
+isolado em `dev.nexus.decompile`. Escolha feita pelo mantenedor entre três opções, depois de avaliação de licença,
+manutenção e chamadas sensíveis (ADR 0011). `ClassFileCollector` reúne os bytes pelo leitor da análise;
+`DecompileService` aplica prazo por classe e transforma falhas em diagnóstico. Durante a etapa: a catraca de
+cobertura barrou o build em 96,93% e foi atendida com testes; o SpotBugs apontou ReDoS na validação do nome, trocada
+por um laço; o PIT revelou que uma classe de nome iniciado por `$` não era encontrada, corrigido. `mvn -B -ntp clean
+verify` com código 0: Surefire 211, Failsafe 5, linhas 97,33% (2773 de 2849), branches 94,15% (1271 de 1350), SpotBugs 0. PIT nas classes
+novas: 92 de 97. Gitleaks e OSV-Scanner sem achados com a dependência nova. JAR com 4,3 MB; autoanálise com 1.919
+classes em cerca de 5 s. No `desafioapi`, `TransacaoController` decompilado em 118 linhas com os mapeamentos.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 
@@ -317,4 +327,4 @@ independente das mudanças.
 1. Rodar o build em Linux para validar a portabilidade (o wrapper já rodou no Windows em 26/11/2026).
 2. CI em macOS (hoje roda em Linux e Windows).
 3. Decidir se o repositório recebe o primeiro commit e uma licença própria.
-4. v0.2: visualização decompilada opcional (exige avaliar licença e segurança de uma biblioteca externa). Hierarquia de tipos, anotações compostas com `@AliasFor` explícito e comparação entre versões já foram feitas.
+4. A v0.2 está completa: hierarquia de tipos, anotações compostas com `@AliasFor` explícito, comparação entre versões e decompilação opcional. Falta decidir a versão (0.2.0) e a licença do projeto antes de publicar.
