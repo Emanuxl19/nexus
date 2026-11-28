@@ -108,6 +108,27 @@ public class QueryVariants {
         connection.createStatement().execute(sql);
     }
 
+    void reassignedParameter(String name, boolean flag) throws SQLException {
+        if (flag) {
+            name = "x";
+        }
+        connection.createStatement().execute("SELECT " + name);
+    }
+
+    void viaUrlDecoder(String p) throws SQLException, java.io.UnsupportedEncodingException {
+        String decoded = java.net.URLDecoder.decode(p, "UTF-8");
+        connection.createStatement().execute("SELECT " + decoded);
+    }
+
+    void viaVarargsParameter(Object... args) throws SQLException {
+        connection.createStatement().execute(String.format("SELECT %s", args));
+    }
+
+    void viaBuilderParameter(StringBuilder sb) throws SQLException {
+        sb.append("x");
+        connection.createStatement().execute(sb.toString());
+    }
+
     void branches(boolean flag, String x) throws SQLException {
         String sql = flag ? "SELECT " + x : "SELECT 1";
         connection.createStatement().execute(sql);

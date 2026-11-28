@@ -16,9 +16,13 @@ import java.util.Map;
 public final class SqlInjectionAnalyzer {
 
     private static final List<String> LIMITATIONS = List.of(
-            "Intra-method flow only: values passed through other methods, fields or collections are not followed",
-            "Flow-insensitive for string builders: an append that runs after the query may be counted",
-            "A parameter is treated as untrusted without checking its callers; validation or escaping is not modelled",
+            "Data flow follows helper methods of the artifact: returned values one level deep, and values that reach a"
+                    + " database call through any depth of calls; fields, most collections, overriding methods and"
+                    + " reflection are not followed",
+            "A parameter counts as untrusted only in a method that nothing in the artifact calls; a method reached only"
+                    + " through reflection, injection or an overriding method may be wrongly treated as called",
+            "Flow-insensitive for string builders: an append that runs after the query may be counted; conditions are"
+                    + " evaluated only for integer constants",
             "Candidate, not a confirmed vulnerability; exploitability is not verified");
 
     public List<Finding> analyze(List<SqlFlow> flows, FindingFactory factory) {

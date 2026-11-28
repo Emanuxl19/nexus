@@ -30,6 +30,10 @@ public class SinkCallers {
         helper.run(rows.getString(1));
     }
 
+    public void callsMixed(String p) throws SQLException {
+        helper.mixed(p);
+    }
+
     public void ignoresArgument(String p) throws SQLException {
         helper.fixedQuery(p);
     }

@@ -16,6 +16,10 @@ public class SinkHelper {
         run(sql);
     }
 
+    public void mixed(String p) throws SQLException {
+        connection.createStatement().execute(p + System.getenv("X"));
+    }
+
     public void fixedQuery(String ignored) throws SQLException {
         connection.createStatement().execute("SELECT 1");
     }

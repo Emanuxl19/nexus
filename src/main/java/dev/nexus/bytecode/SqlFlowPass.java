@@ -6,6 +6,7 @@ import dev.nexus.domain.SqlFlow.FlowSource;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -18,7 +19,7 @@ import java.util.TreeSet;
  * <li>every class that was kept is scanned with the return summaries of all application methods, which lets a helper
  * in another class pass an untrusted value on;
  * <li>the methods whose parameter reaches a database call are propagated through the calls between them until nothing
- * changes, so a chain of helpers is followed to its end;
+ * changes (the sets only grow, so this terminates), so a chain of helpers is followed to its end;
  * <li>a finding is reported where the value is actually untrusted: at the call that passes an external value to such
  * a method, and inside a method only when nothing in the artifact calls it (an entry point, whose callers are
  * unknown). A parameter is not counted as a source in a method that the artifact itself calls, because the verdict
@@ -31,7 +32,6 @@ import java.util.TreeSet;
 public final class SqlFlowPass {
 
     private static final int MAX_CALL_FLOWS = 200_000;
-    private static final int MAX_ROUNDS = 20;
 
     private SqlFlowPass() {
     }
@@ -42,7 +42,7 @@ public final class SqlFlowPass {
         for (ParsedClass item : classes) {
             item.summaries().forEach(summaries::putIfAbsent);
             for (CallSite site : item.callSites()) {
-                if (site.owner() != null) {
+                if (site.owner() != null && !isSelfCall(site)) {
                     called.add(site.owner() + "." + site.name() + site.descriptor());
                 }
             }
@@ -71,7 +71,7 @@ public final class SqlFlowPass {
         propagate(callFlows, sinkParams);
         for (CallFlow call : callFlows) {
             Set<Integer> sinkArgs = sinkParams.get(call.calleeKey());
-            if (sinkArgs != null && sinkArgs.contains(call.argIndex())) {
+            if (sinkArgs != null && sinkArgs.contains(call.argIndex()) && !call.callerKey().equals(call.calleeKey())) {
                 String construction = call.concatenation() ? SqlFlow.CONCATENATION : SqlFlow.DIRECT;
                 flows.add(new SqlFlow(call.caller(), call.instructionOrdinal(), call.sourceLine(),
                         call.calleeOwner(), call.calleeName(), construction, call.sources(), call.fragments(),
@@ -79,26 +79,31 @@ public final class SqlFlowPass {
             }
         }
 
-        Map<String, List<SqlFlow>> byEntry = new HashMap<>();
+        Map<String, Set<SqlFlow>> byEntry = new HashMap<>();
         for (SqlFlow flow : flows) {
             SqlFlow kept = withoutCallerParameters(flow, called);
             if (kept != null) {
-                byEntry.computeIfAbsent(flow.method().entry(), key -> new ArrayList<>()).add(kept);
+                byEntry.computeIfAbsent(flow.method().entry(), key -> new LinkedHashSet<>()).add(kept);
             }
         }
         List<ParsedClass> completed = new ArrayList<>(classes.size());
         for (ParsedClass item : classes) {
             String entry = item.info().entry();
             int extra = skipped.getOrDefault(entry, 0);
-            completed.add(item.withFlows(byEntry.getOrDefault(entry, List.of()), item.flowMethodsSkipped() + extra));
+            completed.add(item.withFlows(List.copyOf(byEntry.getOrDefault(entry, Set.of())),
+                    item.flowMethodsSkipped() + extra));
         }
         return completed;
+    }
+
+    private static boolean isSelfCall(CallSite site) {
+        return site.caller().className().equals(site.owner()) && site.caller().name().equals(site.name())
+                && site.caller().descriptor().equals(site.descriptor());
     }
 
     /** A method whose parameter reaches a database call makes its callers' matching arguments reach it too. */
     private static void propagate(List<CallFlow> callFlows, Map<String, Set<Integer>> sinkParams) {
         boolean changed;
-        int rounds = 0;
         do {
             changed = false;
             for (CallFlow call : callFlows) {
@@ -108,7 +113,7 @@ public final class SqlFlowPass {
                             .addAll(call.callerParams());
                 }
             }
-        } while (changed && ++rounds < MAX_ROUNDS);
+        } while (changed);
     }
 
     /** Drops parameter sources of a method the artifact calls; null when no source remains. */

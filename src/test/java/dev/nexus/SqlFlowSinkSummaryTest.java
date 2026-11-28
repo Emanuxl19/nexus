@@ -43,8 +43,9 @@ class SqlFlowSinkSummaryTest {
     @Test
     void theFindingMovesToTheCallThatPassesAnUntrustedValue() {
         List<SqlFlow> flows = flows("fixtures/sqlflow/SinkCallers", "fixtures/sqlflow/SinkHelper");
-        assertEquals(List.of("directEnvironment", "fromDatabase", "fromEnvironment", "passesParameter", "viaRelay"),
-                methods(flows));
+        assertEquals(List.of("callsMixed", "directEnvironment", "fromDatabase", "fromEnvironment", "mixed",
+                "passesParameter", "viaRelay"), methods(flows));
+        assertEquals(List.of(FlowSource.ENVIRONMENT), of(flows, "mixed").sources().stream().map(FlowSource::kind).toList());
         assertTrue(of(flows, "passesParameter").viaHelper());
         assertEquals("run", of(flows, "passesParameter").sinkName());
         assertEquals("relay", of(flows, "viaRelay").sinkName());
@@ -64,7 +65,7 @@ class SqlFlowSinkSummaryTest {
     @Test
     void aHelperIsReportedOnItsOwnOnlyWhenNothingInTheArtifactCallsIt() {
         List<SqlFlow> flows = flows("fixtures/sqlflow/SinkHelper");
-        assertEquals(List.of("relay"), methods(flows));
+        assertEquals(List.of("mixed", "relay"), methods(flows));
         assertTrue(of(flows, "relay").viaHelper());
         assertEquals("run", of(flows, "relay").sinkName());
     }
@@ -73,6 +74,6 @@ class SqlFlowSinkSummaryTest {
     void whenTheRetentionCapIsReachedOnlyDirectFlowsInsideAMethodSurvive() {
         List<SqlFlow> flows = flows(new ParseBudget(100_000, 100_000, 0), "fixtures/sqlflow/SinkCallers",
                 "fixtures/sqlflow/SinkHelper");
-        assertEquals(List.of("directEnvironment"), methods(flows));
+        assertEquals(List.of("directEnvironment", "mixed"), methods(flows));
     }
 }

@@ -15,6 +15,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.LineNumberNode;
@@ -37,6 +38,9 @@ final class SqlFlowScanner {
 
     static final int MAX_INSTRUCTIONS = 20_000;
     private static final int MAX_DEPTH = 40;
+    private static final long MAX_FRAME_SLOTS = 10_000_000L;
+    private static final int MAX_STEPS = 2_000_000;
+    private static final int MAX_CALL_FLOWS_PER_CLASS = 20_000;
     private static final int MAX_FRAGMENTS = 3;
     private static final int MAX_FRAGMENT_LENGTH = 240;
 
@@ -93,8 +97,27 @@ final class SqlFlowScanner {
     private static final List<String> FRAMEWORK_PREFIXES = List.of("java/", "javax/", "jakarta/", "org/springframework/",
             "org/hibernate/", "kotlin/", "scala/");
 
-    /** What one class contributes before flows are resolved: return summaries and whether it calls a sink. */
-    record Prepared(Map<String, ReturnSummary> summaries, boolean hasSinks) {
+    /**
+     * What one class contributes before flows are resolved: return summaries, whether it calls a sink, and how many
+     * methods could not be summarised (too large, too deep or over the work limit).
+     */
+    record Prepared(Map<String, ReturnSummary> summaries, boolean hasSinks, int skipped) {
+    }
+
+    /** Bounds the frames one analysis may allocate: instructions times (locals + stack slots). */
+    private static boolean tooLarge(MethodNode method) {
+        return method.instructions.size() > MAX_INSTRUCTIONS
+                || (long) method.instructions.size() * (method.maxLocals + method.maxStack) > MAX_FRAME_SLOTS;
+    }
+
+    /** Thrown when one method needs more steps than {@link #MAX_STEPS}; the method is then counted as skipped. */
+    private static final class WorkLimitExceeded extends RuntimeException {
+
+        private static final long serialVersionUID = 1L;
+
+        WorkLimitExceeded() {
+            super("work limit", null, false, false);
+        }
     }
 
     /** The parser has already read these bytes, so a failure here is reported by the parser as a malformed class. */
@@ -108,25 +131,32 @@ final class SqlFlowScanner {
         ClassNode node = read(bytes);
         Map<String, ReturnSummary> summaries = new java.util.TreeMap<>();
         boolean sinks = false;
+        int skipped = 0;
         for (MethodNode method : node.methods) {
             sinks |= method.instructions.size() > 0 && hasSink(method);
             if (!Type.getReturnType(method.desc).getDescriptor().equals("Ljava/lang/String;")
-                    || method.instructions.size() == 0 || method.instructions.size() > MAX_INSTRUCTIONS) {
+                    || method.instructions.size() == 0) {
+                continue;
+            }
+            if (tooLarge(method)) {
+                skipped++;
                 continue;
             }
             try {
                 ConstantPruner.prune(node.name, method);
-                ReturnSummary summary = new MethodScan(node, method, null, node.name, new ArrayList<>(), Map.of(), Map.of(),
-                        new ArrayList<>(), new java.util.HashMap<>())
-                        .summary();
-                if (summary != null) {
+                MethodScan scan = new MethodScan(node, method, null, node.name, new ArrayList<>(), Map.of(),
+                        Map.of(), new ArrayList<>(), new java.util.HashMap<>());
+                ReturnSummary summary = scan.summary();
+                if (scan.incomplete) {
+                    skipped++;
+                } else if (summary != null) {
                     summaries.put(node.name + "." + method.name + method.desc, summary);
                 }
             } catch (AnalyzerException | RuntimeException | StackOverflowError e) {
-                // no summary: calls to this method stay opaque
+                skipped++;
             }
         }
-        return new Prepared(summaries, sinks);
+        return new Prepared(summaries, sinks, skipped);
     }
 
     Result scan(byte[] bytes, String entry, Map<String, ReturnSummary> summaries) {
@@ -139,7 +169,7 @@ final class SqlFlowScanner {
             if (method.instructions.size() == 0 || !hasSink(method)) {
                 continue;
             }
-            if (method.instructions.size() > MAX_INSTRUCTIONS) {
+            if (tooLarge(method)) {
                 skipped++;
                 continue;
             }
@@ -236,6 +266,10 @@ final class SqlFlowScanner {
         private final Map<String, ReturnSummary> summaries;
         private final List<CallFlow> callFlows;
         private final Map<String, Set<Integer>> sinkParams;
+        /** One synthetic producer per parameter slot, so that a parameter survives merges with other stores. */
+        private final Map<AbstractInsnNode, Integer> parameterMarkers = new java.util.IdentityHashMap<>();
+        private final Map<Integer, AbstractInsnNode> markerBySlot = new java.util.HashMap<>();
+        private int steps;
         boolean incomplete;
 
         MethodScan(ClassNode owner, MethodNode method, String entry, String className, List<SqlFlow> out,
@@ -256,11 +290,44 @@ final class SqlFlowScanner {
             }
             this.paramTypes = Type.getArgumentTypes(method.desc);
             this.isStatic = (method.access & Opcodes.ACC_STATIC) != 0;
+            int slot = 0;
+            if (!isStatic) {
+                addMarker(slot++);
+            }
+            for (Type type : paramTypes) {
+                addMarker(slot);
+                slot += type.getSize();
+            }
+        }
+
+        private void addMarker(int slot) {
+            AbstractInsnNode marker = new InsnNode(Opcodes.NOP);
+            parameterMarkers.put(marker, slot);
+            markerBySlot.put(slot, marker);
+        }
+
+        /**
+         * Frames whose parameter values carry a marker as producer. The default interpreter gives parameters an empty
+         * producer set, which a merge with any store makes indistinguishable from that store.
+         */
+        private Frame<SourceValue>[] analyze() throws AnalyzerException {
+            return new Analyzer<>(new SourceInterpreter(Opcodes.ASM9) {
+                @Override
+                public SourceValue newParameterValue(boolean isInstanceMethod, int local, Type type) {
+                    return new SourceValue(type.getSize(), markerBySlot.get(local));
+                }
+            }).analyze(owner.name, method);
+        }
+
+        private void tick() {
+            if (++steps > MAX_STEPS) {
+                throw new WorkLimitExceeded();
+            }
         }
 
         /** Which parameters and input APIs reach the returned string; null when the method never returns one. */
         ReturnSummary summary() throws AnalyzerException {
-            frames = new Analyzer<>(new SourceInterpreter()).analyze(owner.name, method);
+            frames = analyze();
             Taint taint = new Taint();
             boolean returns = false;
             for (int i = 0; i < insns.length; i++) {
@@ -276,7 +343,7 @@ final class SqlFlowScanner {
         }
 
         void run() throws AnalyzerException {
-            frames = new Analyzer<>(new SourceInterpreter()).analyze(owner.name, method);
+            frames = analyze();
             String methodKey = className + "." + method.name + method.desc;
             MethodId id = new MethodId(entry, className, method.name, method.desc);
             for (int i = 0; i < insns.length; i++) {
@@ -306,6 +373,10 @@ final class SqlFlowScanner {
         }
 
         private void callFlowsOf(MethodId id, int index, MethodInsnNode call) {
+            if (callFlows.size() >= MAX_CALL_FLOWS_PER_CLASS) {
+                incomplete = true;
+                return;
+            }
             Type[] args = Type.getArgumentTypes(call.desc);
             Frame<SourceValue> frame = frames[index];
             int base = frame.getStackSize() - args.length;
@@ -345,21 +416,20 @@ final class SqlFlowScanner {
         }
 
         private void follow(AbstractInsnNode insn, Taint taint, Set<Integer> seen, int depth) {
+            tick();
+            Integer parameterSlot = parameterMarkers.get(insn);
+            if (parameterSlot != null) {
+                parameter(parameterSlot, taint);
+                return;
+            }
             int index = method.instructions.indexOf(insn);
             if (!seen.add(index) || frames[index] == null) {
                 return;
             }
             Frame<SourceValue> frame = frames[index];
             switch (insn.getOpcode()) {
-                case Opcodes.ALOAD, Opcodes.ILOAD -> {
-                    int slot = ((VarInsnNode) insn).var;
-                    SourceValue local = frame.getLocal(slot);
-                    if (local.insns.isEmpty()) {
-                        parameter(slot, taint);
-                    } else {
-                        resolve(local, taint, seen, depth);
-                    }
-                }
+                case Opcodes.ALOAD, Opcodes.ILOAD ->
+                        resolve(frame.getLocal(((VarInsnNode) insn).var), taint, seen, depth);
                 case Opcodes.ASTORE, Opcodes.ISTORE, Opcodes.DUP, Opcodes.CHECKCAST ->
                         resolve(frame.getStack(frame.getStackSize() - 1), taint, seen, depth);
                 default -> produce(insn, index, taint, seen, depth);
@@ -493,6 +563,7 @@ final class SqlFlowScanner {
                 return;
             }
             for (int i = 0; i < insns.length; i++) {
+                tick();
                 if (insns[i].getOpcode() == Opcodes.AASTORE && frames[i] != null) {
                     Frame<SourceValue> frame = frames[i];
                     int top = frame.getStackSize();
@@ -519,6 +590,10 @@ final class SqlFlowScanner {
                 return;
             }
             for (AbstractInsnNode producer : value.insns) {
+                tick();
+                if (parameterMarkers.containsKey(producer)) {
+                    continue;
+                }
                 int index = method.instructions.indexOf(producer);
                 if (!seen.add(index) || frames[index] == null) {
                     continue;
@@ -544,6 +619,7 @@ final class SqlFlowScanner {
 
         private void builder(Set<Integer> origins, Taint taint, Set<Integer> seen, int depth) {
             for (int i = 0; i < insns.length; i++) {
+                tick();
                 if (!(insns[i] instanceof MethodInsnNode call) || !BUILDERS.contains(call.owner)
                         || frames[i] == null || !isMutator(call)) {
                     continue;

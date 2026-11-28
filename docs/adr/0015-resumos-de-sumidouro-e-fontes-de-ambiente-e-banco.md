@@ -33,3 +33,14 @@ variáveis de ambiente, propriedades e valores lidos do banco não eram reconhec
   dependência, chamada por interface ou sobrescrita) é tratado como "chamado" se houver qualquer chamada simbólica a
   ele, e o veredito sobe para um chamador que talvez não exista. A busca é pelo dono simbólico da chamada.
 - Falsos negativos que restam: fluxo por campos da classe, contêineres exóticos, sobrescrita e interface.
+
+## Revisão independente (28/11/2026)
+
+Um revisor só de leitura, sem ver as conclusões do autor, devolveu CHANGES_REQUIRED. Cada ponto foi conferido contra o código antes de agir:
+
+- **Corrigidos:** parâmetro reatribuído perdido na mesclagem (o `merge` do `SourceInterpreter` une os produtores, então o parâmetro, que tinha conjunto vazio, virava a outra escrita; agora cada parâmetro tem um produtor-marcador); memória sem limite por `max_locals` (agora o produto instruções × (locais + pilha) é limitado a 10 milhões e o método conta em `SQL_FLOW_SKIPPED`); orçamento de 2 milhões de passos por método; teto de 20.000 chamadas registradas por classe; propagação de sumidouro sem teto de rodadas (os conjuntos só crescem, então termina); achados duplicados do mesmo ponto de chamada; chamada recursiva contada como "chamado"; fallback de retenção que perdia fluxos entre classes sem avisar; métodos de resumo que falhavam em silêncio; texto das limitações desatualizado.
+- **Documentados, sem correção:** resumos de retorno de um nível só (um auxiliar que devolve o resultado de outro auxiliar fica opaco), `Locale` e outros objetos tratados como possível portador de SQL, `append(char[],int,int)` e `DUP_X1`/`DUP2` não seguidos, e método chamado só por reflexão ou injeção tratado como chamado.
+
+## Incidente: o CI do commit 1036d47 falhou
+
+O gate local passou (branches 93,13%), mas o CI no GitHub reprovou na cobertura de branches (92% contra o mínimo de 93%) nos três ambientes. Causa: o `HostileInputFuzzTest` roda 924 casos aqui, por causa de um corpus local (`.cifuzz-corpus`, ignorado pelo git), e 10 no CI. O corpus inflava a cobertura local. Para repetir o que o CI vê, o gate deve rodar com esse diretório fora do lugar. Com a correção e os testes novos: 97,59% de linhas e 93,50% de branches nessa condição.

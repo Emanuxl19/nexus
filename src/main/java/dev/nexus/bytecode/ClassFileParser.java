@@ -124,16 +124,17 @@ public final class ClassFileParser {
             SqlFlowScanner scanner = new SqlFlowScanner();
             SqlFlowScanner.Prepared prepared = scanner.prepare(bytes);
             if (!prepared.hasSinks()) {
-                return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings), List.of(), 0,
-                        prepared.summaries(), null);
+                return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings), List.of(),
+                        prepared.skipped(), prepared.summaries(), null);
             }
             if (budget.takeRetainedBytes(bytes.length)) {
-                return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings), List.of(), 0,
-                        prepared.summaries(), new RetainedClass(bytes, entry));
+                return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings), List.of(),
+                        prepared.skipped(), prepared.summaries(), new RetainedClass(bytes, entry));
             }
+            // Over the retention cap: only flows inside one method are found, so the lost cross-class work is counted.
             SqlFlowScanner.Result now = scanner.scan(bytes, entry, Map.of());
             return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings), now.flows(),
-                    now.skippedMethods(), prepared.summaries(), null);
+                    now.skippedMethods() + prepared.skipped() + 1, prepared.summaries(), null);
         }
 
         @Override

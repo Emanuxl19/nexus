@@ -62,8 +62,8 @@ class SqlFlowVariantsTest {
     void variantsAreReportedOrIgnoredAsExpected() {
         ParsedClass parsed = parse(Fixtures.classBytes("fixtures/sqlflow/QueryVariants"));
         assertEquals(List.of("arrayElement", "branches", "constantFalseBranch", "constantInLoop", "dividedByZero", "formatMixed",
-                "fromScanner", "looped", "viaBufferInsertAndInit", "viaCharAndObject", "viaConcatAndTrim",
-                "viaContainers", "wideParameters"), flowMethods(parsed));
+                "fromScanner", "looped", "reassignedParameter", "viaBufferInsertAndInit", "viaCharAndObject", "viaConcatAndTrim",
+                "viaContainers", "viaUrlDecoder", "wideParameters"), flowMethods(parsed));
         assertEquals(0, parsed.flowMethodsSkipped());
     }
 
