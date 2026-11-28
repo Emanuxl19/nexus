@@ -24,6 +24,7 @@ em `QUALITY_GATE.md`. Este documento explica que técnica responde a que pergunt
 | Cobertura mínima | Algum código novo ficou sem teste que o execute? | JaCoCo, limites no `pom.xml` | `mvn verify`, CI |
 | Análise estática | Há padrão de defeito ou de segurança conhecido? | SpotBugs com FindSecBugs | `mvn verify`, CI |
 | Mutation testing | Os testes notariam se esta linha fizesse outra coisa? | PIT, perfil `mutation` | Sob demanda |
+| Conferência independente | O resultado bate com uma segunda derivação, feita por outro caminho? | `NexusJarIT.inheritedTargetsOfTheSelfAnalysis...` | Todo `verify`, sobre o próprio JAR do NEXUS |
 | Fuzzing | Existe entrada que ninguém pensou em escrever e que quebra uma garantia? | `HostileInputFuzzTest`, `scripts/fuzz.ps1` | Sementes em todo `verify`; mutação semanal no CI (`Deep Checks`) e sob demanda |
 | Segredos e dependências | Vazou credencial? Alguma dependência tem vulnerabilidade conhecida? | Gitleaks, OSV-Scanner | CI, `scripts/security-scan.ps1` |
 | Revisão independente | Um leitor sem o contexto de quem escreveu acha defeito? | agente `code-reviewer` | Ao fim de cada bloco de mudanças |

@@ -292,6 +292,15 @@ gera diagnóstico, porque a sobrescrita por convenção depende da versão do Sp
 código 0: Surefire 181, Failsafe 4, linhas 97,54% (2219 de 2275), branches 93,95% (1041 de 1108), SpotBugs 0. PIT em `EndpointAnalyzer`,
 `bytecode`, `MethodInfo` e `Snapshots`: 293 de 295.
 
+Décima nona etapa, 27/11/2026: validação em artefatos reais. Autoanálise do JAR do NEXUS (1.466 classes, 55.259
+referências, 2,6 s, código 0): 3.342 chamadas saíram como `DECLARED_ON_SUPERTYPE` e 405 continuaram `UNRESOLVED`;
+na v0.1 as 3.747 eram `UNRESOLVED`. Todas as 405 têm supertipo fora do artefato. Uma conferência independente,
+refeita a partir do inventário de classes do relatório, confirmou as 3.342 e virou o teste de integração
+`NexusJarIT.inheritedTargetsOfTheSelfAnalysisAgreeWithTheReportedHierarchy`. Num projeto Spring Boot real (10
+classes já compiladas, empacotadas num JAR temporário), os 4 endpoints reportados conferem com o código-fonte.
+`mvn -B -ntp clean verify` com código 0: Surefire 181, Failsafe 5, SpotBugs 0. Limite desta validação: nenhum dos
+dois artefatos usa anotação composta própria, então a resolução de `@AliasFor` só foi exercitada pelas fixtures.
+
 Não executado nesta etapa: Gitleaks, análise de dependências vulneráveis, PIT, Jazzer, CI, build em Linux e a revisão
 independente das mudanças.
 

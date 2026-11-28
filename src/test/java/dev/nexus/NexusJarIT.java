@@ -11,8 +11,14 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -94,6 +100,68 @@ class NexusJarIT {
         Run run = run("inspect", jar.toString(), "--classes");
         assertEquals(0, run.code(), run.err());
         assertTrue(run.out().contains("Çlass"), run.out());
+    }
+
+    /**
+     * Analyses the NEXUS JAR itself, which bundles three libraries with deep hierarchies, and checks every inherited
+     * target again from the class inventory of the report: the declaring class must be a supertype of the owner,
+     * must declare the method, and the owner must not.
+     */
+    @Test
+    void inheritedTargetsOfTheSelfAnalysisAgreeWithTheReportedHierarchy() throws Exception {
+        Path out = temp.resolve("self");
+        Run run = run("analyze", nexusJar.toString(), "--out", out.toString());
+        assertEquals(0, run.code(), run.err());
+        JsonNode json = new ObjectMapper().readTree(out.resolve("nexus-report.json").toFile());
+
+        Map<String, JsonNode> classes = new HashMap<>();
+        Map<String, Set<String>> methods = new HashMap<>();
+        for (JsonNode info : json.get("classes")) {
+            String name = info.get("name").asText();
+            classes.put(name, info);
+            Set<String> declared = new HashSet<>();
+            info.get("methods").forEach(m -> declared.add(m.get("name").asText() + m.get("descriptor").asText()));
+            methods.put(name, declared);
+        }
+
+        int inherited = 0;
+        for (JsonNode call : json.get("callReferences")) {
+            if (!call.get("resolution").asText().equals("DECLARED_ON_SUPERTYPE")) {
+                continue;
+            }
+            inherited++;
+            JsonNode target = call.get("target");
+            String owner = target.get("owner").asText();
+            String declaring = target.get("declaringClass").asText();
+            String key = target.get("name").asText() + target.get("descriptor").asText();
+            assertTrue(supertypes(owner, classes).contains(declaring), declaring + " is not above " + owner);
+            assertTrue(methods.get(declaring).contains(key), declaring + " does not declare " + key);
+            assertFalse(methods.get(owner).contains(key), owner + " declares " + key + " itself");
+            assertEquals(classes.get(declaring).get("entry").asText(), target.get("entry").asText());
+        }
+        assertTrue(inherited > 1000, "only " + inherited + " inherited targets; the check would prove little");
+    }
+
+    private static Set<String> supertypes(String name, Map<String, JsonNode> classes) {
+        Set<String> seen = new HashSet<>();
+        Deque<String> pending = new ArrayDeque<>(List.of(name));
+        while (!pending.isEmpty()) {
+            JsonNode info = classes.get(pending.pop());
+            if (info == null) {
+                continue;
+            }
+            List<String> parents = new ArrayList<>();
+            if (!info.get("superName").isNull()) {
+                parents.add(info.get("superName").asText());
+            }
+            info.get("interfaces").forEach(parent -> parents.add(parent.asText()));
+            for (String parent : parents) {
+                if (seen.add(parent)) {
+                    pending.push(parent);
+                }
+            }
+        }
+        return seen;
     }
 
     private Run run(String... args) throws IOException, InterruptedException {
