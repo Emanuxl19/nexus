@@ -1,7 +1,7 @@
-"""Scores a NEXUS report against hand labels of the SQL call sites of WebGoat-Lessons.
+"""Scores a NEXUS report against hand labels of SQL call sites (TSV: file, class, method, line, sink_call, label, ...).
 
-Usage: webgoat_eval.py <nexus-report.json> <labels.tsv> <compiled-sources.txt>
-The labels and the sources stay outside the repository (WebGoat is GPL-2.0).
+Usage: webgoat_eval.py <nexus-report.json> <labels.tsv> <list-of-labelled-files.txt>
+Used for WebGoat-Lessons and OWASP Security Shepherd; labels and sources stay outside the repository (GPL).
 """
 import csv
 import json
