@@ -180,4 +180,81 @@ class SqlFlowInputApiTest {
         assertEquals(1, flows.size());
         assertEquals("PARAMETER", flows.get(0).sources().get(0).kind());
     }
+
+    @Test
+    void aStaticGetIsNotAContainerReadAndDoesNotReadAnUnrelatedStackValue() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "x/Gen", null, "java/lang/Object", null);
+        writer.visitField(Opcodes.ACC_STATIC, "st", "Ljava/sql/Statement;", null, null).visitEnd();
+        MethodVisitor under = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "underneath",
+                "(Ljava/sql/Statement;)V", null, new String[] {"java/sql/SQLException"});
+        under.visitCode();
+        under.visitVarInsn(Opcodes.ALOAD, 0);
+        under.visitLdcInsn("sql");
+        under.visitMethodInsn(Opcodes.INVOKESTATIC, "x/Config", "get", "(Ljava/lang/Object;)Ljava/lang/Object;",
+                false);
+        under.visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String");
+        under.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/sql/Statement", "execute", "(Ljava/lang/String;)Z",
+                true);
+        under.visitInsn(Opcodes.POP);
+        under.visitInsn(Opcodes.RETURN);
+        under.visitMaxs(0, 0);
+        under.visitEnd();
+        MethodVisitor alone = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "alone", "()V", null,
+                new String[] {"java/sql/SQLException"});
+        alone.visitCode();
+        alone.visitLdcInsn("k");
+        alone.visitMethodInsn(Opcodes.INVOKESTATIC, "x/Config", "get", "(Ljava/lang/Object;)Ljava/lang/Object;",
+                false);
+        alone.visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String");
+        alone.visitVarInsn(Opcodes.ASTORE, 0);
+        alone.visitFieldInsn(Opcodes.GETSTATIC, "x/Gen", "st", "Ljava/sql/Statement;");
+        alone.visitVarInsn(Opcodes.ALOAD, 0);
+        alone.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/sql/Statement", "execute", "(Ljava/lang/String;)Z", true);
+        alone.visitInsn(Opcodes.POP);
+        alone.visitInsn(Opcodes.RETURN);
+        alone.visitMaxs(0, 0);
+        alone.visitEnd();
+        writer.visitEnd();
+        ParsedClass parsed = new ClassFileParser().parse(writer.toByteArray(), "x/Gen.class", ClassOrigin.APPLICATION,
+                null, s -> false, new ParseBudget(100_000, 100_000));
+        ParsedClass done = SqlFlowPass.complete(List.of(parsed)).get(0);
+        assertEquals(List.of(), done.sqlFlows());
+        assertEquals(0, done.flowMethodsSkipped());
+    }
+
+    @Test
+    void onlyTheTextBuiltFromTheInputIsReportedWhenAnotherStringIsBuiltFromConstants() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "x/Gen", null, "java/lang/Object", null);
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "m",
+                "(Ljava/sql/Statement;Ljava/io/BufferedReader;)V", null,
+                new String[] {"java/io/IOException", "java/sql/SQLException"});
+        m.visitCode();
+        for (int pass = 0; pass < 2; pass++) {
+            m.visitVarInsn(Opcodes.ALOAD, 0);
+            m.visitTypeInsn(Opcodes.NEW, "java/lang/String");
+            m.visitInsn(Opcodes.DUP);
+            if (pass == 0) {
+                m.visitInsn(Opcodes.ICONST_0);
+                m.visitIntInsn(Opcodes.NEWARRAY, Opcodes.T_BYTE);
+            } else {
+                m.visitVarInsn(Opcodes.ALOAD, 1);
+                m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/io/BufferedReader", "readLine",
+                        "()Ljava/lang/String;", false);
+                m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "toCharArray", "()[C", false);
+            }
+            m.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/String", "<init>", pass == 0 ? "([B)V" : "([C)V",
+                    false);
+            m.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/sql/Statement", "execute", "(Ljava/lang/String;)Z", true);
+            m.visitInsn(Opcodes.POP);
+        }
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        writer.visitEnd();
+        List<SqlFlow> flows = flows(writer.toByteArray(), "x/Gen");
+        assertEquals(1, flows.size());
+        assertEquals("INPUT_API", flows.get(0).sources().get(0).kind());
+    }
 }

@@ -23,3 +23,4 @@ Um registro não é editado depois de aceito; uma decisão nova que o substitua 
 | [0016](0016-fluxo-por-campos-da-propria-classe.md) | Fluxo por campos da própria classe | 29/11/2026 |
 | [0017](0017-resumos-de-retorno-em-varios-niveis.md) | Resumos de retorno em vários níveis | 29/11/2026 |
 | [0018](0018-split-e-fontes-de-upload.md) | `String.split` e fontes de upload | 29/11/2026 |
+| [0019](0019-texto-decodificado-de-bytes-e-get-de-qualquer-dono.md) | Texto decodificado de bytes e `get(Object)` de qualquer dono | 29/11/2026 |

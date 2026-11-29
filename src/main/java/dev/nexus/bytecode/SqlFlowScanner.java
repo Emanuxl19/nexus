@@ -422,6 +422,8 @@ final class SqlFlowScanner {
         private final Map<AbstractInsnNode, Integer> parameterMarkers = new java.util.IdentityHashMap<>();
         private final Map<Integer, AbstractInsnNode> markerBySlot = new java.util.HashMap<>();
         private int steps;
+        /** For each NEW java/lang/String, the values passed as first constructor argument; built on first use. */
+        private Map<Integer, List<SourceValue>> stringInits;
         boolean incomplete;
 
         MethodScan(ClassNode owner, MethodNode method, String entry, String className, List<SqlFlow> out,
@@ -655,28 +657,36 @@ final class SqlFlowScanner {
         }
 
         /**
-         * The text built by {@code new String(bytes, ...)} comes from its first argument. Finds the constructor call
-         * that initialises the object created at {@code newIndex}; the other arguments (charset, offsets) are not
-         * values of the text.
+         * The text built by {@code new String(bytes, ...)} comes from its first argument. The first argument of every
+         * constructor call is indexed once per method by the {@code NEW} it initialises, so that each visit of a
+         * {@code NEW} costs a lookup; the other arguments (charset, offsets) are not values of the text.
          */
         private void stringFromBytes(int newIndex, Taint taint, Set<Integer> seen, int depth) {
-            for (int i = 0; i < insns.length; i++) {
-                tick();
-                if (!(insns[i] instanceof MethodInsnNode call) || frames[i] == null
-                        || !call.owner.equals("java/lang/String") || !call.name.equals("<init>")) {
-                    continue;
+            if (stringInits == null) {
+                stringInits = new java.util.HashMap<>();
+                for (int i = 0; i < insns.length; i++) {
+                    tick();
+                    if (!(insns[i] instanceof MethodInsnNode call) || frames[i] == null
+                            || !call.owner.equals("java/lang/String") || !call.name.equals("<init>")) {
+                        continue;
+                    }
+                    Type[] args = Type.getArgumentTypes(call.desc);
+                    if (args.length == 0) {
+                        continue;
+                    }
+                    Frame<SourceValue> frame = frames[i];
+                    int top = frame.getStackSize();
+                    Set<Integer> receiver = new HashSet<>();
+                    collectOrigins(frame.getStack(top - args.length - 1), receiver, new HashSet<>(), 0, Opcodes.NEW,
+                            null);
+                    for (Integer origin : receiver) {
+                        stringInits.computeIfAbsent(origin, key -> new ArrayList<>())
+                                .add(frame.getStack(top - args.length));
+                    }
                 }
-                Type[] args = Type.getArgumentTypes(call.desc);
-                if (args.length == 0) {
-                    continue;
-                }
-                Frame<SourceValue> frame = frames[i];
-                int top = frame.getStackSize();
-                Set<Integer> receiver = new HashSet<>();
-                collectOrigins(frame.getStack(top - args.length - 1), receiver, new HashSet<>(), 0, Opcodes.NEW, null);
-                if (receiver.contains(newIndex)) {
-                    resolve(frame.getStack(top - args.length), taint, seen, depth);
-                }
+            }
+            for (SourceValue first : stringInits.getOrDefault(newIndex, List.of())) {
+                resolve(first, taint, seen, depth);
             }
         }
 
@@ -743,7 +753,8 @@ final class SqlFlowScanner {
                 return;
             }
             if (CONTAINER_READS.contains(call.owner + "." + call.name)
-                    || (call.name.equals("get") && call.desc.equals(MAP_GET_DESCRIPTOR))) {
+                    || (call.name.equals("get") && call.desc.equals(MAP_GET_DESCRIPTOR)
+                            && call.getOpcode() != Opcodes.INVOKESTATIC)) {
                 Frame<SourceValue> frame = frames[index];
                 resolve(frame.getStack(frame.getStackSize() - Type.getArgumentTypes(call.desc).length - 1), taint,
                         seen, depth);
