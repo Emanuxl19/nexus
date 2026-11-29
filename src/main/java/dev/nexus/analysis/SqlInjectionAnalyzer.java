@@ -17,7 +17,9 @@ public final class SqlInjectionAnalyzer {
 
     private static final List<String> LIMITATIONS = List.of(
             "Data flow follows helper methods of the artifact: returned values one level deep, and values that reach a"
-                    + " database call through any depth of calls; fields, most collections, overriding methods and"
+                    + " database call through any depth of calls, and String fields of the same class that an external read"
+                    + " stores;"
+                    + " fields set from a parameter, other fields, most collections, overriding methods and"
                     + " reflection are not followed",
             "A parameter counts as untrusted only in a method that nothing in the artifact calls; a method reached only"
                     + " through reflection, injection or an overriding method may be wrongly treated as called",

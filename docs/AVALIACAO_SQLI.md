@@ -71,3 +71,5 @@ A queda de 0,425 para 0,274 confirma que os números do Benchmark eram otimistas
 Por fonte, 116 de 185 famílias em todas as fontes agora reconhecidas, inclusive ambiente, propriedades e banco; `getQueryString` fica em 4 de 185 porque o valor passa por `String.split` (um array), que o analisador não segue. Os 69 casos restantes por fonte são variantes estruturais: campos da classe, contêineres exóticos e fluxo por sobrescrita ou interface.
 
 **Cuidado com o 0,0% de falsos positivos:** os métodos "good" do Juliet são simples (constantes e consultas parametrizadas). O Benchmark, que tem armadilhas mais variadas, mantém 10,8%. Os dois números juntos descrevem o analisador melhor do que qualquer um sozinho. O Juliet continua sendo um conjunto sintético: o risco de ajuste não desapareceu, só mudou de lugar, pois a correção foi motivada pelo que ele mostrou.
+
+**Depois do fluxo por campos da própria classe (ADR 0016),** Juliet: acerto de 57,7% para 59,6% (1.324 de 2.220), falsos positivos 0,0%; Benchmark inalterado (53,3% / 10,8%, 0,425). O ganho é pequeno porque só campos da mesma classe com fonte externa são seguidos; o Benchmark não usa campos.

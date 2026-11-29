@@ -20,3 +20,4 @@ Um registro não é editado depois de aceito; uma decisão nova que o substitua 
 | [0013](0013-resumos-de-retorno-entre-metodos.md) | Resumos de retorno para seguir o fluxo por métodos auxiliares | 28/11/2026 |
 | [0014](0014-poda-de-ramos-por-constantes-inteiras.md) | Poda de ramos impossíveis por constantes inteiras | 28/11/2026 |
 | [0015](0015-resumos-de-sumidouro-e-fontes-de-ambiente-e-banco.md) | Resumos de sumidouro e fontes de ambiente e de banco | 28/11/2026 |
+| [0016](0016-fluxo-por-campos-da-propria-classe.md) | Fluxo por campos da própria classe | 29/11/2026 |

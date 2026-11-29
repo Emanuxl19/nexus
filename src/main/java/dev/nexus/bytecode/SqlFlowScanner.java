@@ -15,6 +15,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.LdcInsnNode;
@@ -41,6 +42,7 @@ final class SqlFlowScanner {
     private static final long MAX_FRAME_SLOTS = 10_000_000L;
     private static final int MAX_STEPS = 2_000_000;
     private static final int MAX_CALL_FLOWS_PER_CLASS = 20_000;
+    private static final int MAX_FIELD_ROUNDS = 4;
     private static final int MAX_FRAGMENTS = 3;
     private static final int MAX_FRAGMENT_LENGTH = 240;
 
@@ -145,7 +147,7 @@ final class SqlFlowScanner {
             try {
                 ConstantPruner.prune(node.name, method);
                 MethodScan scan = new MethodScan(node, method, null, node.name, new ArrayList<>(), Map.of(),
-                        Map.of(), new ArrayList<>(), new java.util.HashMap<>());
+                        Map.of(), new ArrayList<>(), new java.util.HashMap<>(), Map.of());
                 ReturnSummary summary = scan.summary();
                 if (scan.incomplete) {
                     skipped++;
@@ -165,8 +167,12 @@ final class SqlFlowScanner {
         int skipped = 0;
         List<CallFlow> callFlows = new ArrayList<>();
         Map<String, Set<Integer>> sinkParams = new java.util.HashMap<>();
+        Map<String, Set<FlowSource>> fields = new java.util.HashMap<>();
+        Map<MethodNode, Map<AbstractInsnNode, Integer>> ordinals = new java.util.IdentityHashMap<>();
+        List<MethodNode> usable = new ArrayList<>();
         for (MethodNode method : node.methods) {
-            if (method.instructions.size() == 0 || !hasSink(method)) {
+            boolean sink = method.instructions.size() > 0 && hasSink(method);
+            if (!sink && !(method.instructions.size() > 0 && writesTextField(node, method))) {
                 continue;
             }
             if (tooLarge(method)) {
@@ -174,10 +180,21 @@ final class SqlFlowScanner {
                 continue;
             }
             try {
-                Map<AbstractInsnNode, Integer> ordinals = ordinalsOf(method);
+                ordinals.put(method, ordinalsOf(method));
                 ConstantPruner.prune(node.name, method);
-                MethodScan scan = new MethodScan(node, method, entry, dotted(node.name), flows, summaries, ordinals,
-                        callFlows, sinkParams);
+                usable.add(method);
+            } catch (RuntimeException | StackOverflowError e) {
+                skipped++;
+            }
+        }
+        skipped += collectFieldSources(node, usable, fields);
+        for (MethodNode method : usable) {
+            if (!hasSink(method)) {
+                continue;
+            }
+            try {
+                MethodScan scan = new MethodScan(node, method, entry, dotted(node.name), flows, summaries,
+                        ordinals.get(method), callFlows, sinkParams, fields);
                 scan.run();
                 if (scan.incomplete) {
                     skipped++;
@@ -187,6 +204,53 @@ final class SqlFlowScanner {
             }
         }
         return new Result(flows, skipped, callFlows, sinkParams);
+    }
+
+    private static boolean writesTextField(ClassNode node, MethodNode method) {
+        for (AbstractInsnNode insn : method.instructions) {
+            if (insn instanceof FieldInsnNode field && isFieldWrite(field) && field.owner.equals(node.name)
+                    && field.desc.equals("Ljava/lang/String;")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isFieldWrite(FieldInsnNode field) {
+        return field.getOpcode() == Opcodes.PUTFIELD || field.getOpcode() == Opcodes.PUTSTATIC;
+    }
+
+    /**
+     * Strings that an input, environment or database read stores into a String field of the class itself, repeated
+     * until nothing new is learned so that a field copied from another field is followed. Returns how many methods
+     * could not be analysed.
+     */
+    private static int collectFieldSources(ClassNode node, List<MethodNode> methods,
+            Map<String, Set<FlowSource>> fields) {
+        int failed = 0;
+        for (int round = 0; round < MAX_FIELD_ROUNDS; round++) {
+            boolean changed = false;
+            failed = 0;
+            for (MethodNode method : methods) {
+                if (!writesTextField(node, method)) {
+                    continue;
+                }
+                try {
+                    MethodScan scan = new MethodScan(node, method, null, node.name, new ArrayList<>(), Map.of(),
+                            Map.of(), new ArrayList<>(), new java.util.HashMap<>(), fields);
+                    changed |= scan.fieldWrites();
+                    if (scan.incomplete) {
+                        failed++;
+                    }
+                } catch (AnalyzerException | RuntimeException | StackOverflowError e) {
+                    failed++;
+                }
+            }
+            if (!changed) {
+                break;
+            }
+        }
+        return failed;
     }
 
     /** Zero-based index of each real instruction, taken before pruning so that evidence keeps its position. */
@@ -266,6 +330,8 @@ final class SqlFlowScanner {
         private final Map<String, ReturnSummary> summaries;
         private final List<CallFlow> callFlows;
         private final Map<String, Set<Integer>> sinkParams;
+        /** External sources stored into this class's own String fields, keyed by name and descriptor. */
+        private final Map<String, Set<FlowSource>> fields;
         /** One synthetic producer per parameter slot, so that a parameter survives merges with other stores. */
         private final Map<AbstractInsnNode, Integer> parameterMarkers = new java.util.IdentityHashMap<>();
         private final Map<Integer, AbstractInsnNode> markerBySlot = new java.util.HashMap<>();
@@ -274,7 +340,9 @@ final class SqlFlowScanner {
 
         MethodScan(ClassNode owner, MethodNode method, String entry, String className, List<SqlFlow> out,
                 Map<String, ReturnSummary> summaries, Map<AbstractInsnNode, Integer> ordinals,
-                List<CallFlow> callFlows, Map<String, Set<Integer>> sinkParams) {
+                List<CallFlow> callFlows, Map<String, Set<Integer>> sinkParams,
+                Map<String, Set<FlowSource>> fields) {
+            this.fields = fields;
             this.callFlows = callFlows;
             this.sinkParams = sinkParams;
             this.summaries = summaries;
@@ -340,6 +408,30 @@ final class SqlFlowScanner {
                 return null;
             }
             return new ReturnSummary(taint.paramIndexes, taint.hasExternalSource());
+        }
+
+        /** Records the external sources written to String fields of this class; true when it learned something new. */
+        boolean fieldWrites() throws AnalyzerException {
+            frames = analyze();
+            boolean changed = false;
+            for (int i = 0; i < insns.length; i++) {
+                if (!(insns[i] instanceof FieldInsnNode field) || !isFieldWrite(field) || frames[i] == null
+                        || !field.owner.equals(owner.name) || !field.desc.equals("Ljava/lang/String;")) {
+                    continue;
+                }
+                Taint taint = new Taint();
+                resolve(frames[i].getStack(frames[i].getStackSize() - 1), taint, new HashSet<>(), 0);
+                for (FlowSource source : taint.sources) {
+                    if (source.kind().equals(FlowSource.PARAMETER)) {
+                        continue;
+                    }
+                    String detail = source.detail().contains(" via field ") ? source.detail()
+                            : source.detail() + " via field " + field.name;
+                    changed |= fields.computeIfAbsent(field.name + ":" + field.desc, key -> new LinkedHashSet<>())
+                            .add(new FlowSource(source.kind(), detail));
+                }
+            }
+            return changed;
         }
 
         void run() throws AnalyzerException {
@@ -461,6 +553,12 @@ final class SqlFlowScanner {
                 concatenation(indy, index, taint, seen, depth);
             } else if (insn instanceof MethodInsnNode call) {
                 call(call, index, taint, seen, depth);
+            } else if (insn instanceof FieldInsnNode field && field.owner.equals(owner.name)
+                    && (field.getOpcode() == Opcodes.GETFIELD || field.getOpcode() == Opcodes.GETSTATIC)) {
+                Set<FlowSource> stored = fields.get(field.name + ":" + field.desc);
+                if (stored != null) {
+                    taint.sources.addAll(stored);
+                }
             } else if (insn.getOpcode() == Opcodes.AALOAD) {
                 Frame<SourceValue> frame = frames[index];
                 resolve(frame.getStack(frame.getStackSize() - 2), taint, seen, depth);
