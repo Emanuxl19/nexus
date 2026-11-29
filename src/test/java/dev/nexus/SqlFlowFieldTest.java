@@ -20,7 +20,9 @@ class SqlFlowFieldTest {
         ParsedClass parsed = new ClassFileParser().parse(Fixtures.classBytes("fixtures/sqlflow/FieldFlow"),
                 "fixtures/sqlflow/FieldFlow.class", ClassOrigin.APPLICATION, null, s -> false,
                 new ParseBudget(100_000, 100_000));
-        return SqlFlowPass.complete(List.of(parsed)).get(0).sqlFlows();
+        ParsedClass done = SqlFlowPass.complete(List.of(parsed)).get(0);
+        assertEquals(0, done.flowMethodsSkipped());
+        return done.sqlFlows();
     }
 
     private static SqlFlow of(List<SqlFlow> flows, String method) {
@@ -46,9 +48,27 @@ class SqlFlowFieldTest {
     }
 
     @Test
+    void copiesDeclaredBeforeTheWriterAreFoundByRepeatingTheRounds() {
+        ParsedClass parsed = new ClassFileParser().parse(Fixtures.classBytes("fixtures/sqlflow/FieldChain"),
+                "fixtures/sqlflow/FieldChain.class", ClassOrigin.APPLICATION, null, s -> false,
+                new ParseBudget(100_000, 100_000));
+        ParsedClass done = SqlFlowPass.complete(List.of(parsed)).get(0);
+        assertEquals(List.of("runsF2"), done.sqlFlows().stream().map(f -> f.method().name()).toList());
+        assertEquals(1, done.flowMethodsSkipped());
+    }
+
+    @Test
     void aConstantFieldAndAFieldSetOnlyFromAParameterAreNotReported() {
         List<SqlFlow> flows = flows();
         assertEquals(0, flows.stream().filter(f -> f.method().name().equals("runsConstant")).count());
         assertEquals(0, flows.stream().filter(f -> f.method().name().equals("runsParameterOnly")).count());
+    }
+
+    @Test
+    void aFieldThatIsOnlyReadDoesNotInheritAnInputFromTheOperandStack() {
+        ParsedClass parsed = new ClassFileParser().parse(Fixtures.classBytes("fixtures/sqlflow/FieldReads"),
+                "fixtures/sqlflow/FieldReads.class", ClassOrigin.APPLICATION, null, s -> false,
+                new ParseBudget(100_000, 100_000));
+        assertEquals(List.of(), SqlFlowPass.complete(List.of(parsed)).get(0).sqlFlows());
     }
 }

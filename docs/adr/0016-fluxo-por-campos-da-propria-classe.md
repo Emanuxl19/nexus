@@ -29,3 +29,16 @@ e enviado ao banco por outro. O analisador só seguia variáveis locais, parâme
   leitura é acusado (falso positivo possível).
 - Os métodos com escrita de `String` em campo passam a ser analisados mesmo sem sumidouro; é custo extra limitado
   pelos mesmos tetos de instruções, frames e passos.
+- **Custo:** um método que grava `String` em campo é analisado até 5 vezes (4 rodadas mais a varredura de
+  sumidouros), cada vez dentro dos tetos de instruções, frames e passos por método. O detalhe `via field <nome>` nomeia
+  o campo onde a fonte foi gravada pela primeira vez, não o campo lido no sumidouro.
+- **Resultado parcial sinalizado:** se as 4 rodadas acabam com as fontes ainda crescendo (cadeia de cópias maior que
+  4 saltos), a classe soma 1 em `SQL_FLOW_SKIPPED`. Um método que falha na coleta de campos e na varredura conta uma
+  vez só.
+
+## Revisão independente (29/11/2026)
+
+Revisor só de leitura, sem ver as conclusões do autor: sem defeito em ordinais, terminação do ponto fixo, supressão
+e deduplicação. Dois achados, ambos conferidos no código e corrigidos com teste: contagem em dobro de método
+ignorado em `SQL_FLOW_SKIPPED`, e ponto fixo não exercitado pelo teste (o fixture declarava o método que grava antes do que
+copia; agora `FieldChain` declara ao contrário e fixa o teto de 4 rodadas).

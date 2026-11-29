@@ -187,7 +187,8 @@ final class SqlFlowScanner {
                 skipped++;
             }
         }
-        skipped += collectFieldSources(node, usable, fields);
+        Set<MethodNode> failed = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        skipped += collectFieldSources(node, usable, fields, failed);
         for (MethodNode method : usable) {
             if (!hasSink(method)) {
                 continue;
@@ -196,11 +197,13 @@ final class SqlFlowScanner {
                 MethodScan scan = new MethodScan(node, method, entry, dotted(node.name), flows, summaries,
                         ordinals.get(method), callFlows, sinkParams, fields);
                 scan.run();
-                if (scan.incomplete) {
+                if (scan.incomplete && !failed.contains(method)) {
                     skipped++;
                 }
             } catch (AnalyzerException | RuntimeException | StackOverflowError e) {
-                skipped++;
+                if (!failed.contains(method)) {
+                    skipped++;
+                }
             }
         }
         return new Result(flows, skipped, callFlows, sinkParams);
@@ -222,15 +225,15 @@ final class SqlFlowScanner {
 
     /**
      * Strings that an input, environment or database read stores into a String field of the class itself, repeated
-     * until nothing new is learned so that a field copied from another field is followed. Returns how many methods
-     * could not be analysed.
+     * until nothing new is learned so that a field copied from another field is followed. Methods that could not
+     * be analysed are added to {@code failed}. Returns how many were counted here, plus one when the rounds ran out
+     * while the sources were still growing, so that a partial result is signalled.
      */
     private static int collectFieldSources(ClassNode node, List<MethodNode> methods,
-            Map<String, Set<FlowSource>> fields) {
-        int failed = 0;
+            Map<String, Set<FlowSource>> fields, Set<MethodNode> failed) {
+        boolean changed = false;
         for (int round = 0; round < MAX_FIELD_ROUNDS; round++) {
-            boolean changed = false;
-            failed = 0;
+            changed = false;
             for (MethodNode method : methods) {
                 if (!writesTextField(node, method)) {
                     continue;
@@ -240,17 +243,17 @@ final class SqlFlowScanner {
                             Map.of(), new ArrayList<>(), new java.util.HashMap<>(), fields);
                     changed |= scan.fieldWrites();
                     if (scan.incomplete) {
-                        failed++;
+                        failed.add(method);
                     }
                 } catch (AnalyzerException | RuntimeException | StackOverflowError e) {
-                    failed++;
+                    failed.add(method);
                 }
             }
             if (!changed) {
                 break;
             }
         }
-        return failed;
+        return failed.size() + (changed ? 1 : 0);
     }
 
     /** Zero-based index of each real instruction, taken before pruning so that evidence keeps its position. */
