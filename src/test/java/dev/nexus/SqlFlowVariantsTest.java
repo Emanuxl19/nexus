@@ -61,9 +61,11 @@ class SqlFlowVariantsTest {
     @Test
     void variantsAreReportedOrIgnoredAsExpected() {
         ParsedClass parsed = parse(Fixtures.classBytes("fixtures/sqlflow/QueryVariants"));
-        assertEquals(List.of("arrayElement", "branches", "constantFalseBranch", "constantInLoop", "dividedByZero", "formatMixed",
-                "fromScanner", "looped", "reassignedParameter", "viaBufferInsertAndInit", "viaCharAndObject", "viaConcatAndTrim",
-                "viaContainers", "viaUrlDecoder", "wideParameters"), flowMethods(parsed));
+        assertEquals(new java.util.TreeSet<>(List.of("arrayElement", "branches", "constantFalseBranch", "constantInLoop",
+                "dividedByZero", "formatMixed", "fromScanner", "longFragment", "looped", "manyFragments",
+                "reassignedParameter", "staticFieldCondition", "foldsUnknown", "usesThis", "viaBufferInsertAndInit", "viaChainedBuilder", "viaCharAndObject",
+                "viaConcatAndTrim", "viaConcatOnly", "viaContainers", "viaTrimOnly", "viaUrlDecoder",
+                "wideParameters")), new java.util.TreeSet<>(flowMethods(parsed)));
         assertEquals(0, parsed.flowMethodsSkipped());
     }
 

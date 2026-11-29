@@ -8,6 +8,8 @@ import java.util.Scanner;
 /** More ways of building SQL, for the data-flow tests. */
 public class QueryVariants {
 
+    static int limit = 5;
+
     private Connection connection;
 
     static void wideParameters(Connection c, long pad, String name) throws SQLException {
@@ -127,6 +129,60 @@ public class QueryVariants {
     void viaBuilderParameter(StringBuilder sb) throws SQLException {
         sb.append("x");
         connection.createStatement().execute(sb.toString());
+    }
+
+    void viaConcatOnly(String p) throws SQLException {
+        connection.createStatement().execute("SELECT ".concat(p));
+    }
+
+    void viaTrimOnly(String p) throws SQLException {
+        connection.createStatement().execute(p.trim());
+    }
+
+    void viaChainedBuilder(String p) throws SQLException {
+        connection.createStatement().execute(new StringBuilder("S").append(p).append("x").toString());
+    }
+
+    void manyFragments(String p) throws SQLException {
+        connection.createStatement().execute("a1" + p + "a2" + p + "a3" + p + "a4" + p + "a5");
+    }
+
+    void longFragment(String p) throws SQLException {
+        connection.createStatement().execute("0123456789012345678901234567890123456789012345678901234567890123456789"
+                + "0123456789012345678901234567890123456789012345678901234567890123456789"
+                + "0123456789012345678901234567890123456789012345678901234567890123456789"
+                + "0123456789012345678901234567890123456789012345678901234567890123456789" + p);
+    }
+
+    void usesThis(String p) throws SQLException {
+        connection.createStatement().execute("S" + p + this);
+    }
+
+    void wideThenConstant(String x) throws SQLException {
+        long a;
+        long b = (a = 7L);
+        int n = 1;
+        String bar = n > 5000 ? x : "safe";
+        connection.createStatement().execute("S" + bar + a + b);
+    }
+
+    void staticFieldCondition(String x) throws SQLException {
+        String bar = limit > 200 ? x : "safe";
+        connection.createStatement().execute("S" + bar);
+    }
+
+    void foldsUnknown(String p, String x) throws SQLException {
+        String bar = p.length() + 1 > 5000 ? x : "safe";
+        connection.createStatement().execute("S" + bar);
+    }
+
+    void loopAndConstant(String x) throws SQLException {
+        for (int i = 0; i < 3; i++) {
+            x.length();
+        }
+        int n = 1;
+        String bar = n > 5000 ? x : "safe";
+        connection.createStatement().execute("S" + bar);
     }
 
     void branches(boolean flag, String x) throws SQLException {

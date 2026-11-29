@@ -71,6 +71,13 @@ class SqlFlowSinkSummaryTest {
     }
 
     @Test
+    void theConstructionOfAHelperFindingFollowsHowTheArgumentIsBuilt() {
+        List<SqlFlow> flows = flows("fixtures/sqlflow/SinkCallers", "fixtures/sqlflow/SinkHelper");
+        assertEquals(SqlFlow.DIRECT, of(flows, "passesParameter").construction());
+        assertEquals(SqlFlow.CONCATENATION, of(flows, "fromEnvironment").construction());
+    }
+
+    @Test
     void whenTheRetentionCapIsReachedOnlyDirectFlowsInsideAMethodSurvive() {
         List<SqlFlow> flows = flows(new ParseBudget(100_000, 100_000, 0), "fixtures/sqlflow/SinkCallers",
                 "fixtures/sqlflow/SinkHelper");

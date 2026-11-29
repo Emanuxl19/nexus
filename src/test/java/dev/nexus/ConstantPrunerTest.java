@@ -130,6 +130,27 @@ class ConstantPrunerTest {
     }
 
     @Test
+    void theSmallestAndLargestInlineConstantsAreEvaluated() {
+        Consumer<MethodVisitor> minusOne = m -> m.visitInsn(Opcodes.ICONST_M1);
+        assertEquals(false, flows(Opcodes.IFGE, minusOne));
+        assertEquals(true, flows(Opcodes.IFLT, minusOne));
+        Consumer<MethodVisitor> five = m -> m.visitInsn(Opcodes.ICONST_5);
+        assertEquals(false, flows(Opcodes.IFEQ, five));
+        assertEquals(true, flows(Opcodes.IFNE, five));
+    }
+
+    @Test
+    void aRemainderThatIsNotTheComparedValueNeverTakesTheJump() {
+        Consumer<MethodVisitor> remainder = m -> {
+            m.visitLdcInsn(17);
+            m.visitInsn(Opcodes.ICONST_5);
+            m.visitInsn(Opcodes.IREM);
+            m.visitInsn(Opcodes.ICONST_3);
+        };
+        assertEquals(false, flows(Opcodes.IF_ICMPEQ, remainder));
+    }
+
+    @Test
     void divisionByZeroOrUnknownValuesKeepBothBranches() {
         Consumer<MethodVisitor> byZero = m -> {
             m.visitInsn(Opcodes.ICONST_5);
