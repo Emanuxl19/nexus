@@ -41,7 +41,7 @@ final class SqlFlowScanner {
 
     static final int MAX_INSTRUCTIONS = 20_000;
     private static final int MAX_DEPTH = 40;
-    private static final long MAX_FRAME_SLOTS = 10_000_000L;
+    static final long MAX_FRAME_SLOTS = 10_000_000L;
     private static final int MAX_STEPS = 2_000_000;
     private static final int MAX_CALL_FLOWS_PER_CLASS = 20_000;
     private static final int MAX_FIELD_ROUNDS = 4;

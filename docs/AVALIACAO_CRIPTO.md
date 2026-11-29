@@ -1,0 +1,80 @@
+# Avaliação dos achados de criptografia fraca, aleatoriedade, segredo fixo e cookie
+
+Objetivo: medir, com conjuntos que têm gabarito próprio, o que os quatro achados do ADR 0021 acertam e erram:
+`WEAK_CRYPTO_CANDIDATE`, `WEAK_RANDOM_CANDIDATE`, `HARDCODED_SECRET_CANDIDATE` e `INSECURE_COOKIE_CANDIDATE`. Nenhum
+rótulo é meu. Os números vêm de execuções reais; não há promessa de que valham para outro código.
+
+## Como reproduzir
+
+1. OWASP Benchmark 1.2 e seu `expectedresults-1.2.csv`, compilados e empacotados como na `docs/AVALIACAO_SQLI.md`.
+   `nexus analyze bm-classes.jar --out saida --format json` e, por categoria:
+   `python scripts/owasp_benchmark_eval.py expectedresults-1.2.csv saida/nexus-report.json crypto`
+   (também `hash`, `weakrand` e `securecookie`; cada categoria usa o achado correspondente).
+2. Juliet Java 1.3 (domínio público): extrair do zip os CWE 259, 321, 327, 328, 338, 614, 759 e 760 com
+   `testcasesupport` e a pasta `lib`, compilar com `-proc:none`, empacotar as classes e rodar
+   `python scripts/security_eval.py saida/nexus-report.json`. A unidade é a família de um caso (arquivos `a`, `b`, ...
+   e `_bad`/`_good*` de um mesmo número); acerto = famílias com achado em `bad*`, falso positivo = famílias com
+   achado em `good*` entre as que têm variante boa.
+3. Tudo fora deste repositório. Nada do artefato analisado é executado.
+
+## Primeira leitura (antes de qualquer ajuste)
+
+| Conjunto | Acerto | Falso positivo |
+|---|---|---|
+| Benchmark `crypto` | 130 de 130 | 0 de 116 |
+| Benchmark `hash` | 89 de 129 (69,0%) | 0 de 107 |
+| Benchmark `weakrand` | 218 de 218 | 0 de 275 |
+| Benchmark `securecookie` | 36 de 36 | 0 de 31 |
+| Juliet CWE-327 (DES, 3DES) | 34 de 34 | 34 de 34 |
+| Juliet CWE-328 (MD2, MD5, SHA-1) | 51 de 51 | 0 de 51 |
+| Juliet CWE-338 (`Math`, `util`) | 34 de 34 | 0 de 34 |
+| Juliet CWE-259 `driverManager` | 10 de 37 | 0 |
+| Juliet CWE-259 `kerberosKey` e `passwordAuth` | 0 de 37 cada | 0 |
+| Juliet CWE-321 | 10 de 37 | 0 |
+| Juliet CWE-614 | 0 de 17 | 0 |
+
+## O que cada desvio é
+
+- **Benchmark `hash` (40 perdidos).** O algoritmo vem de `benchmark.properties` (`hashAlg1=MD5`) e o bytecode só
+  mostra o valor padrão (`SHA512`). O detector só vê algoritmo constante, como diz o próprio achado.
+- **Juliet CWE-327 (falso positivo de 100%).** O caso bom usa `Cipher.getInstance("AES")`. Sem modo, o Java usa
+  `AES/ECB/PKCS5Padding`, então a regra do ADR 0021 acusa. O gabarito do Juliet diz que é seguro. Mantive a regra
+  (é ECB de fato) e registro a discordância: esse é o único falso positivo do Juliet.
+- **Juliet CWE-614.** O caso ruim nunca chama `setSecure`; o ADR 0021 deixou isso fora do primeiro corte.
+- **Juliet CWE-259 `passwordAuth` e `kerberosKey`.** `PasswordAuthentication` e `KerberosKey` não eram destinos.
+
+## O que mudei depois de ver o resultado (o Juliet virou conjunto de ajuste)
+
+1. `PasswordAuthentication` (argumento 1) e `KerberosKey` (argumento 1) entraram como destinos de senha.
+2. Uma constante que chega ao argumento **por algum caminho** conta, e não só quando todos os caminhos são
+   constantes: `if (flag) { senha = "x"; } else { senha = null; }` escondia o segredo.
+
+Resultado depois disso: CWE-259 e CWE-321 foram a 18 de 37 por tipo (falso positivo 0). Os 19 restantes passam o valor
+entre classes, campos, coleções e objetos serializados; seguir esses casos exige fluxo de dados e ficou fora.
+
+Total no Juliet: acerto 191 de 284 famílias (67,3%) e falso positivo 34 de 284 (12,0%, todos CWE-327).
+
+## Revisão independente e correções
+
+Um revisor que só leu o código confirmou quatro defeitos, corrigidos com teste: trabalho sem limite na resolução de
+constantes (explosão com ramos em cadeia; agora há orçamento de passos por método), falta de guarda de memória para
+métodos com quadros enormes, falso positivo em `RSA/ECB/...` (cifra assimétrica não tem modo ECB) e texto do algoritmo
+e número de achados sem teto (64 caracteres e 1.000 por classe). Métodos pulados passaram a entrar na contagem de
+`SQL_FLOW_SKIPPED`. Os números acima foram repetidos depois das correções e não mudaram (a correção de RSA/ECB tirou
+1 achado do Benchmark, sem efeito nas categorias).
+
+## Outras verificações
+
+- SQL inalterado: Benchmark 0,425 (acerto 53,3%, falso positivo 10,8%) e Juliet CWE-89 0,745 (falso positivo 0,0%).
+- O valor de um segredo nunca sai do analisador: só o comprimento (`constantLength`) e `valueRedacted`. Um teste procura
+  o valor no JSON, no Markdown, nos achados e nos diagnósticos.
+
+## Limites
+
+- Só vê constante no próprio método (literal, `getBytes`/`toCharArray` de literal, variável local); não segue campo,
+  parâmetro, retorno de outro método, arquivo de propriedades nem variável de ambiente.
+- `WEAK_RANDOM_CANDIDATE` não sabe se o número protege algo. No Benchmark todo uso de `java.util.Random` é rotulado
+  como vulnerável; em código real isso tende a gerar falsos positivos e só a medição em código real mostrará quantos.
+- Cookie sem chamada a `setSecure`, `TrustManager` e `HostnameVerifier` permissivos, tamanho de chave, IV fixo e sal
+  previsível não são cobertos.
+- Medição em código real (Security Shepherd, WebGoat) **ainda não feita**: é o critério A05 do ADR 0021.

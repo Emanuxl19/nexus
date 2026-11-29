@@ -186,6 +186,10 @@ public final class MarkdownExporter {
             case Finding.SQL_INJECTION_CANDIDATE -> text(value.get("sink")) + " " + text(value.get("construction"));
             case Finding.QUERY_ANNOTATION -> text(value.get("annotation")) + " " + text(value.get("query"));
             case Finding.TRANSACTIONAL_ANNOTATION -> text(value.get("annotation"));
+            case Finding.WEAK_CRYPTO_CANDIDATE, Finding.WEAK_RANDOM_CANDIDATE, Finding.INSECURE_COOKIE_CANDIDATE ->
+                    text(value.get("api"));
+            case Finding.HARDCODED_SECRET_CANDIDATE -> text(value.get("api")) + " (value redacted, "
+                    + text(value.get("constantLength")) + " characters)";
             default -> text(value.get("owner")) + "#" + text(value.get("name")) + text(value.get("descriptor"));
         };
     }

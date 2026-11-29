@@ -2,7 +2,9 @@
 
 Usage: owasp_benchmark_eval.py <expectedresults-1.2.csv> <nexus-report.json> [category]
 
-A test counts as flagged when the report has a SQL_INJECTION_CANDIDATE whose evidence class is that test.
+A test counts as flagged when the report has a finding of the category's kind (SQL_INJECTION_CANDIDATE for sqli,
+WEAK_CRYPTO_CANDIDATE for crypto and hash, WEAK_RANDOM_CANDIDATE for weakrand, INSECURE_COOKIE_CANDIDATE for
+securecookie) whose evidence class is that test.
 Score = true positive rate - false positive rate, as defined by the OWASP Benchmark. Standard library only.
 The Benchmark itself is GPL-2.0 test data: keep it outside this repository.
 """
@@ -10,6 +12,14 @@ The Benchmark itself is GPL-2.0 test data: keep it outside this repository.
 import csv
 import json
 import sys
+
+
+KIND_BY_CATEGORY = {
+    "crypto": "WEAK_CRYPTO_CANDIDATE",
+    "hash": "WEAK_CRYPTO_CANDIDATE",
+    "weakrand": "WEAK_RANDOM_CANDIDATE",
+    "securecookie": "INSECURE_COOKIE_CANDIDATE",
+}
 
 
 def load_expected(path, category):
@@ -23,12 +33,12 @@ def load_expected(path, category):
     return expected
 
 
-def load_flagged(path):
+def load_flagged(path, kind):
     with open(path, encoding="utf-8") as handle:
         report = json.load(handle)
     flagged = set()
     for finding in report["findings"]:
-        if finding["kind"] != "SQL_INJECTION_CANDIDATE":
+        if finding["kind"] != kind:
             continue
         for evidence in finding["evidence"]:
             flagged.add(evidence["className"].rsplit(".", 1)[-1])
@@ -41,7 +51,7 @@ def main(argv):
         return 2
     category = argv[3] if len(argv) > 3 else "sqli"
     expected = load_expected(argv[1], category)
-    flagged, report = load_flagged(argv[2])
+    flagged, report = load_flagged(argv[2], KIND_BY_CATEGORY.get(category, "SQL_INJECTION_CANDIDATE"))
     present = {c["name"].rsplit(".", 1)[-1] for c in report["classes"]}
     missing = sorted(set(expected) - present)
     tp = sum(1 for t, real in expected.items() if real and t in flagged)

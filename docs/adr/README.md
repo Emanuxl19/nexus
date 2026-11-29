@@ -25,4 +25,4 @@ Um registro não é editado depois de aceito; uma decisão nova que o substitua 
 | [0018](0018-split-e-fontes-de-upload.md) | `String.split` e fontes de upload | 29/11/2026 |
 | [0019](0019-texto-decodificado-de-bytes-e-get-de-qualquer-dono.md) | Texto decodificado de bytes e `get(Object)` de qualquer dono | 29/11/2026 |
 | [0020](0020-regras-de-fluxo-configuraveis.md) | Regras de fluxo configuráveis | 29/11/2026 |
-| [0021](0021-segredos-fixos-e-criptografia-fraca.md) | Segredos fixos e criptografia fraca (proposta) | 29/11/2026 |
+| [0021](0021-segredos-fixos-e-criptografia-fraca.md) | Segredos fixos e criptografia fraca | 29/11/2026 |

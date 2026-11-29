@@ -1,6 +1,6 @@
 # 0021. Segredos fixos e criptografia fraca
 
-Data: 29/11/2026. Estado: proposta (a ser aceita depois da medição). Segue o roteiro do ADR 0020.
+Data: 29/11/2026. Estado: aceita para o primeiro corte; a medição em código real (A05) continua pendente. Segue o roteiro do ADR 0020.
 
 ## Contexto
 
@@ -50,3 +50,10 @@ detectores. Qualquer ajuste feito depois de ver o resultado fica declarado, e os
 | A05 | Medição em código real, rotulado às cegas, publicada com os limites do rotulador | idem |
 | A06 | O resultado sem esses detectores nas demais análises não muda (Benchmark SQL 0,425, Juliet SQL 0,745) | rodadas |
 | A07 | Esteira: revisão independente de leitura, PIT e gate | execução |
+
+## Resultado do primeiro corte (29/11/2026)
+
+Implementado e medido em `docs/AVALIACAO_CRIPTO.md`. Dois ajustes depois da primeira leitura, ambos declarados lá:
+`PasswordAuthentication` e `KerberosKey` como destinos de senha, e constante por algum caminho (não só por todos).
+A03 e A06 verificados; A02 por teste que procura o valor em JSON, Markdown, achados e diagnósticos; A07 com revisão
+independente (quatro defeitos corrigidos). A05 (código real rotulado às cegas) fica para a próxima etapa.

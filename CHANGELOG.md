@@ -7,6 +7,7 @@ JSON (`schemaVersion`) é independente do número da versão da ferramenta.
 
 ### Novo
 
+- **Segredos fixos e criptografia fraca (candidatos).** Achados `WEAK_CRYPTO_CANDIDATE`, `WEAK_RANDOM_CANDIDATE`, `HARDCODED_SECRET_CANDIDATE` e `INSECURE_COOKIE_CANDIDATE` (status `INFERRED`, ADR 0021) para algoritmo constante fraco, `java.util.Random`/`Math.random`, senha ou chave escrita no código e `Cookie.setSecure(false)`. O valor do segredo nunca vai ao relatório, só o comprimento. No OWASP Benchmark: `crypto` 130 de 130, `weakrand` 218 de 218, `securecookie` 36 de 36 e `hash` 89 de 129, sem falso positivo; no Juliet: 67,3% de acerto e 12,0% de falso positivo (todos o `AES` sem modo, que o Juliet rotula como seguro). Detalhes e limites em `docs/AVALIACAO_CRIPTO.md`; script `scripts/security_eval.py`. Medição em código real ainda pendente.
 - **Regras de fluxo.** `--flow-rules <arquivo>` (JSON, ADR 0020) declara entradas, destinos de SQL e propagadores do projeto; o relatório registra `FLOW_RULES_APPLIED` com o SHA-256 do arquivo.
 - **Candidatos a SQL Injection.** Achado `SQL_INJECTION_CANDIDATE` (status `INFERRED`) quando um texto montado a
   partir de parâmetro ou de API de leitura de entrada chega ao SQL de uma chamada de banco dentro do mesmo método.

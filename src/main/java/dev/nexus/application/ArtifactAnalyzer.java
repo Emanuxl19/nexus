@@ -6,6 +6,7 @@ import dev.nexus.analysis.DependencyAnalyzer;
 import dev.nexus.analysis.EndpointAnalyzer;
 import dev.nexus.analysis.FindingFactory;
 import dev.nexus.analysis.IndicatorAnalyzer;
+import dev.nexus.analysis.SecurityObservationAnalyzer;
 import dev.nexus.analysis.SqlInjectionAnalyzer;
 import dev.nexus.analysis.SqlText;
 import dev.nexus.archive.ArchiveScan;
@@ -27,6 +28,7 @@ import dev.nexus.domain.ArtifactLayout;
 import dev.nexus.domain.CallEdge;
 import dev.nexus.domain.CallSite;
 import dev.nexus.domain.ClassInfo;
+import dev.nexus.domain.SecurityObservation;
 import dev.nexus.domain.SqlFlow;
 import dev.nexus.domain.ClassOrigin;
 import dev.nexus.domain.Dependency;
@@ -302,12 +304,14 @@ public final class ArtifactAnalyzer {
         List<CallSite> callSites = new ArrayList<>();
         List<StringConstant> strings = new ArrayList<>();
         List<SqlFlow> sqlFlows = new ArrayList<>();
+        List<SecurityObservation> observations = new ArrayList<>();
         int flowSkipped = 0;
         for (ParsedClass item : SqlFlowPass.complete(parsed)) {
             classes.add(item.info());
             callSites.addAll(item.callSites());
             strings.addAll(item.strings());
             sqlFlows.addAll(item.sqlFlows());
+            observations.addAll(item.observations());
             flowSkipped += item.flowMethodsSkipped();
         }
         classes.sort(Comparator.comparing(ClassInfo::entry));
@@ -320,9 +324,10 @@ public final class ArtifactAnalyzer {
         findings.addAll(new EndpointAnalyzer().analyze(classes, index, callEdges, factory, log));
         findings.addAll(new IndicatorAnalyzer().analyze(classes, callEdges, strings, factory));
         findings.addAll(new SqlInjectionAnalyzer().analyze(sqlFlows, factory));
+        findings.addAll(new SecurityObservationAnalyzer().analyze(observations, factory));
         if (flowSkipped > 0) {
-            log.warning("SQL_FLOW_SKIPPED", flowSkipped + " methods were not analysed for SQL data flow (too large"
-                    + " or not analysable)", null);
+            log.warning("SQL_FLOW_SKIPPED", flowSkipped + " methods were not analysed for SQL data flow or security"
+                    + " patterns (too large, too much work or not analysable)", null);
         }
         findings.sort(FINDING_ORDER);
 

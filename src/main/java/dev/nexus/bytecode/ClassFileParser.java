@@ -135,6 +135,10 @@ public final class ClassFileParser {
             if (origin == ClassOrigin.LIBRARY) {
                 return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings));
             }
+            return scanFlows(bytes, info).withObservations(SecurityScanner.scan(bytes, entry));
+        }
+
+        private ParsedClass scanFlows(byte[] bytes, ClassInfo info) {
             SqlFlowScanner scanner = new SqlFlowScanner(rules);
             SqlFlowScanner.Prepared prepared = scanner.prepare(bytes);
             if (!prepared.hasSinks()) {
