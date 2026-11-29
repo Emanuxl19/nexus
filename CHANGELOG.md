@@ -7,6 +7,7 @@ JSON (`schemaVersion`) é independente do número da versão da ferramenta.
 
 ### Novo
 
+- **Regras de fluxo.** `--flow-rules <arquivo>` (JSON, ADR 0020) declara entradas, destinos de SQL e propagadores do projeto; o relatório registra `FLOW_RULES_APPLIED` com o SHA-256 do arquivo.
 - **Candidatos a SQL Injection.** Achado `SQL_INJECTION_CANDIDATE` (status `INFERRED`) quando um texto montado a
   partir de parâmetro ou de API de leitura de entrada chega ao SQL de uma chamada de banco dentro do mesmo método.
   Poda ramos impossíveis decididos por constantes inteiras e segue métodos auxiliares de um nível (resumos de retorno), leituras de `Map`/`List`/`Enumeration` e índice de

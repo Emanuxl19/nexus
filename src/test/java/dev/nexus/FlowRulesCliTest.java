@@ -91,7 +91,37 @@ class FlowRulesCliTest {
         assertTrue(hasDiagnostic(with, "FLOW_RULES_APPLIED"));
         String text = with.toString();
         assertFalse(text.contains("rules.json"));
+        String message = "";
+        for (JsonNode diagnostic : with.get("diagnostics")) {
+            if (diagnostic.get("code").asText().equals("FLOW_RULES_APPLIED")) {
+                message = diagnostic.get("message").asText();
+            }
+        }
+        assertTrue(message.matches("1 input, 0 sink and 0 propagator rules from a file with SHA-256 [0-9a-f]{64}"),
+                message);
         assertFalse(text.contains(temp.toString().replace("\\", "\\\\")));
+    }
+
+    @Test
+    void aClassFileIsAnalysedWithTheRulesAndAnEmptyRulesFileAddsNoDiagnostic() throws Exception {
+        byte[] bytes = SqlFlowRulesTest.generate("(Ljava/sql/Statement;Lx/Web;)V", m -> {
+            m.visitVarInsn(Opcodes.ALOAD, 0);
+            m.visitVarInsn(Opcodes.ALOAD, 1);
+            m.visitLdcInsn("a");
+            m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "x/Web", "param", "(Ljava/lang/String;)Ljava/lang/String;", false);
+            m.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/sql/Statement", "execute", "(Ljava/lang/String;)Z", true);
+            m.visitInsn(Opcodes.POP);
+        });
+        Path classFile = Fixtures.write(temp.resolve("cls"), "Gen.class", bytes);
+        Path rules = Files.writeString(temp.resolve("r.json"),
+                "{\"version\": 1, \"inputs\": [{\"owner\": \"x.Web\", \"methods\": [\"param\"]}]}");
+        JsonNode with = analyze(classFile, "cwith", "--flow-rules", rules.toString());
+        assertEquals(1, sqlFindings(with));
+        assertTrue(hasDiagnostic(with, "FLOW_RULES_APPLIED"));
+        Path empty = Files.writeString(temp.resolve("empty.json"), "{\"version\": 1}");
+        JsonNode none = analyze(classFile, "cnone", "--flow-rules", empty.toString());
+        assertEquals(0, sqlFindings(none));
+        assertFalse(hasDiagnostic(none, "FLOW_RULES_APPLIED"));
     }
 
     @Test

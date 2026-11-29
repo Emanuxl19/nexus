@@ -97,6 +97,11 @@ public final class ArtifactAnalyzer {
         AnalysisLimits limits = options.limits();
         Deadline deadline = Deadline.startingNow(limits.timeBudgetMillis());
         DiagnosticLog log = new DiagnosticLog(limits.maxDiagnostics());
+        if (!flowRules.isEmpty()) {
+            log.info("FLOW_RULES_APPLIED", flowRules.inputs().size() + " input, " + flowRules.sinks().size()
+                    + " sink and " + flowRules.propagators().size() + " propagator rules from a file with SHA-256 "
+                    + flowRules.fingerprint(), null);
+        }
 
         long size = validate(file, limits);
         byte[] head = readHead(file);
@@ -318,11 +323,6 @@ public final class ArtifactAnalyzer {
         if (flowSkipped > 0) {
             log.warning("SQL_FLOW_SKIPPED", flowSkipped + " methods were not analysed for SQL data flow (too large"
                     + " or not analysable)", null);
-        }
-        if (!flowRules.isEmpty()) {
-            log.info("FLOW_RULES_APPLIED", flowRules.inputs().size() + " input, " + flowRules.sinks().size()
-                    + " sink and " + flowRules.propagators().size() + " propagator rules from a file with SHA-256 "
-                    + flowRules.fingerprint(), null);
         }
         findings.sort(FINDING_ORDER);
 

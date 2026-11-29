@@ -103,6 +103,7 @@ class SqlFlowRulesTest {
         assertEquals(List.of(), flows(dbCall(true), FlowRules.none()));
         assertEquals(1, flows(dbCall(true), sink(null)).size());
         assertEquals(List.of(), flows(dbCall(false), sink(null)));
+        assertEquals(1, flows(dbCall(false), sink(1)).size());
     }
 
     @Test
@@ -115,6 +116,8 @@ class SqlFlowRulesTest {
     @Test
     void anIndexBeyondTheArgumentsOfTheCallIsNotASink() {
         assertEquals(List.of(), flows(dbCall(true), sink(5)));
+        assertEquals(List.of(), flows(dbCall(true), sink(2)));
+        assertEquals(1, flows(dbCall(false), sink(1)).size());
     }
 
     @Test
@@ -137,5 +140,79 @@ class SqlFlowRulesTest {
         FlowRules other = new FlowRules(List.of(new FlowRules.InputRule("x.Web", Set.of("other"), "INPUT_API"),
                 new FlowRules.InputRule("x.Else", Set.of("param"), "INPUT_API")), List.of(), List.of(), null);
         assertEquals(List.of(), flows(webInput(), other));
+        assertEquals(1, flows(webInput(), inputs("INPUT_API")).size());
+    }
+
+    /** {@code wrap(Web)} returns {@code web.param("a")}; {@code m(Statement, Web)} executes {@code wrap(web)}. */
+    private static byte[] wrapped() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "x/Gen", null, "java/lang/Object", null);
+        MethodVisitor wrap = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "wrap",
+                "(Lx/Web;)" + STRING, null, null);
+        wrap.visitCode();
+        wrap.visitVarInsn(Opcodes.ALOAD, 0);
+        wrap.visitLdcInsn("a");
+        wrap.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "x/Web", "param", "(" + STRING + ")" + STRING, false);
+        wrap.visitInsn(Opcodes.ARETURN);
+        wrap.visitMaxs(0, 0);
+        wrap.visitEnd();
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "m",
+                "(Ljava/sql/Statement;Lx/Web;)V", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC, "x/Gen", "wrap", "(Lx/Web;)" + STRING, false);
+        m.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/sql/Statement", "execute", "(" + STRING + ")Z", true);
+        m.visitInsn(Opcodes.POP);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    @Test
+    void aDeclaredInputIsFollowedThroughAReturnedValue() {
+        assertEquals(List.of(), flows(wrapped(), FlowRules.none()));
+        List<SqlFlow> flows = flows(wrapped(), inputs("INPUT_API"));
+        assertEquals(1, flows.size());
+        assertEquals("m", flows.get(0).method().name());
+    }
+
+    /** {@code run(Db, String)} sends its text to a declared sink; {@code caller(Db, BufferedReader)} passes input. */
+    private static byte[] viaHelper() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "x/Gen", null, "java/lang/Object", null);
+        MethodVisitor run = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "run",
+                "(Lx/Db;" + STRING + ")V", null, null);
+        run.visitCode();
+        run.visitVarInsn(Opcodes.ALOAD, 0);
+        run.visitVarInsn(Opcodes.ALOAD, 1);
+        run.visitLdcInsn("k");
+        run.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "x/Db", "run", "(" + STRING + STRING + ")V", false);
+        run.visitInsn(Opcodes.RETURN);
+        run.visitMaxs(0, 0);
+        run.visitEnd();
+        MethodVisitor caller = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "caller",
+                "(Lx/Db;Ljava/io/BufferedReader;)V", null, new String[] {"java/io/IOException"});
+        caller.visitCode();
+        caller.visitVarInsn(Opcodes.ALOAD, 0);
+        caller.visitVarInsn(Opcodes.ALOAD, 1);
+        caller.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/io/BufferedReader", "readLine", "()" + STRING, false);
+        caller.visitMethodInsn(Opcodes.INVOKESTATIC, "x/Gen", "run", "(Lx/Db;" + STRING + ")V", false);
+        caller.visitInsn(Opcodes.RETURN);
+        caller.visitMaxs(0, 0);
+        caller.visitEnd();
+        writer.visitEnd();
+        return writer.toByteArray();
+    }
+
+    @Test
+    void aDeclaredSinkEntersTheSinkSummaryAndTheFindingMovesToTheCallerThatPassesInput() {
+        assertEquals(List.of(), flows(viaHelper(), FlowRules.none()));
+        List<SqlFlow> flows = flows(viaHelper(), sink(null));
+        assertEquals(1, flows.size());
+        assertEquals("caller", flows.get(0).method().name());
+        assertEquals(true, flows.get(0).viaHelper());
     }
 }

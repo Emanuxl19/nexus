@@ -47,8 +47,8 @@ public record FlowRules(List<InputRule> inputs, List<SinkRule> sinks, List<Propa
         public InputRule {
             owner = checkOwner(owner);
             methods = java.util.Collections.unmodifiableSet(new TreeSet<>(checkMethods(methods)));
-            if (!KINDS.contains(kind)) {
-                throw new IllegalArgumentException("kind must be one of " + new TreeSet<>(KINDS) + ": " + kind);
+            if (kind == null || !KINDS.contains(kind)) {
+                throw new IllegalArgumentException("kind must be one of " + new TreeSet<>(KINDS));
             }
         }
     }

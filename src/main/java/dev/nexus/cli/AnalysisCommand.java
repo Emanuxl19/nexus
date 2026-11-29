@@ -131,12 +131,18 @@ abstract class AnalysisCommand implements Callable<Integer> {
         }
     }
 
+    private FlowRules loadedRules;
+
     FlowRules flowRules() {
+        if (loadedRules != null) {
+            return loadedRules;
+        }
         if (flowRulesFile == null) {
             return FlowRules.none();
         }
         try {
-            return FlowRulesReader.read(flowRulesFile);
+            loadedRules = FlowRulesReader.read(flowRulesFile);
+            return loadedRules;
         } catch (IllegalArgumentException e) {
             throw new ParameterException(spec.commandLine(), "Invalid flow rules: " + e.getMessage());
         }

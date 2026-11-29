@@ -1,12 +1,13 @@
 package dev.nexus.infrastructure;
 
 import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.nexus.domain.FlowRules;
 import dev.nexus.domain.SqlFlow;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -35,12 +36,12 @@ public final class FlowRulesReader {
 
     /** @throws IllegalArgumentException with a message that names the problem, never the file content */
     public static FlowRules read(Path file) {
+        if (!Files.isRegularFile(file)) {
+            throw new IllegalArgumentException("the flow rules file is not a regular file");
+        }
         byte[] bytes;
-        try {
-            if (Files.size(file) > MAX_BYTES) {
-                throw new IllegalArgumentException("the flow rules file is larger than " + MAX_BYTES + " bytes");
-            }
-            bytes = Files.readAllBytes(file);
+        try (InputStream in = Files.newInputStream(file)) {
+            bytes = in.readNBytes(MAX_BYTES + 1);
         } catch (IOException e) {
             throw new IllegalArgumentException("the flow rules file cannot be read");
         }
@@ -55,7 +56,8 @@ public final class FlowRulesReader {
         try {
             ObjectMapper mapper = new ObjectMapper();
             mapper.enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
-            root = mapper.readTree(new String(bytes, StandardCharsets.UTF_8));
+            mapper.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+            root = mapper.readTree(bytes);
         } catch (IOException e) {
             throw new IllegalArgumentException("the flow rules file is not valid JSON");
         }
