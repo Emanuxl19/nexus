@@ -73,3 +73,24 @@ Por fonte, 116 de 185 famílias em todas as fontes agora reconhecidas, inclusive
 **Cuidado com o 0,0% de falsos positivos:** os métodos "good" do Juliet são simples (constantes e consultas parametrizadas). O Benchmark, que tem armadilhas mais variadas, mantém 10,8%. Os dois números juntos descrevem o analisador melhor do que qualquer um sozinho. O Juliet continua sendo um conjunto sintético: o risco de ajuste não desapareceu, só mudou de lugar, pois a correção foi motivada pelo que ele mostrou.
 
 **Depois do fluxo por campos da própria classe (ADR 0016),** Juliet: acerto de 57,7% para 59,6% (1.324 de 2.220), falsos positivos 0,0%; Benchmark inalterado (53,3% / 10,8%, 0,425). O ganho é pequeno porque só campos da mesma classe com fonte externa são seguidos; o Benchmark não usa campos.
+
+## Terceira medição: código real do WebGoat (29/11/2026)
+
+**Por quê.** Benchmark e Juliet são sintéticos e o analisador foi ajustado olhando para eles. O terceiro conjunto é código de aplicação escrito por pessoas, com framework próprio.
+
+**Como.** `WebGoat-Lessons` (branch `master`, 21/11/2016, GPL-2.0, fora do repositório) compilado com `javac` 21 contra os JARs do WebGoat 7.1 do Maven Central (`-proc:none`, nada do projeto é executado; duas classes `sun.misc.BASE64*` foram substituídas por stubs só para compilar). Ficaram de fora os módulos que não compilam ou duplicam classes (`lesson-converter`, `xxe`, `blind-script`, `http-only` e as pastas `instructor` repetidas). Os rótulos vieram de um agente separado que leu só o código-fonte, sem ver nenhuma saída do NEXUS: 98 chamadas de banco no escopo, 17 `VULNERABLE`, 74 `SAFE`, 7 `UNCLEAR` (excluídas da conta, por dependerem de configuração fora do código). Conferi à mão quatro dos rótulos `VULNERABLE` (`SqlNumericInjection`, `SqlStringInjection`, `BlindNumericSqlInjection`, `ThreadSafetyProblem`) e concordam. Pontuação: `scripts/webgoat_eval.py`.
+
+| Configuração | Acerto | Falso positivo | Pontuação |
+|---|---|---|---|
+| Só as lições (0 de 17; 1 de 74) | 0,0% | 1,4% | −0,014 |
+| Lições + `webgoat-container` (6 de 17; 1 de 74) | 35,3% | 1,4% | 0,339 |
+
+**O que mostrou.** O número é bem pior que no Benchmark (0,425) e no Juliet (0,596), como se temia:
+
+- As lições leem a entrada por um invólucro do próprio projeto (`ParameterParser.getRawParameter`), não por `HttpServletRequest`. Analisando só as lições, o invólucro é desconhecido e quase nada é achado. Com o container junto, os resumos de retorno o reconhecem, e o acerto sobe para 6 de 17.
+- Confirmado lendo o código: `getRawParameter(nome, padrão)` chama `getRawParameter(nome)`, ou seja, dois níveis de resumo de retorno, que o analisador não segue (limitação do ADR 0013). Explica `BlindNumericSqlInjection` e `BlindStringSqlInjection`.
+- **Defeito encontrado:** a coleta de campos do ADR 0016 não usa os resumos de retorno (`collectFieldSources` recebe um mapa vazio). Por isso um campo gravado com `getRawParameter(...)` não é seguido. Explica `SqlNumericInjection`, `SqlStringInjection` e `ThreadSafetyProblem`, e é um erro meu, não uma limitação aceita.
+- Prováveis, não verificadas uma a uma: `BackDoors` (valor passa por `String.split`), `MaliciousFileExecution` (nome do arquivo enviado, `FileItem.getName`) e `ChallengeScreen` (valor de cookie decodificado por método próprio).
+- O único falso positivo (`DefaultLessonAction.isAuthorized`) tem como hipótese uma chamada pelo tipo de uma subclasse, que a busca por dono simbólico não vê; não foi verificado.
+
+**Cuidados.** Um conjunto de 98 chamadas é pequeno: 6 de 17 tem intervalo largo. Os rótulos são de um único avaliador automático, com conferência manual de quatro casos. Como esta medição já apontou o defeito dos campos, corrigi-lo e medir de novo faz do conjunto um segundo conjunto de ajuste; o número acima, anterior a qualquer correção, é o que vale como medida independente.
