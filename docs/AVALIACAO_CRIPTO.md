@@ -69,6 +69,42 @@ e número de achados sem teto (64 caracteres e 1.000 por classe). Métodos pulad
 - O valor de um segredo nunca sai do analisador: só o comprimento (`constantLength`) e `valueRedacted`. Um teste procura
   o valor no JSON, no Markdown, nos achados e nos diagnósticos.
 
+## Código real, rótulos às cegas (primeira leitura)
+
+Security Shepherd (186 classes) e WebGoat atual (392 classes), compilados por inteiro porque os JARs antigos só traziam as
+classes de SQL. Um agente que só leu o fonte (sem ver o NEXUS) listou cada ocorrência de `getInstance` de criptografia,
+`Random`, segredo constante e `setSecure` e rotulou `VULN`, `SAFE` ou `UNCLEAR`: 27 linhas no Shepherd e 39 no WebGoat.
+Esses fontes já tinham sido usados para ajustar o SQL, mas não os detectores novos. Script `scripts/security_real_eval.py`.
+
+| Conjunto | Acerto (VULN achado) | Falso positivo (SAFE achado) | UNCLEAR |
+|---|---|---|---|
+| Security Shepherd | 2 de 5 | 0 de 19 | 3 (cookies) |
+| WebGoat atual | 7 de 20 | 4 de 19 | 0 |
+| Os dois | 9 de 25 (36%) | 4 de 38 (10,5%) | 3 |
+
+Por família no WebGoat: `WEAK_RANDOM` 6 de 6 vulneráveis e 4 falsos positivos (sorteio de palavra da lição, portão de
+probabilidade); `WEAK_CRYPTO` 1 de 4; `HARDCODED_SECRET` 0 de 9; `INSECURE_COOKIE` 0 de 1.
+
+Correção do pontuador depois de ver o resultado (declarada): o rotulador escreveu `(static init)` e `(constant)` onde o
+bytecode tem `<clinit>`; sem tratar isso, 4 vulneráveis de `Random` apareciam como perdidos. Um achado do NEXUS não tem
+linha rotulada (`Random` num lambda de `InsecureHmacValidator`): é falso positivo ou ocorrência que o rotulador omitiu.
+
+O que explica o que faltou:
+- **Segredo fixo (0 de 9 no WebGoat):** as constantes são comparadas com a entrada, guardam a chave de assinatura de JWT
+  (`signWith`) ou ficam em campos e interfaces. Nenhum desses é destino coberto (só `SecretKeySpec`, `PBEKeySpec`,
+  `KeyStore.load`, `DriverManager`, `PasswordAuthentication` e `KerberosKey`), e não há fluxo entre métodos.
+- **Criptografia (3 de 4 perdidos no WebGoat, 3 no Shepherd):** SHA-256 sem sal e com sal fixo para guardar senha, MD5
+  escrito à mão sem `getInstance`, e AES/CBC com IV zerado. O algoritmo é forte; o erro é o uso, que está fora do corte
+  (IV fixo e sal previsível estavam listados como fora de escopo).
+- **Cookie:** o JWT em cookie nunca chama `setSecure`, também fora do corte; os 3 `UNCLEAR` do Shepherd marcam `Secure`
+  só quando a URL é https.
+- **`java.util.Random`:** todos os usos de segurança foram achados, e os falsos positivos são exatamente o limite que o
+  achado declara (não se sabe se o número protege algo).
+
+Limites do rotulador: um agente, uma leitura, sem segunda opinião; no WebGoat não leu `MD5.java` nem os JWT que não
+apareceram nas buscas; deixou de fora `IDORLogin`, `VerboseErrorTask` e `NoOpPasswordEncoder` por julgamento.
+Rótulo de teste didático segue o que o código faz, não a intenção da lição. Os dois conjuntos passam a ser de ajuste.
+
 ## Limites
 
 - Só vê constante no próprio método (literal, `getBytes`/`toCharArray` de literal, variável local); não segue campo,
@@ -77,4 +113,5 @@ e número de achados sem teto (64 caracteres e 1.000 por classe). Métodos pulad
   como vulnerável; em código real isso tende a gerar falsos positivos e só a medição em código real mostrará quantos.
 - Cookie sem chamada a `setSecure`, `TrustManager` e `HostnameVerifier` permissivos, tamanho de chave, IV fixo e sal
   previsível não são cobertos.
-- Medição em código real (Security Shepherd, WebGoat) **ainda não feita**: é o critério A05 do ADR 0021.
+- A medição em código real é pequena (65 linhas rotuladas por um só leitor): os números dizem onde o corte falha, não
+  uma taxa estável.

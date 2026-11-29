@@ -1,6 +1,6 @@
 # 0021. Segredos fixos e criptografia fraca
 
-Data: 29/11/2026. Estado: aceita para o primeiro corte; a medição em código real (A05) continua pendente. Segue o roteiro do ADR 0020.
+Data: 29/11/2026. Estado: aceita para o primeiro corte; A05 medido em `docs/AVALIACAO_CRIPTO.md`. Segue o roteiro do ADR 0020.
 
 ## Contexto
 
@@ -56,4 +56,4 @@ detectores. Qualquer ajuste feito depois de ver o resultado fica declarado, e os
 Implementado e medido em `docs/AVALIACAO_CRIPTO.md`. Dois ajustes depois da primeira leitura, ambos declarados lá:
 `PasswordAuthentication` e `KerberosKey` como destinos de senha, e constante por algum caminho (não só por todos).
 A03 e A06 verificados; A02 por teste que procura o valor em JSON, Markdown, achados e diagnósticos; A07 com revisão
-independente (quatro defeitos corrigidos). A05 (código real rotulado às cegas) fica para a próxima etapa.
+independente (quatro defeitos corrigidos). A05: código real rotulado às cegas, 9 de 25 vulneráveis e 4 falsos positivos em 38 casos seguros; ver os limites no documento.

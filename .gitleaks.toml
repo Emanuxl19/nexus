@@ -13,3 +13,9 @@ description = "Resource path of a test fixture class, held in a constant whose n
 condition = "AND"
 paths = ['''^src/test/java/dev/nexus/testing/Fixtures\.java$''']
 regexes = ['''^fixtures/web/ContractApi$''']
+
+[[allowlists]]
+description = "Fake password in a test fixture that exists to be reported by the hard-coded secret detector"
+condition = "AND"
+paths = ['''^src/test/java/fixtures/security/WeakSpots\.java$''']
+regexes = ['''^fixture-secret-9f3a$''']
