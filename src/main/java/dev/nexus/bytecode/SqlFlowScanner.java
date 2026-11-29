@@ -22,6 +22,7 @@ import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.LineNumberNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 import org.objectweb.asm.tree.analysis.Analyzer;
 import org.objectweb.asm.tree.analysis.AnalyzerException;
@@ -80,8 +81,13 @@ final class SqlFlowScanner {
             Map.entry("java/util/Scanner", Set.of("nextLine", "next")));
 
     private static final Set<String> CONTAINER_READS = Set.of("java/util/Map.get", "java/util/List.get",
-            "java/util/Enumeration.nextElement", "java/util/Iterator.next", "java/lang/String.split");
+            "java/util/Enumeration.nextElement", "java/util/Iterator.next", "java/lang/String.split",
+            "java/lang/String.getBytes", "java/lang/String.toCharArray");
     private static final Set<String> PROPAGATORS = Set.of("java/net/URLDecoder.decode");
+    /** Decoders whose every argument, bytes included, carries over to the returned bytes. */
+    private static final Set<String> VALUE_PROPAGATORS = Set.of("org/apache/commons/codec/binary/Base64.decodeBase64",
+            "java/util/Base64$Decoder.decode", "sun/misc/BASE64Decoder.decodeBuffer");
+    private static final String MAP_GET_DESCRIPTOR = "(Ljava/lang/Object;)Ljava/lang/Object;";
     private static final Set<String> BUILDERS = Set.of("java/lang/StringBuilder", "java/lang/StringBuffer");
     private static final Set<String> PASS_THROUGH = Set.of("valueOf", "format", "formatted", "join", "trim",
             "strip", "toLowerCase", "toUpperCase", "replace", "replaceAll", "substring", "concat", "repeat");
@@ -642,6 +648,35 @@ final class SqlFlowScanner {
             } else if (insn.getOpcode() == Opcodes.AALOAD) {
                 Frame<SourceValue> frame = frames[index];
                 resolve(frame.getStack(frame.getStackSize() - 2), taint, seen, depth);
+            } else if (insn instanceof TypeInsnNode type && insn.getOpcode() == Opcodes.NEW
+                    && type.desc.equals("java/lang/String")) {
+                stringFromBytes(index, taint, seen, depth);
+            }
+        }
+
+        /**
+         * The text built by {@code new String(bytes, ...)} comes from its first argument. Finds the constructor call
+         * that initialises the object created at {@code newIndex}; the other arguments (charset, offsets) are not
+         * values of the text.
+         */
+        private void stringFromBytes(int newIndex, Taint taint, Set<Integer> seen, int depth) {
+            for (int i = 0; i < insns.length; i++) {
+                tick();
+                if (!(insns[i] instanceof MethodInsnNode call) || frames[i] == null
+                        || !call.owner.equals("java/lang/String") || !call.name.equals("<init>")) {
+                    continue;
+                }
+                Type[] args = Type.getArgumentTypes(call.desc);
+                if (args.length == 0) {
+                    continue;
+                }
+                Frame<SourceValue> frame = frames[i];
+                int top = frame.getStackSize();
+                Set<Integer> receiver = new HashSet<>();
+                collectOrigins(frame.getStack(top - args.length - 1), receiver, new HashSet<>(), 0, Opcodes.NEW, null);
+                if (receiver.contains(newIndex)) {
+                    resolve(frame.getStack(top - args.length), taint, seen, depth);
+                }
             }
         }
 
@@ -699,7 +734,16 @@ final class SqlFlowScanner {
                         depth);
                 return;
             }
-            if (CONTAINER_READS.contains(call.owner + "." + call.name)) {
+            if (VALUE_PROPAGATORS.contains(call.owner + "." + call.name)) {
+                Frame<SourceValue> frame = frames[index];
+                int base = frame.getStackSize() - Type.getArgumentTypes(call.desc).length;
+                for (int i = 0; i < Type.getArgumentTypes(call.desc).length; i++) {
+                    resolve(frame.getStack(base + i), taint, seen, depth);
+                }
+                return;
+            }
+            if (CONTAINER_READS.contains(call.owner + "." + call.name)
+                    || (call.name.equals("get") && call.desc.equals(MAP_GET_DESCRIPTOR))) {
                 Frame<SourceValue> frame = frames[index];
                 resolve(frame.getStack(frame.getStackSize() - Type.getArgumentTypes(call.desc).length - 1), taint,
                         seen, depth);

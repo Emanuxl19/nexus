@@ -28,6 +28,11 @@ with open(labels, encoding="utf-8", newline="") as handle:
 rep = json.load(open(report, encoding="utf-8"))
 findings = [x for x in rep["findings"] if x["kind"] == "SQL_INJECTION_CANDIDATE"]
 
+def outer(name):
+    """Simple name of the outermost class: nested and anonymous classes count for the class that contains them."""
+    return name.split(".")[-1].split("$")[0]
+
+
 def cls_of(subject):
     return subject.split("#")[0]
 
@@ -54,10 +59,18 @@ for r in rows:
     line = int(r["line"])
     cls = None
     # find the class name with package from the direct map by simple name
-    hit = [k for k in direct if k[0].split(".")[-1] == r["class"] and k[1] == line]
+    hit = [k for k in direct if outer(k[0]) == r["class"] and k[1] == line]
     # a helper-reported finding counts for a sink method when that method is the finding's sink
-    helper_hit = [s for s in via if s.split("#")[0].split(".")[-1] == r["class"] and s.split("#")[1] == r["method"]]
-    flagged = bool(hit) or bool(helper_hit)
+    helper_hit = [s for s in via if outer(s.split("#")[0]) == r["class"] and s.split("#")[1] == r["method"]]
+    # A finding reported at the caller of a helper names the helper method, not the sink line. When the helper has a
+    # VULNERABLE row, the finding is credited to that row only; it is held against a SAFE row only when the helper
+    # has no VULNERABLE row.
+    method_has_vulnerable = any(x["label"] == "VULNERABLE" for x in sink_methods[(r["class"], r["method"])])
+    # A VULNERABLE row also counts when the labeller wrote the helper's name in the chain of hops that reaches the sink.
+    chained = label == "VULNERABLE" and any(
+        outer(s.split("#")[0]) == r["class"] and s.split("#")[1] in r["hops_or_pattern"] for s in via)
+    helper_counts = (bool(helper_hit) and (label == "VULNERABLE" or not method_has_vulnerable)) or chained
+    flagged = bool(hit) or helper_counts
     if label == "UNCLEAR":
         unclear += 1
         detail.append((label, flagged, r["class"], r["method"], line))

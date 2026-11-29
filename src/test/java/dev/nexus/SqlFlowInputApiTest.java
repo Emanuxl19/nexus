@@ -88,4 +88,96 @@ class SqlFlowInputApiTest {
     void aFileNameOfALocalFileIsNotAnInput() {
         assertEquals(0, flowsFromCall("java/io/File", "getName", false).size());
     }
+
+    /** {@code m(Statement st, BufferedReader reader)} executes the text that {@code text} leaves on the stack. */
+    private static List<SqlFlow> flowsFromText(java.util.function.Consumer<MethodVisitor> text) {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "x/Gen", null, "java/lang/Object", null);
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "m",
+                "(Ljava/sql/Statement;Ljava/io/BufferedReader;)V", null,
+                new String[] {"java/io/IOException", "java/sql/SQLException"});
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        text.accept(m);
+        m.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/sql/Statement", "execute", "(Ljava/lang/String;)Z", true);
+        m.visitInsn(Opcodes.POP);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        writer.visitEnd();
+        return flows(writer.toByteArray(), "x/Gen");
+    }
+
+    private static void readLine(MethodVisitor m) {
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/io/BufferedReader", "readLine", "()Ljava/lang/String;", false);
+    }
+
+    /** Pushes {@code new String(<bytes>, "UTF-8")}, where {@code bytes} pushes the byte array. */
+    private static java.util.function.Consumer<MethodVisitor> newString(
+            java.util.function.Consumer<MethodVisitor> bytes) {
+        return m -> {
+            m.visitTypeInsn(Opcodes.NEW, "java/lang/String");
+            m.visitInsn(Opcodes.DUP);
+            bytes.accept(m);
+            m.visitLdcInsn("UTF-8");
+            m.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/String", "<init>", "([BLjava/lang/String;)V", false);
+        };
+    }
+
+    @Test
+    void textDecodedFromBase64BytesKeepsTheInput() {
+        List<SqlFlow> commons = flowsFromText(newString(m -> {
+            readLine(m);
+            m.visitMethodInsn(Opcodes.INVOKESTATIC, "org/apache/commons/codec/binary/Base64", "decodeBase64",
+                    "(Ljava/lang/String;)[B", false);
+        }));
+        assertEquals(1, commons.size());
+        assertEquals("INPUT_API", commons.get(0).sources().get(0).kind());
+        List<SqlFlow> jdk = flowsFromText(newString(m -> {
+            m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/util/Base64", "getDecoder", "()Ljava/util/Base64$Decoder;",
+                    false);
+            readLine(m);
+            m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/util/Base64$Decoder", "decode", "(Ljava/lang/String;)[B",
+                    false);
+        }));
+        assertEquals(1, jdk.size());
+        assertEquals(List.of(), flowsFromText(newString(m -> {
+            m.visitInsn(Opcodes.ICONST_0);
+            m.visitIntInsn(Opcodes.NEWARRAY, Opcodes.T_BYTE);
+        })));
+    }
+
+    @Test
+    void textBuiltFromTheBytesOfAnInputStringKeepsTheInputButTheCharsetIsNotAFragment() {
+        List<SqlFlow> flows = flowsFromText(newString(m -> {
+            readLine(m);
+            m.visitMethodInsn(Opcodes.INVOKEVIRTUAL, "java/lang/String", "getBytes", "()[B", false);
+        }));
+        assertEquals(1, flows.size());
+        assertEquals(false, flows.get(0).fragments().contains("UTF-8"));
+    }
+
+    @Test
+    void aMapStyleGetOnAnyOwnerCarriesTheReceiverOrigin() {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS | ClassWriter.COMPUTE_FRAMES);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "x/Gen", null, "java/lang/Object", null);
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "m",
+                "(Ljava/sql/Statement;Lx/Headers;)V", null, new String[] {"java/sql/SQLException"});
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        m.visitLdcInsn("kid");
+        m.visitMethodInsn(Opcodes.INVOKEINTERFACE, "x/Headers", "get", "(Ljava/lang/Object;)Ljava/lang/Object;", true);
+        m.visitTypeInsn(Opcodes.CHECKCAST, "java/lang/String");
+        m.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/sql/Statement", "execute", "(Ljava/lang/String;)Z", true);
+        m.visitInsn(Opcodes.POP);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        writer.visitEnd();
+        List<SqlFlow> flows = flows(writer.toByteArray(), "x/Gen");
+        assertEquals(1, flows.size());
+        assertEquals("PARAMETER", flows.get(0).sources().get(0).kind());
+    }
 }
