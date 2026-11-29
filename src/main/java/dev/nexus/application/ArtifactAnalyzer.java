@@ -32,6 +32,7 @@ import dev.nexus.domain.ClassOrigin;
 import dev.nexus.domain.Dependency;
 import dev.nexus.domain.ExternalPackage;
 import dev.nexus.domain.Finding;
+import dev.nexus.domain.FlowRules;
 import dev.nexus.domain.StringConstant;
 import dev.nexus.infrastructure.Deadline;
 import dev.nexus.infrastructure.DiagnosticLog;
@@ -79,8 +80,18 @@ public final class ArtifactAnalyzer {
     private record Candidate(String path, String logicalPath, EntryKind kind, Integer release, ParsedClass parsed) {
     }
 
-    private final ClassFileParser parser = new ClassFileParser();
+    private final FlowRules flowRules;
+    private final ClassFileParser parser;
     private final ArchiveScanner scanner = new ArchiveScanner();
+
+    public ArtifactAnalyzer() {
+        this(FlowRules.none());
+    }
+
+    public ArtifactAnalyzer(FlowRules flowRules) {
+        this.flowRules = flowRules;
+        this.parser = new ClassFileParser(flowRules);
+    }
 
     public AnalysisResult analyze(Path file, AnalysisOptions options) {
         AnalysisLimits limits = options.limits();
@@ -307,6 +318,11 @@ public final class ArtifactAnalyzer {
         if (flowSkipped > 0) {
             log.warning("SQL_FLOW_SKIPPED", flowSkipped + " methods were not analysed for SQL data flow (too large"
                     + " or not analysable)", null);
+        }
+        if (!flowRules.isEmpty()) {
+            log.info("FLOW_RULES_APPLIED", flowRules.inputs().size() + " input, " + flowRules.sinks().size()
+                    + " sink and " + flowRules.propagators().size() + " propagator rules from a file with SHA-256 "
+                    + flowRules.fingerprint(), null);
         }
         findings.sort(FINDING_ORDER);
 

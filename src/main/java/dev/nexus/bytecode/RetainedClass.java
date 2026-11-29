@@ -1,5 +1,6 @@
 package dev.nexus.bytecode;
 
+import dev.nexus.domain.FlowRules;
 import java.util.Map;
 
 /**
@@ -10,17 +11,19 @@ public final class RetainedClass {
 
     private final byte[] bytes;
     private final String entry;
+    private final FlowRules rules;
 
-    RetainedClass(byte[] bytes, String entry) {
+    RetainedClass(byte[] bytes, String entry, FlowRules rules) {
+        this.rules = rules;
         this.bytes = bytes.clone();
         this.entry = entry;
     }
 
     SqlFlowScanner.Resummary resummarize(Map<String, ReturnSummary> known, java.util.Set<String> changed) {
-        return new SqlFlowScanner().resummarize(bytes, known, changed);
+        return new SqlFlowScanner(rules).resummarize(bytes, known, changed);
     }
 
     SqlFlowScanner.Result scan(Map<String, ReturnSummary> summaries) {
-        return new SqlFlowScanner().scan(bytes, entry, summaries);
+        return new SqlFlowScanner(rules).scan(bytes, entry, summaries);
     }
 }

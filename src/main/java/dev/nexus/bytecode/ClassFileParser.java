@@ -5,6 +5,7 @@ import dev.nexus.domain.Bootstrap;
 import dev.nexus.domain.CallSite;
 import dev.nexus.domain.ClassInfo;
 import dev.nexus.domain.ClassOrigin;
+import dev.nexus.domain.FlowRules;
 import dev.nexus.domain.EnumConstant;
 import dev.nexus.domain.FieldInfo;
 import dev.nexus.domain.MethodId;
@@ -37,6 +38,16 @@ import org.objectweb.asm.Type;
 public final class ClassFileParser {
 
     private static final int API = Opcodes.ASM9;
+
+    private final FlowRules rules;
+
+    public ClassFileParser() {
+        this(FlowRules.none());
+    }
+
+    public ClassFileParser(FlowRules rules) {
+        this.rules = rules;
+    }
     private static final int MAX_ANNOTATION_DEPTH = 16;
 
     /**
@@ -53,7 +64,7 @@ public final class ClassFileParser {
         }
         int major = ((bytes[6] & 0xFF) << 8) | (bytes[7] & 0xFF);
         try {
-            ClassCollector collector = new ClassCollector(entry, origin, release, retainString, budget);
+            ClassCollector collector = new ClassCollector(entry, origin, release, retainString, budget, rules);
             new ClassReader(bytes).accept(collector, ClassReader.SKIP_FRAMES);
             return collector.result(bytes);
         } catch (ClassParseException e) {
@@ -99,9 +110,12 @@ public final class ClassFileParser {
         private String signature;
         private String sourceFile;
 
+        private final FlowRules rules;
+
         ClassCollector(String entry, ClassOrigin origin, Integer release, Predicate<String> retainString,
-                ParseBudget budget) {
+                ParseBudget budget, FlowRules rules) {
             super(API);
+            this.rules = rules;
             this.entry = entry;
             this.origin = origin;
             this.release = release;
@@ -121,7 +135,7 @@ public final class ClassFileParser {
             if (origin == ClassOrigin.LIBRARY) {
                 return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings));
             }
-            SqlFlowScanner scanner = new SqlFlowScanner();
+            SqlFlowScanner scanner = new SqlFlowScanner(rules);
             SqlFlowScanner.Prepared prepared = scanner.prepare(bytes);
             if (!prepared.hasSinks()) {
                 return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings), List.of(),
@@ -129,7 +143,7 @@ public final class ClassFileParser {
             }
             if (budget.takeRetainedBytes(bytes.length)) {
                 return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings), List.of(),
-                        prepared.skipped(), prepared.summaries(), new RetainedClass(bytes, entry));
+                        prepared.skipped(), prepared.summaries(), new RetainedClass(bytes, entry, rules));
             }
             // Over the retention cap: only flows inside one method are found, so the lost cross-class work is counted.
             SqlFlowScanner.Result now = scanner.scan(bytes, entry, Map.of());

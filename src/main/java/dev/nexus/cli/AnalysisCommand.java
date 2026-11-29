@@ -5,7 +5,9 @@ import dev.nexus.domain.AnalysisLimits;
 import dev.nexus.domain.AnalysisOptions;
 import dev.nexus.domain.AnalysisResult;
 import dev.nexus.domain.Diagnostic;
+import dev.nexus.domain.FlowRules;
 import dev.nexus.export.TextSanitizer;
+import dev.nexus.infrastructure.FlowRulesReader;
 import java.io.PrintWriter;
 import java.nio.file.Path;
 import java.util.List;
@@ -61,12 +63,16 @@ abstract class AnalysisCommand implements Callable<Integer> {
             description = "Cooperative time budget for reading the artifact (default: 60).")
     Long timeBudgetSeconds;
 
+    @Option(names = "--flow-rules", paramLabel = "<file>",
+            description = "JSON file with extra inputs, SQL sinks and propagators for the data-flow analysis.")
+    Path flowRulesFile;
+
     AnalysisResult analyze() {
         return analyze(file);
     }
 
     AnalysisResult analyze(Path artifact) {
-        return new ArtifactAnalyzer().analyze(artifact, options());
+        return new ArtifactAnalyzer(flowRules()).analyze(artifact, options());
     }
 
     /** Prints diagnostics to standard error and maps the result to an exit code. */
@@ -122,6 +128,17 @@ abstract class AnalysisCommand implements Callable<Integer> {
             return new AnalysisOptions(targetJava, includeLibs, limits);
         } catch (IllegalArgumentException e) {
             throw new ParameterException(spec.commandLine(), "Invalid option value: " + e.getMessage());
+        }
+    }
+
+    FlowRules flowRules() {
+        if (flowRulesFile == null) {
+            return FlowRules.none();
+        }
+        try {
+            return FlowRulesReader.read(flowRulesFile);
+        } catch (IllegalArgumentException e) {
+            throw new ParameterException(spec.commandLine(), "Invalid flow rules: " + e.getMessage());
         }
     }
 }

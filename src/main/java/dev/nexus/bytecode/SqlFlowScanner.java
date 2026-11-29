@@ -1,5 +1,6 @@
 package dev.nexus.bytecode;
 
+import dev.nexus.domain.FlowRules;
 import dev.nexus.domain.MethodId;
 import dev.nexus.domain.SqlFlow;
 import dev.nexus.domain.SqlFlow.FlowSource;
@@ -110,6 +111,64 @@ final class SqlFlowScanner {
     private static final List<String> FRAMEWORK_PREFIXES = List.of("java/", "javax/", "jakarta/", "org/springframework/",
             "org/hibernate/", "kotlin/", "scala/");
 
+    /** The built-in tables plus the rules the user declared; built once per scanner. */
+    private final Map<String, Set<String>> sinkTable;
+    private final Map<String, Integer> sinkArgumentTable = new java.util.HashMap<>();
+    private final Map<String, Set<String>> inputTable;
+    private final Map<String, Set<String>> environmentTable;
+    private final Map<String, Set<String>> databaseTable;
+    private final Set<String> propagatorTable;
+    private final Set<String> valuePropagatorTable;
+
+    SqlFlowScanner() {
+        this(FlowRules.none());
+    }
+
+    SqlFlowScanner(FlowRules rules) {
+        sinkTable = copyOf(SINKS);
+        inputTable = copyOf(INPUT_APIS);
+        environmentTable = copyOf(ENVIRONMENT_APIS);
+        databaseTable = copyOf(DATABASE_APIS);
+        propagatorTable = new HashSet<>(PROPAGATORS);
+        valuePropagatorTable = VALUE_PROPAGATORS;
+        for (FlowRules.SinkRule rule : rules.sinks()) {
+            sinkTable.computeIfAbsent(rule.owner(), key -> new HashSet<>()).addAll(rule.methods());
+            if (rule.argument() != null) {
+                for (String method : rule.methods()) {
+                    sinkArgumentTable.put(rule.owner() + "." + method, rule.argument());
+                }
+            }
+        }
+        for (FlowRules.InputRule rule : rules.inputs()) {
+            Map<String, Set<String>> table = switch (rule.kind()) {
+                case FlowSource.ENVIRONMENT -> environmentTable;
+                case FlowSource.DATABASE -> databaseTable;
+                default -> inputTable;
+            };
+            table.computeIfAbsent(rule.owner(), key -> new HashSet<>()).addAll(rule.methods());
+        }
+        for (FlowRules.PropagatorRule rule : rules.propagators()) {
+            for (String method : rule.methods()) {
+                propagatorTable.add(rule.owner() + "." + method);
+            }
+        }
+    }
+
+    private static Map<String, Set<String>> copyOf(Map<String, Set<String>> table) {
+        Map<String, Set<String>> copy = new java.util.HashMap<>();
+        table.forEach((owner, methods) -> copy.put(owner, new HashSet<>(methods)));
+        return copy;
+    }
+
+    /** The declared index of the SQL text argument of a database call, or -1 when the call has none. */
+    private int sqlArgumentOf(MethodInsnNode call) {
+        Integer explicit = sinkArgumentTable.get(call.owner + "." + call.name);
+        if (explicit != null) {
+            return explicit < Type.getArgumentTypes(call.desc).length ? explicit : -1;
+        }
+        return sqlArgument(call.desc);
+    }
+
     /**
      * What one class contributes before flows are resolved: return summaries, whether it calls a sink, and how many
      * methods could not be summarised (too large, too deep or over the work limit).
@@ -214,7 +273,7 @@ final class SqlFlowScanner {
     private record Attempt(ReturnSummary summary, boolean failed) {
     }
 
-    private static Attempt attempt(ClassNode node, MethodNode method, Map<String, ReturnSummary> known) {
+    private Attempt attempt(ClassNode node, MethodNode method, Map<String, ReturnSummary> known) {
         try {
             MethodScan scan = new MethodScan(node, method, null, node.name, new ArrayList<>(), known, Map.of(),
                     new ArrayList<>(), new java.util.HashMap<>(), Map.of());
@@ -311,7 +370,7 @@ final class SqlFlowScanner {
      * be analysed are added to {@code failed}. Returns how many were counted here, plus one when the rounds ran out
      * while the sources were still growing, so that a partial result is signalled.
      */
-    private static int collectFieldSources(ClassNode node, List<MethodNode> methods,
+    private int collectFieldSources(ClassNode node, List<MethodNode> methods,
             Map<String, ReturnSummary> summaries,
             Map<String, Set<FlowSource>> fields, Set<MethodNode> failed) {
         boolean changed = false;
@@ -366,7 +425,7 @@ final class SqlFlowScanner {
         return false;
     }
 
-    private static boolean hasSink(MethodNode method) {
+    private boolean hasSink(MethodNode method) {
         for (AbstractInsnNode insn : method.instructions) {
             if (insn instanceof MethodInsnNode call && (isSink(call) || tracked(call))) {
                 return true;
@@ -375,9 +434,9 @@ final class SqlFlowScanner {
         return false;
     }
 
-    private static boolean isSink(MethodInsnNode call) {
-        Set<String> names = SINKS.get(call.owner);
-        return names != null && names.contains(call.name) && sqlArgument(call.desc) >= 0;
+    private boolean isSink(MethodInsnNode call) {
+        Set<String> names = sinkTable.get(call.owner);
+        return names != null && names.contains(call.name) && sqlArgumentOf(call) >= 0;
     }
 
     /** Index among the declared arguments of the first String parameter, or -1. */
@@ -401,7 +460,7 @@ final class SqlFlowScanner {
     }
 
     /** One method: frames, producer resolution and the accumulated taint of each sink argument. */
-    private static final class MethodScan {
+    private final class MethodScan {
 
         private final ClassNode owner;
         private final MethodNode method;
@@ -532,7 +591,7 @@ final class SqlFlowScanner {
                 }
                 if (isSink(call)) {
                     Taint taint = new Taint();
-                    int sqlIndex = sqlArgument(call.desc);
+                    int sqlIndex = sqlArgumentOf(call);
                     int argCount = Type.getArgumentTypes(call.desc).length;
                     Frame<SourceValue> frame = frames[i];
                     SourceValue sql = frame.getStack(frame.getStackSize() - argCount + sqlIndex);
@@ -723,17 +782,17 @@ final class SqlFlowScanner {
         }
 
         private void call(MethodInsnNode call, int index, Taint taint, Set<Integer> seen, int depth) {
-            Set<String> environment = ENVIRONMENT_APIS.get(call.owner);
+            Set<String> environment = environmentTable.get(call.owner);
             if (environment != null && environment.contains(call.name)) {
                 taint.sources.add(new FlowSource(FlowSource.ENVIRONMENT, dotted(call.owner) + "." + call.name));
                 return;
             }
-            Set<String> database = DATABASE_APIS.get(call.owner);
+            Set<String> database = databaseTable.get(call.owner);
             if (database != null && database.contains(call.name)) {
                 taint.sources.add(new FlowSource(FlowSource.DATABASE, dotted(call.owner) + "." + call.name));
                 return;
             }
-            Set<String> inputs = INPUT_APIS.get(call.owner);
+            Set<String> inputs = inputTable.get(call.owner);
             if (inputs != null && inputs.contains(call.name)) {
                 taint.sources.add(new FlowSource(FlowSource.INPUT_API, dotted(call.owner) + "." + call.name));
                 return;
@@ -744,7 +803,7 @@ final class SqlFlowScanner {
                         depth);
                 return;
             }
-            if (VALUE_PROPAGATORS.contains(call.owner + "." + call.name)) {
+            if (valuePropagatorTable.contains(call.owner + "." + call.name)) {
                 Frame<SourceValue> frame = frames[index];
                 int base = frame.getStackSize() - Type.getArgumentTypes(call.desc).length;
                 for (int i = 0; i < Type.getArgumentTypes(call.desc).length; i++) {
@@ -760,7 +819,7 @@ final class SqlFlowScanner {
                         seen, depth);
                 return;
             }
-            if (PROPAGATORS.contains(call.owner + "." + call.name)) {
+            if (propagatorTable.contains(call.owner + "." + call.name)) {
                 arguments(Type.getArgumentTypes(call.desc), index, false, taint, seen, depth);
                 return;
             }
