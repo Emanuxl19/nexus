@@ -32,6 +32,7 @@ import java.util.TreeSet;
 public final class SqlFlowPass {
 
     private static final int MAX_CALL_FLOWS = 200_000;
+    private static final int MAX_SUMMARY_ROUNDS = 3;
 
     private SqlFlowPass() {
     }
@@ -51,6 +52,10 @@ public final class SqlFlowPass {
         List<CallFlow> callFlows = new ArrayList<>();
         Map<String, Set<Integer>> sinkParams = new HashMap<>();
         Map<String, Integer> skipped = new HashMap<>();
+        String unfinished = deepen(classes, summaries);
+        if (unfinished != null) {
+            skipped.merge(unfinished, 1, Integer::sum);
+        }
         for (ParsedClass item : classes) {
             flows.addAll(item.sqlFlows());
             if (item.retained() == null) {
@@ -94,6 +99,37 @@ public final class SqlFlowPass {
                     item.flowMethodsSkipped() + extra));
         }
         return completed;
+    }
+
+    /**
+     * Recomputes the return summaries of the retained classes with the summaries of the previous round, so that a
+     * method returning the result of another summarised method is followed through several levels. Each round adds one
+     * level. Returns the entry of a class that was still learning when the rounds ran out, or null when the summaries
+     * settled; the caller counts that as a skipped method, because deeper chains are then not followed.
+     */
+    private static String deepen(List<ParsedClass> classes, Map<String, ReturnSummary> summaries) {
+        String lastChanged = null;
+        for (int round = 0; round < MAX_SUMMARY_ROUNDS; round++) {
+            Map<String, ReturnSummary> learned = new HashMap<>();
+            java.util.TreeMap<String, String> owner = new java.util.TreeMap<>();
+            for (ParsedClass item : classes) {
+                if (item.retained() == null) {
+                    continue;
+                }
+                for (Map.Entry<String, ReturnSummary> entry : item.retained().resummarize(summaries).entrySet()) {
+                    if (!entry.getValue().equals(summaries.get(entry.getKey()))) {
+                        learned.put(entry.getKey(), entry.getValue());
+                        owner.put(entry.getKey(), item.info().entry());
+                    }
+                }
+            }
+            if (learned.isEmpty()) {
+                return null;
+            }
+            summaries.putAll(learned);
+            lastChanged = owner.firstEntry().getValue();
+        }
+        return lastChanged;
     }
 
     private static boolean isSelfCall(CallSite site) {

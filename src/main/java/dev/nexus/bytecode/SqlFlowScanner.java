@@ -161,6 +161,45 @@ final class SqlFlowScanner {
         return new Prepared(summaries, sinks, skipped);
     }
 
+    /**
+     * Return summaries of this class computed again with the summaries known so far, so that a method that returns
+     * the result of another summarised method is summarised too. Each result contains what {@code known} already says
+     * about the method, which keeps the summaries growing only. Methods that cannot be analysed are left out; the
+     * first pass has already counted them.
+     */
+    Map<String, ReturnSummary> resummarize(byte[] bytes, Map<String, ReturnSummary> known) {
+        ClassNode node = read(bytes);
+        Map<String, ReturnSummary> out = new java.util.TreeMap<>();
+        for (MethodNode method : node.methods) {
+            if (!Type.getReturnType(method.desc).getDescriptor().equals("Ljava/lang/String;")
+                    || method.instructions.size() == 0 || tooLarge(method)) {
+                continue;
+            }
+            try {
+                ConstantPruner.prune(node.name, method);
+                MethodScan scan = new MethodScan(node, method, null, node.name, new ArrayList<>(), known, Map.of(),
+                        new ArrayList<>(), new java.util.HashMap<>(), Map.of());
+                ReturnSummary summary = scan.summary();
+                if (!scan.incomplete && summary != null) {
+                    String key = node.name + "." + method.name + method.desc;
+                    out.put(key, merge(known.get(key), summary));
+                }
+            } catch (AnalyzerException | RuntimeException | StackOverflowError e) {
+                continue;
+            }
+        }
+        return out;
+    }
+
+    private static ReturnSummary merge(ReturnSummary old, ReturnSummary added) {
+        if (old == null) {
+            return added;
+        }
+        Set<Integer> params = new java.util.TreeSet<>(old.params());
+        params.addAll(added.params());
+        return new ReturnSummary(params, old.input() || added.input());
+    }
+
     Result scan(byte[] bytes, String entry, Map<String, ReturnSummary> summaries) {
         ClassNode node = read(bytes);
         List<SqlFlow> flows = new ArrayList<>();
@@ -188,7 +227,7 @@ final class SqlFlowScanner {
             }
         }
         Set<MethodNode> failed = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        skipped += collectFieldSources(node, usable, fields, failed);
+        skipped += collectFieldSources(node, usable, summaries, fields, failed);
         for (MethodNode method : usable) {
             if (!hasSink(method)) {
                 continue;
@@ -230,6 +269,7 @@ final class SqlFlowScanner {
      * while the sources were still growing, so that a partial result is signalled.
      */
     private static int collectFieldSources(ClassNode node, List<MethodNode> methods,
+            Map<String, ReturnSummary> summaries,
             Map<String, Set<FlowSource>> fields, Set<MethodNode> failed) {
         boolean changed = false;
         for (int round = 0; round < MAX_FIELD_ROUNDS; round++) {
@@ -239,7 +279,7 @@ final class SqlFlowScanner {
                     continue;
                 }
                 try {
-                    MethodScan scan = new MethodScan(node, method, null, node.name, new ArrayList<>(), Map.of(),
+                    MethodScan scan = new MethodScan(node, method, null, node.name, new ArrayList<>(), summaries,
                             Map.of(), new ArrayList<>(), new java.util.HashMap<>(), fields);
                     changed |= scan.fieldWrites();
                     if (scan.incomplete) {
