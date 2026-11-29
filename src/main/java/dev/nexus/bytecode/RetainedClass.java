@@ -16,8 +16,8 @@ public final class RetainedClass {
         this.entry = entry;
     }
 
-    Map<String, ReturnSummary> resummarize(Map<String, ReturnSummary> known) {
-        return new SqlFlowScanner().resummarize(bytes, known);
+    SqlFlowScanner.Resummary resummarize(Map<String, ReturnSummary> known, java.util.Set<String> changed) {
+        return new SqlFlowScanner().resummarize(bytes, known, changed);
     }
 
     SqlFlowScanner.Result scan(Map<String, ReturnSummary> summaries) {

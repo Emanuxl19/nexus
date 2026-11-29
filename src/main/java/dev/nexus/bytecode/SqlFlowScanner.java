@@ -161,37 +161,69 @@ final class SqlFlowScanner {
         return new Prepared(summaries, sinks, skipped);
     }
 
-    /**
-     * Return summaries of this class computed again with the summaries known so far, so that a method that returns
-     * the result of another summarised method is summarised too. Each result contains what {@code known} already says
-     * about the method, which keeps the summaries growing only. Methods that cannot be analysed are left out; the
-     * first pass has already counted them.
-     */
-    Map<String, ReturnSummary> resummarize(byte[] bytes, Map<String, ReturnSummary> known) {
-        ClassNode node = read(bytes);
-        Map<String, ReturnSummary> out = new java.util.TreeMap<>();
-        for (MethodNode method : node.methods) {
-            if (!Type.getReturnType(method.desc).getDescriptor().equals("Ljava/lang/String;")
-                    || method.instructions.size() == 0 || tooLarge(method)) {
-                continue;
-            }
-            try {
-                ConstantPruner.prune(node.name, method);
-                MethodScan scan = new MethodScan(node, method, null, node.name, new ArrayList<>(), known, Map.of(),
-                        new ArrayList<>(), new java.util.HashMap<>(), Map.of());
-                ReturnSummary summary = scan.summary();
-                if (!scan.incomplete && summary != null) {
-                    String key = node.name + "." + method.name + method.desc;
-                    out.put(key, merge(known.get(key), summary));
-                }
-            } catch (AnalyzerException | RuntimeException | StackOverflowError e) {
-                continue;
-            }
-        }
-        return out;
+    /** What one class learned in a round, and the methods whose deeper contribution could not be computed. */
+    record Resummary(Map<String, ReturnSummary> summaries, Set<String> lost) {
     }
 
-    private static ReturnSummary merge(ReturnSummary old, ReturnSummary added) {
+    /**
+     * Return summaries of this class computed again with the summaries known so far, so that a method that returns
+     * the result of another summarised method is summarised too. Only methods that call something in {@code changed}
+     * (the keys learned in the previous round) are analysed again. Each result contains what {@code known} already
+     * says about the method, which keeps the summaries growing only. A method that can no longer be analysed once the
+     * new summaries are applied, and could be analysed before, is returned in {@code lost}; one that the first pass
+     * could not analyse either was counted there and is left out.
+     */
+    Resummary resummarize(byte[] bytes, Map<String, ReturnSummary> known, Set<String> changed) {
+        ClassNode node = read(bytes);
+        Map<String, ReturnSummary> out = new java.util.TreeMap<>();
+        Set<String> lost = new java.util.TreeSet<>();
+        for (MethodNode method : node.methods) {
+            if (!Type.getReturnType(method.desc).getDescriptor().equals("Ljava/lang/String;")
+                    || method.instructions.size() == 0 || tooLarge(method) || !callsAny(method, changed)) {
+                continue;
+            }
+            String key = node.name + "." + method.name + method.desc;
+            try {
+                ConstantPruner.prune(node.name, method);
+            } catch (RuntimeException | StackOverflowError e) {
+                continue;
+            }
+            Attempt attempt = attempt(node, method, known);
+            if (attempt.failed()) {
+                if (!attempt(node, method, Map.of()).failed()) {
+                    lost.add(key);
+                }
+            } else if (attempt.summary() != null) {
+                out.put(key, merge(known.get(key), attempt.summary()));
+            }
+        }
+        return new Resummary(out, lost);
+    }
+
+    private record Attempt(ReturnSummary summary, boolean failed) {
+    }
+
+    private static Attempt attempt(ClassNode node, MethodNode method, Map<String, ReturnSummary> known) {
+        try {
+            MethodScan scan = new MethodScan(node, method, null, node.name, new ArrayList<>(), known, Map.of(),
+                    new ArrayList<>(), new java.util.HashMap<>(), Map.of());
+            ReturnSummary summary = scan.summary();
+            return new Attempt(summary, scan.incomplete);
+        } catch (AnalyzerException | RuntimeException | StackOverflowError e) {
+            return new Attempt(null, true);
+        }
+    }
+
+    private static boolean callsAny(MethodNode method, Set<String> keys) {
+        for (AbstractInsnNode insn : method.instructions) {
+            if (insn instanceof MethodInsnNode call && keys.contains(call.owner + "." + call.name + call.desc)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static ReturnSummary merge(ReturnSummary old, ReturnSummary added) {
         if (old == null) {
             return added;
         }

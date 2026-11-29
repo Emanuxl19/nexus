@@ -52,10 +52,7 @@ public final class SqlFlowPass {
         List<CallFlow> callFlows = new ArrayList<>();
         Map<String, Set<Integer>> sinkParams = new HashMap<>();
         Map<String, Integer> skipped = new HashMap<>();
-        String unfinished = deepen(classes, summaries);
-        if (unfinished != null) {
-            skipped.merge(unfinished, 1, Integer::sum);
-        }
+        deepen(classes, summaries, skipped);
         for (ParsedClass item : classes) {
             flows.addAll(item.sqlFlows());
             if (item.retained() == null) {
@@ -104,32 +101,45 @@ public final class SqlFlowPass {
     /**
      * Recomputes the return summaries of the retained classes with the summaries of the previous round, so that a
      * method returning the result of another summarised method is followed through several levels. Each round adds one
-     * level. Returns the entry of a class that was still learning when the rounds ran out, or null when the summaries
-     * settled; the caller counts that as a skipped method, because deeper chains are then not followed.
+     * level and looks only at methods that call something learned in the round before. After
+     * {@link #MAX_SUMMARY_ROUNDS} rounds one more is computed and not applied: if it still learns something, the
+     * deeper chains are not followed and one skipped method is counted. A method whose deeper contribution cannot be
+     * computed is counted once.
      */
-    private static String deepen(List<ParsedClass> classes, Map<String, ReturnSummary> summaries) {
-        String lastChanged = null;
-        for (int round = 0; round < MAX_SUMMARY_ROUNDS; round++) {
+    private static void deepen(List<ParsedClass> classes, Map<String, ReturnSummary> summaries,
+            Map<String, Integer> skipped) {
+        Set<String> changed = new HashSet<>(summaries.keySet());
+        Set<String> lostSeen = new HashSet<>();
+        for (int round = 0; round <= MAX_SUMMARY_ROUNDS; round++) {
             Map<String, ReturnSummary> learned = new HashMap<>();
             java.util.TreeMap<String, String> owner = new java.util.TreeMap<>();
             for (ParsedClass item : classes) {
                 if (item.retained() == null) {
                     continue;
                 }
-                for (Map.Entry<String, ReturnSummary> entry : item.retained().resummarize(summaries).entrySet()) {
+                SqlFlowScanner.Resummary result = item.retained().resummarize(summaries, changed);
+                for (String key : result.lost()) {
+                    if (lostSeen.add(key)) {
+                        skipped.merge(item.info().entry(), 1, Integer::sum);
+                    }
+                }
+                for (Map.Entry<String, ReturnSummary> entry : result.summaries().entrySet()) {
                     if (!entry.getValue().equals(summaries.get(entry.getKey()))) {
-                        learned.put(entry.getKey(), entry.getValue());
-                        owner.put(entry.getKey(), item.info().entry());
+                        learned.merge(entry.getKey(), entry.getValue(), SqlFlowScanner::merge);
+                        owner.putIfAbsent(entry.getKey(), item.info().entry());
                     }
                 }
             }
             if (learned.isEmpty()) {
-                return null;
+                return;
+            }
+            if (round == MAX_SUMMARY_ROUNDS) {
+                skipped.merge(owner.firstEntry().getValue(), 1, Integer::sum);
+                return;
             }
             summaries.putAll(learned);
-            lastChanged = owner.firstEntry().getValue();
+            changed = learned.keySet();
         }
-        return lastChanged;
     }
 
     private static boolean isSelfCall(CallSite site) {
