@@ -1,0 +1,91 @@
+package dev.nexus;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import dev.nexus.bytecode.ClassFileParser;
+import dev.nexus.bytecode.ParseBudget;
+import dev.nexus.bytecode.ParsedClass;
+import dev.nexus.bytecode.SqlFlowPass;
+import dev.nexus.domain.ClassOrigin;
+import dev.nexus.domain.SqlFlow;
+import dev.nexus.testing.Fixtures;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+
+/** Strings that come from split input and from uploaded files are untrusted, like request parameters. */
+class SqlFlowInputApiTest {
+
+    private static List<SqlFlow> flows(byte[] bytes, String name) {
+        ParsedClass parsed = new ClassFileParser().parse(bytes, name + ".class", ClassOrigin.APPLICATION, null,
+                s -> false, new ParseBudget(100_000, 100_000));
+        return SqlFlowPass.complete(List.of(parsed)).get(0).sqlFlows();
+    }
+
+    /** A static method that passes the text returned by {@code owner.method()} on a receiver to a statement. */
+    private static List<SqlFlow> flowsFromCall(String owner, String method, boolean ownerIsInterface) {
+        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
+        writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "x/Gen", null, "java/lang/Object", null);
+        MethodVisitor m = writer.visitMethod(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "m",
+                "(Ljava/sql/Statement;L" + owner + ";)V", null, null);
+        m.visitCode();
+        m.visitVarInsn(Opcodes.ALOAD, 0);
+        m.visitVarInsn(Opcodes.ALOAD, 1);
+        boolean withArgument = method.equals("getHeader");
+        if (withArgument) {
+            m.visitLdcInsn("h");
+        }
+        m.visitMethodInsn(ownerIsInterface ? Opcodes.INVOKEINTERFACE : Opcodes.INVOKEVIRTUAL, owner, method,
+                withArgument ? "(Ljava/lang/String;)Ljava/lang/String;" : "()Ljava/lang/String;", ownerIsInterface);
+        m.visitMethodInsn(Opcodes.INVOKEINTERFACE, "java/sql/Statement", "execute", "(Ljava/lang/String;)Z", true);
+        m.visitInsn(Opcodes.POP);
+        m.visitInsn(Opcodes.RETURN);
+        m.visitMaxs(0, 0);
+        m.visitEnd();
+        writer.visitEnd();
+        return flows(writer.toByteArray(), "x/Gen");
+    }
+
+    @Test
+    void piecesOfASplitInputKeepTheInputAsTheirSource() {
+        List<SqlFlow> flows = flows(Fixtures.classBytes("fixtures/sqlflow/SplitValues"),
+                "fixtures/sqlflow/SplitValues");
+        assertEquals(List.of("splitsInput", "splitsInputWithALimit"),
+                flows.stream().map(f -> f.method().name()).sorted().toList());
+        assertEquals("INPUT_API", flows.get(0).sources().get(0).kind());
+    }
+
+    @Test
+    void theRegexOfASplitIsNotReportedAsAFragmentOfTheQuery() {
+        List<SqlFlow> flows = flows(Fixtures.classBytes("fixtures/sqlflow/SplitValues"),
+                "fixtures/sqlflow/SplitValues");
+        for (SqlFlow flow : flows) {
+            assertEquals(false, flow.fragments().contains(";"));
+        }
+    }
+
+    @Test
+    void uploadedFileNamesAndPartsAreInputs() {
+        String[][] apis = {{"org/apache/commons/fileupload/FileItem", "getName"},
+            {"org/apache/commons/fileupload/FileItem", "getString"},
+            {"org/apache/commons/fileupload/FileItem", "getFieldName"},
+            {"org/apache/commons/fileupload/FileItemStream", "getName"},
+            {"org/apache/commons/fileupload/FileItemStream", "getFieldName"},
+            {"org/springframework/web/multipart/MultipartFile", "getOriginalFilename"},
+            {"org/springframework/web/multipart/MultipartFile", "getName"},
+            {"jakarta/servlet/http/Part", "getSubmittedFileName"}, {"jakarta/servlet/http/Part", "getHeader"},
+            {"javax/servlet/http/Part", "getSubmittedFileName"}, {"javax/servlet/http/Part", "getHeader"}};
+        for (String[] api : apis) {
+            List<SqlFlow> flows = flowsFromCall(api[0], api[1], true);
+            assertEquals(1, flows.size(), api[0] + "." + api[1]);
+            assertEquals("INPUT_API", flows.get(0).sources().get(0).kind());
+        }
+    }
+
+    @Test
+    void aFileNameOfALocalFileIsNotAnInput() {
+        assertEquals(0, flowsFromCall("java/io/File", "getName", false).size());
+    }
+}

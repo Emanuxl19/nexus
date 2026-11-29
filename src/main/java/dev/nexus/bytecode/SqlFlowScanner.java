@@ -60,22 +60,27 @@ final class SqlFlowScanner {
             Map.entry("javax/persistence/EntityManager", QUERY_FACTORY),
             Map.entry("org/hibernate/Session", QUERY_FACTORY));
 
-    private static final Map<String, Set<String>> INPUT_APIS = Map.of(
-            "jakarta/servlet/ServletRequest", Set.of("getParameter", "getParameterValues", "getParameterMap"),
-            "javax/servlet/ServletRequest", Set.of("getParameter", "getParameterValues", "getParameterMap"),
-            "jakarta/servlet/http/HttpServletRequest",
-            Set.of("getParameter", "getParameterValues", "getParameterMap", "getHeader", "getHeaders",
-                    "getParameterNames", "getQueryString", "getPathInfo", "getRequestURI"),
-            "javax/servlet/http/HttpServletRequest",
-            Set.of("getParameter", "getParameterValues", "getParameterMap", "getHeader", "getHeaders",
-                    "getParameterNames", "getQueryString", "getPathInfo", "getRequestURI"),
-            "javax/servlet/http/Cookie", Set.of("getValue"),
-            "jakarta/servlet/http/Cookie", Set.of("getValue"),
-            "java/io/BufferedReader", Set.of("readLine"),
-            "java/util/Scanner", Set.of("nextLine", "next"));
+    private static final Set<String> SERVLET_REQUEST_READS = Set.of("getParameter", "getParameterValues",
+            "getParameterMap", "getHeader", "getHeaders", "getParameterNames", "getQueryString", "getPathInfo",
+            "getRequestURI");
+    private static final Set<String> PART_READS = Set.of("getSubmittedFileName", "getHeader");
+    private static final Map<String, Set<String>> INPUT_APIS = Map.ofEntries(
+            Map.entry("jakarta/servlet/ServletRequest", Set.of("getParameter", "getParameterValues", "getParameterMap")),
+            Map.entry("javax/servlet/ServletRequest", Set.of("getParameter", "getParameterValues", "getParameterMap")),
+            Map.entry("jakarta/servlet/http/HttpServletRequest", SERVLET_REQUEST_READS),
+            Map.entry("javax/servlet/http/HttpServletRequest", SERVLET_REQUEST_READS),
+            Map.entry("jakarta/servlet/http/Part", PART_READS),
+            Map.entry("javax/servlet/http/Part", PART_READS),
+            Map.entry("org/apache/commons/fileupload/FileItem", Set.of("getName", "getString", "getFieldName")),
+            Map.entry("org/apache/commons/fileupload/FileItemStream", Set.of("getName", "getFieldName")),
+            Map.entry("org/springframework/web/multipart/MultipartFile", Set.of("getOriginalFilename", "getName")),
+            Map.entry("javax/servlet/http/Cookie", Set.of("getValue")),
+            Map.entry("jakarta/servlet/http/Cookie", Set.of("getValue")),
+            Map.entry("java/io/BufferedReader", Set.of("readLine")),
+            Map.entry("java/util/Scanner", Set.of("nextLine", "next")));
 
     private static final Set<String> CONTAINER_READS = Set.of("java/util/Map.get", "java/util/List.get",
-            "java/util/Enumeration.nextElement", "java/util/Iterator.next");
+            "java/util/Enumeration.nextElement", "java/util/Iterator.next", "java/lang/String.split");
     private static final Set<String> PROPAGATORS = Set.of("java/net/URLDecoder.decode");
     private static final Set<String> BUILDERS = Set.of("java/lang/StringBuilder", "java/lang/StringBuffer");
     private static final Set<String> PASS_THROUGH = Set.of("valueOf", "format", "formatted", "join", "trim",

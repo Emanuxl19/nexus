@@ -10,7 +10,7 @@ JSON (`schemaVersion`) é independente do número da versão da ferramenta.
 - **Candidatos a SQL Injection.** Achado `SQL_INJECTION_CANDIDATE` (status `INFERRED`) quando um texto montado a
   partir de parâmetro ou de API de leitura de entrada chega ao SQL de uma chamada de banco dentro do mesmo método.
   Poda ramos impossíveis decididos por constantes inteiras e segue métodos auxiliares de um nível (resumos de retorno), leituras de `Map`/`List`/`Enumeration` e índice de
-  array. Segue campos String da própria classe com fonte externa e resumos de retorno em até 4 níveis de método auxiliar, não avalia condições, e não é vulnerabilidade
+  array. Segue `String.split`, nomes de arquivo enviado, campos String da própria classe com fonte externa e resumos de retorno em até 4 níveis de método auxiliar, não avalia condições, e não é vulnerabilidade
   confirmada. Diagnóstico novo: `SQL_FLOW_SKIPPED`.
 - **Medição em conjunto rotulado.** No OWASP Benchmark (504 casos de SQLi): acerto 53,3% e falsos positivos 10,8%.
   Detalhes e como reproduzir em `docs/AVALIACAO_SQLI.md`; script `scripts/owasp_benchmark_eval.py`.
