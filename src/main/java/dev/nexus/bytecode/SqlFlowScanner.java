@@ -86,8 +86,8 @@ final class SqlFlowScanner {
     }
 
     private static final Set<String> SERVLET_REQUEST_READS = Set.of("getParameter", "getParameterValues",
-            "getParameterMap", "getHeader", "getHeaders", "getParameterNames", "getQueryString", "getPathInfo",
-            "getRequestURI");
+            "getParameterMap", "getHeader", "getHeaders", "getHeaderNames", "getParameterNames", "getQueryString",
+            "getPathInfo", "getRequestURI");
     private static final Set<String> PART_READS = Set.of("getSubmittedFileName", "getHeader");
     private static final Map<String, Set<String>> INPUT_APIS = Map.ofEntries(
             Map.entry("jakarta/servlet/ServletRequest", Set.of("getParameter", "getParameterValues", "getParameterMap")),
@@ -108,9 +108,14 @@ final class SqlFlowScanner {
             "java/util/Enumeration.nextElement", "java/util/Iterator.next", "java/lang/String.split",
             "java/lang/String.getBytes", "java/lang/String.toCharArray");
     private static final Set<String> PROPAGATORS = Set.of("java/net/URLDecoder.decode");
-    /** Decoders whose every argument, bytes included, carries over to the returned bytes. */
+    /** Encoders and decoders whose every argument, bytes included, carries over to the returned value. */
     private static final Set<String> VALUE_PROPAGATORS = Set.of("org/apache/commons/codec/binary/Base64.decodeBase64",
-            "java/util/Base64$Decoder.decode", "sun/misc/BASE64Decoder.decodeBuffer");
+            "java/util/Base64$Decoder.decode", "sun/misc/BASE64Decoder.decodeBuffer",
+            "org/apache/commons/codec/binary/Base64.encodeBase64",
+            "org/apache/commons/codec/binary/Base64.encodeBase64String",
+            "org/apache/commons/codec/binary/Base64.encodeBase64URLSafe",
+            "org/apache/commons/codec/binary/Base64.encodeBase64URLSafeString", "java/util/Base64$Encoder.encode",
+            "java/util/Base64$Encoder.encodeToString");
     private static final String MAP_GET_DESCRIPTOR = "(Ljava/lang/Object;)Ljava/lang/Object;";
     private static final Set<String> BUILDERS = Set.of("java/lang/StringBuilder", "java/lang/StringBuffer");
     private static final Set<String> PASS_THROUGH = Set.of("valueOf", "format", "formatted", "join", "trim",

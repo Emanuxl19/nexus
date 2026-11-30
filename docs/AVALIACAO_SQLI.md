@@ -138,3 +138,10 @@ A causa é a limitação já declarada nos achados: o parâmetro do método que 
 nada no artefato o chama pelo tipo da subclasse (a chamada é feita pelo tipo da classe base). Os números do Juliet SQL que
 aparecem acima, e os do Benchmark e dos conjuntos reais, não são afetados pelo erro. Os falsos positivos de 0,0% citados
 nas etapas anteriores devem ser lidos como 2,7%.
+
+## Correções do motor: `getHeaderNames`, base64 e `switch` por constante (30/11/2026, ADR 0023)
+
+OWASP Benchmark SQL: acerto de 53,3% para 62,5% (145 para 170 de 272) e falso positivo de 10,8% para 0,0% (25 para 0 de 232); pontuação
+de 0,425 para 0,625. Os 25 falsos positivos desapareceram; no caminho, todos os falsos positivos do mesmo conjunto estavam no idioma `switch` sobre `charAt` de um texto constante, e não separei quanto de cada correção vem para o SQL. **O Benchmark é o conjunto em que o defeito foi
+visto, então esses números são de ajuste.** Juliet CWE-89 (74,5% e 2,7%), Shepherd (14 de 14, 0 de 143), WebGoat atual (14 de 14, 0 de 14) e
+WebGoat 2016 (17 de 17, 1 de 74) ficaram idênticos, e os achados de SQL nos três projetos reais continuam 14, 18 e 2. Tabela completa em `docs/AVALIACAO_CAMINHO.md`.

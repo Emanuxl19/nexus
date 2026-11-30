@@ -10,8 +10,12 @@ import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.IntInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.LookupSwitchInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TableSwitchInsnNode;
 import org.objectweb.asm.tree.analysis.Analyzer;
 import org.objectweb.asm.tree.analysis.AnalyzerException;
 import org.objectweb.asm.tree.analysis.BasicInterpreter;
@@ -24,15 +28,23 @@ import org.objectweb.asm.tree.analysis.Value;
  * Removes the branch that can never run when a comparison involves only integer constants known from the method
  * itself, for example {@code (7 * 18) + n > 200} with {@code n = 106}. The jump is replaced by pops and, when the
  * branch is always taken, a goto; the unreachable code then has no frame and is ignored by the data-flow scan.
- * Only integers are evaluated; loops, merged values and anything else keep both branches.
+ * A {@code switch} whose key is a known constant keeps only the case that key selects. Integers, text literals and
+ * {@code String.charAt} on a literal with a known index are evaluated; loops, merged values and anything else keep
+ * both branches.
  */
 final class ConstantPruner {
 
     private ConstantPruner() {
     }
 
-    /** A basic type plus, for an int, the one value it has on every path. Equality covers both parts. */
-    private record Known(BasicValue basic, Integer constant) implements Value {
+    /**
+     * A basic type plus, for an int or a text, the one value it has on every path. Equality covers both parts.
+     */
+    private record Known(BasicValue basic, Object constant) implements Value {
+
+        Integer intConstant() {
+            return constant instanceof Integer number ? number : null;
+        }
 
         @Override
         public int getSize() {
@@ -67,7 +79,7 @@ final class ConstantPruner {
             return new Known(basic.newOperation(insn), constantOf(insn));
         }
 
-        private static Integer constantOf(AbstractInsnNode insn) {
+        private static Object constantOf(AbstractInsnNode insn) {
             int opcode = insn.getOpcode();
             if (opcode >= Opcodes.ICONST_M1 && opcode <= Opcodes.ICONST_5) {
                 return opcode - Opcodes.ICONST_0;
@@ -75,8 +87,8 @@ final class ConstantPruner {
             if (opcode == Opcodes.BIPUSH || opcode == Opcodes.SIPUSH) {
                 return ((IntInsnNode) insn).operand;
             }
-            if (insn instanceof LdcInsnNode ldc && ldc.cst instanceof Integer number) {
-                return number;
+            if (insn instanceof LdcInsnNode ldc && (ldc.cst instanceof Integer || ldc.cst instanceof String)) {
+                return ldc.cst;
             }
             return null;
         }
@@ -93,11 +105,11 @@ final class ConstantPruner {
                 return null;
             }
             Integer constant = null;
-            if (value.constant() != null) {
+            if (value.intConstant() != null) {
                 if (insn.getOpcode() == Opcodes.INEG) {
-                    constant = -value.constant();
+                    constant = -value.intConstant();
                 } else if (insn instanceof IincInsnNode increment) {
-                    constant = value.constant() + increment.incr;
+                    constant = value.intConstant() + increment.incr;
                 }
             }
             return new Known(result, constant);
@@ -109,7 +121,7 @@ final class ConstantPruner {
             if (result == null) {
                 return null;
             }
-            return new Known(result, fold(insn.getOpcode(), left.constant(), right.constant()));
+            return new Known(result, fold(insn.getOpcode(), left.intConstant(), right.intConstant()));
         }
 
         private static Integer fold(int opcode, Integer a, Integer b) {
@@ -138,7 +150,22 @@ final class ConstantPruner {
             for (Known value : values) {
                 basics.add(value.basic());
             }
-            return wrap(basic.naryOperation(insn, basics));
+            BasicValue result = basic.naryOperation(insn, basics);
+            if (result == null) {
+                return null;
+            }
+            return new Known(result, charAt(insn, values));
+        }
+
+        /** The code of {@code "literal".charAt(i)} when the text and the index are known and in range. */
+        private static Integer charAt(AbstractInsnNode insn, List<? extends Known> values) {
+            if (insn instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKEVIRTUAL
+                    && call.owner.equals("java/lang/String") && call.name.equals("charAt") && values.size() == 2
+                    && values.get(0).constant() instanceof String text && values.get(1).intConstant() != null) {
+                int index = values.get(1).intConstant();
+                return index >= 0 && index < text.length() ? Integer.valueOf(text.charAt(index)) : null;
+            }
+            return null;
         }
 
         @Override
@@ -162,7 +189,18 @@ final class ConstantPruner {
             AbstractInsnNode[] insns = method.instructions.toArray();
             List<JumpInsnNode> decided = new ArrayList<>();
             List<Decision> decisions = new ArrayList<>();
+            List<AbstractInsnNode> switches = new ArrayList<>();
+            List<LabelNode> chosen = new ArrayList<>();
             for (int i = 0; i < insns.length; i++) {
+                if (frames[i] != null && (insns[i] instanceof TableSwitchInsnNode
+                        || insns[i] instanceof LookupSwitchInsnNode)) {
+                    Integer key = frames[i].getStack(frames[i].getStackSize() - 1).intConstant();
+                    LabelNode target = key == null ? null : target(insns[i], key);
+                    if (target != null) {
+                        switches.add(insns[i]);
+                        chosen.add(target);
+                    }
+                }
                 if (insns[i] instanceof JumpInsnNode jump && frames[i] != null) {
                     Decision decision = decide(jump.getOpcode(), frames[i]);
                     if (decision != Decision.UNDECIDED) {
@@ -185,15 +223,32 @@ final class ConstantPruner {
                 list.insert(jump, replacement);
                 list.remove(jump);
             }
+            for (int i = 0; i < switches.size(); i++) {
+                InsnList replacement = new InsnList();
+                replacement.add(new InsnNode(Opcodes.POP));
+                replacement.add(new JumpInsnNode(Opcodes.GOTO, chosen.get(i)));
+                list.insert(switches.get(i), replacement);
+                list.remove(switches.get(i));
+            }
         } catch (AnalyzerException | RuntimeException e) {
             // keep both branches
         }
     }
 
+    /** The label a switch jumps to for a known key. */
+    private static LabelNode target(AbstractInsnNode insn, int key) {
+        if (insn instanceof TableSwitchInsnNode table) {
+            return key >= table.min && key <= table.max ? table.labels.get(key - table.min) : table.dflt;
+        }
+        LookupSwitchInsnNode lookup = (LookupSwitchInsnNode) insn;
+        int at = lookup.keys.indexOf(key);
+        return at >= 0 ? lookup.labels.get(at) : lookup.dflt;
+    }
+
     private static Decision decide(int opcode, Frame<Known> frame) {
         int top = frame.getStackSize();
         if (opcode >= Opcodes.IFEQ && opcode <= Opcodes.IFLE) {
-            Integer a = frame.getStack(top - 1).constant();
+            Integer a = frame.getStack(top - 1).intConstant();
             return a == null ? Decision.UNDECIDED : decision(switch (opcode) {
                 case Opcodes.IFEQ -> a == 0;
                 case Opcodes.IFNE -> a != 0;
@@ -204,8 +259,8 @@ final class ConstantPruner {
             });
         }
         if (opcode >= Opcodes.IF_ICMPEQ && opcode <= Opcodes.IF_ICMPLE) {
-            Integer a = frame.getStack(top - 2).constant();
-            Integer b = frame.getStack(top - 1).constant();
+            Integer a = frame.getStack(top - 2).intConstant();
+            Integer b = frame.getStack(top - 1).intConstant();
             return a == null || b == null ? Decision.UNDECIDED : decision(switch (opcode) {
                 case Opcodes.IF_ICMPEQ -> a.equals(b);
                 case Opcodes.IF_ICMPNE -> !a.equals(b);

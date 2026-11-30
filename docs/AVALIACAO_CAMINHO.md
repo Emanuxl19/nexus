@@ -85,6 +85,29 @@ Não corrigido, declarado: `Paths.get(base, String...)` só vê o primeiro argum
 código real casa por família, classe e nome de método (sem sobrecarga), então dois rótulos no mesmo método dão o mesmo
 resultado e o falso positivo é limite superior.
 
+## Correções do motor vistas aqui (ADR 0023, 30/11/2026)
+
+Os erros do Benchmark eram do motor, e três correções pequenas os atacam: `getHeaderNames` como entrada, codificadores base64
+como propagadores (como os decodificadores já eram) e a poda de `switch` sobre `charAt` de texto constante no `ConstantPruner`.
+O Benchmark é o conjunto em que o defeito foi visto, então **os números dele depois da correção são de ajuste**; o que mostra
+que a correção não estraga é o que não mudou nos outros conjuntos.
+
+| Conjunto | Antes (ADR 0022) | Depois (ADR 0023) |
+|---|---|---|
+| Benchmark SQL (504) | acerto 53,3%, falso positivo 10,8% (0,425) | acerto 62,5% (170 de 272), falso positivo 0,0% (0 de 232) (0,625) |
+| Benchmark `pathtraver` (268) | acerto 37,6%, falso positivo 17,0% (0,206) | acerto 60,2% (80 de 133), falso positivo 0,0% (0 de 135) (0,602) |
+| Juliet SQL, CWE-23 e CWE-36 | 74,5% e 2,7% | iguais |
+| Juliet crypto (ADR 0021) | 72,9% e 12,0% | iguais |
+| Shepherd SQL (rótulos de 29/11) | 14 de 14, FP 0 de 143 | igual |
+| WebGoat atual SQL | 14 de 14, FP 0 de 14 | igual |
+| WebGoat 2016 SQL | 17 de 17, FP 1 de 74 | igual |
+| Caminho e SSRF, código real (3 projetos) | 17 de 22, FP 21 de 261 | igual |
+| Achados de SQL nos três projetos | 14, 18 e 2 | iguais |
+
+Os 23 falsos positivos de caminho do Benchmark estavam todos no idioma do `switch` sobre `charAt`; com ele decidido, os 23 de caminho e
+os 25 de SQL desaparecem (não separei, nos de SQL, quanto vem de cada uma das três correções). Nenhum vulnerável rotulado deixou de ser achado em conjunto algum. O que ainda falta no
+Benchmark é o que o ADR 0023 deixou de fora (listas e mapas, `ThingFactory`).
+
 ## Limites
 
 - Um leitor, uma leitura por conjunto, sem segunda opinião; rótulo de projeto de ensino segue o que o código faz.

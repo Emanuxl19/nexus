@@ -1,6 +1,6 @@
 # 0023. Entradas, propagadores e poda de `switch` por constante
 
-Data: 30/11/2026. Estado: proposta (a ser aceita depois da medição). Segue o ADR 0022.
+Data: 30/11/2026. Estado: aceita; medição em `docs/AVALIACAO_CAMINHO.md` e `docs/AVALIACAO_SQLI.md`. Segue o ADR 0022.
 
 ## Contexto
 
@@ -46,3 +46,11 @@ SQL, caminho e SSRF, com rótulos de outra pessoa) e o número de achados de SQL
 | A03 | Os falsos positivos do Benchmark e do Juliet não aumentam | rodadas |
 | A04 | O ganho e a perda de cada conjunto são publicados, com o Benchmark e o Juliet marcados como de ajuste | `docs/AVALIACAO_SQLI.md` e `docs/AVALIACAO_CAMINHO.md` |
 | A05 | Esteira: revisão independente de leitura, PIT e gate | execução |
+
+## Resultado (30/11/2026)
+
+A02 e A03 cumpridos: nenhum vulnerável rotulado deixou de ser achado e os falsos positivos não aumentaram em conjunto algum. Benchmark SQL
+0,425 para 0,625 e `pathtraver` 0,206 para 0,602, sem falso positivo; os dois são conjuntos de ajuste. Revisão independente de leitura: nenhum defeito
+de lógica; três observações aceitas e tratadas (o teste do `switch` agora faz cada destino, um por vez, carregar o parâmetro; chave por soma de
+constantes e por variável com dois valores; codificadores de texto `URLSafeString`). Não cobertos: chave de campo ou de chamada, `switch` dentro de laço
+e `Base64$Encoder.encode(byte[], byte[])`, que devolve um inteiro.
