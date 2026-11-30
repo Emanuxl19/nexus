@@ -379,6 +379,17 @@ class SecurityScanTest {
     }
 
     @Test
+    void aConnectionWithoutAPasswordArgumentHasNoSecret() {
+        assertEquals(List.of(), scan("()V", m -> {
+            m.visitLdcInsn("jdbc:h2:mem:t");
+            m.visitLdcInsn(KEY);
+            m.visitMethodInsn(Opcodes.INVOKESTATIC, "java/sql/DriverManager", "getConnection",
+                    "(" + STRING + STRING + ")Ljava/sql/Connection;", false);
+            m.visitInsn(Opcodes.POP);
+        }));
+    }
+
+    @Test
     void libraryClassesAreNotScanned() {
         byte[] bytes = SqlFlowRulesTest.generate("()V", m -> {
             m.visitLdcInsn("DES");

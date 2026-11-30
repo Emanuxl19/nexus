@@ -41,9 +41,8 @@ def main(argv):
                 evidence = finding["evidence"][0]
                 found.setdefault((family, outer(evidence["className"]), evidence["methodName"]), []).append(finding)
     synthetic = {}
-    for (family, cls, method), items in found.items():
-        if method == "<clinit>" or method == "<init>" or method.startswith("lambda$"):
-            synthetic.setdefault((family, cls), []).append((family, cls, method))
+    for (family, cls, method) in found:
+        synthetic.setdefault((family, cls), []).append((family, cls, method))
     matched = set()
     counts = {}
     for row in rows:
@@ -52,7 +51,8 @@ def main(argv):
         if flagged:
             matched.add(key)
         elif key[:2] in synthetic and not key[2].replace("_", "").isalnum():
-            # The labeler wrote "(static init)", "(constant)" or a path: those are class-level code in bytecode.
+            # The labeler wrote "(static init)", "(constant)" or a path: a class-level place, so any finding of the
+            # same family in that class counts.
             flagged = True
             matched.update(synthetic[key[:2]])
         row["flagged"] = flagged

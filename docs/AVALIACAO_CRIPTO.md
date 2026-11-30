@@ -105,6 +105,40 @@ Limites do rotulador: um agente, uma leitura, sem segunda opinião; no WebGoat n
 apareceram nas buscas; deixou de fora `IDORLogin`, `VerboseErrorTask` e `NoOpPasswordEncoder` por julgamento.
 Rótulo de teste didático segue o que o código faz, não a intenção da lição. Os dois conjuntos passam a ser de ajuste.
 
+## Segunda rodada: chave de token e cookie sem `setSecure` (ajuste sobre os conjuntos reais)
+
+Pedida pela leitura acima. Mudanças, todas feitas **depois de ver** o Juliet, o Shepherd e o WebGoat, que portanto são de ajuste:
+
+1. Destinos de segredo de biblioteca de token: `JwtBuilder.signWith(algoritmo, chave)`, `JwtParser` e
+   `JwtParserBuilder.setSigningKey`, `Keys.hmacShaKeyFor` e `Algorithm.HMAC256/384/512` (auth0).
+2. Cookie sem `setSecure`: `HttpServletResponse.addCookie` num método onde nenhum `Cookie.setSecure` é chamado.
+   Refinamentos, ambos ditados pelos falsos positivos vistos: só vale se o cookie foi criado com `new` no próprio método
+   (cookie vindo de outro método pode ter sido configurado lá) e só se algum cookie do método tem valor que não é a
+   constante vazia (cookie de valor vazio é a forma de apagar um cookie).
+
+Resultado (os controles não mudam):
+
+| Conjunto | Antes | Depois |
+|---|---|---|
+| Benchmark `securecookie` | 36 de 36, FP 0 de 31 | igual |
+| Benchmark `crypto`, `hash`, `weakrand`; SQL 0,425 | iguais | iguais |
+| Juliet CWE-614 | 0 de 17 | 16 de 17, FP 0 |
+| Juliet total | 191 de 284 (67,3%), FP 12,0% | 207 de 284 (72,9%), FP 12,0% |
+| Juliet SQL | 0,745 | 0,745 |
+| Shepherd | 2 de 5, FP 0 de 19 | 2 de 5, FP 0 de 19 |
+| WebGoat | 7 de 20, FP 4 de 19 | 10 de 20, FP 5 de 19 |
+
+No WebGoat, `HARDCODED_SECRET` foi de 0 para 2 de 9 (chave de assinatura de `JWTRefreshEndpoint`) e `INSECURE_COOKIE`
+de 0 para 1 de 1. Os 5 falsos positivos são 4 sorteios de `Random` sem uso de segurança e 1 cookie de valor vazio
+(`JWTVotesEndpoint.login`) que fica no mesmo método de um cookie com credencial: a regra é por método e não separa os dois. A versão do cookie sem o refinamento de "criado aqui" dava 2
+falsos positivos a mais no Shepherd (`SamlRequestStore`, cookie montado por um método auxiliar que já chama `setSecure`).
+Correção do pontuador, declarada: linha rotulada `(constant)` ou `(static init)` casa com qualquer achado da mesma família
+na classe.
+
+O que continua fora: segredo comparado com a entrada (`"admin".equals(senha)`) e segredo em campo ou interface, que só
+uma heurística por nome de variável acharia (excluída pelo ADR 0021); `setSecure` chamado em outro método.
+Falta ainda um conjunto **nunca visto** para repetir a medida de forma independente.
+
 ## Limites
 
 - Só vê constante no próprio método (literal, `getBytes`/`toCharArray` de literal, variável local); não segue campo,

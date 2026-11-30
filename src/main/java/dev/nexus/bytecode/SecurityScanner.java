@@ -53,19 +53,31 @@ final class SecurityScanner {
     private static final Set<String> COOKIES = Set.of("javax/servlet/http/Cookie", "jakarta/servlet/http/Cookie");
     private static final Set<String> RANDOM_STATICS = Set.of("java/lang/Math.random",
             "java/util/concurrent/ThreadLocalRandom.current");
-    private static final Map<String, Integer> SECRET_ARGUMENT = Map.of(
-            "javax/crypto/spec/SecretKeySpec.<init>", 0,
-            "javax/crypto/spec/PBEKeySpec.<init>", 0,
-            "java/security/KeyStore.load", 1,
-            "java/sql/DriverManager.getConnection", 2,
-            "java/net/PasswordAuthentication.<init>", 1,
-            "javax/security/auth/kerberos/KerberosKey.<init>", 1);
+    private static final Set<String> RESPONSES = Set.of("javax/servlet/http/HttpServletResponse",
+            "jakarta/servlet/http/HttpServletResponse");
+    private static final Map<String, Integer> SECRET_ARGUMENT = Map.ofEntries(
+            Map.entry("javax/crypto/spec/SecretKeySpec.<init>", 0),
+            Map.entry("javax/crypto/spec/PBEKeySpec.<init>", 0),
+            Map.entry("java/security/KeyStore.load", 1),
+            Map.entry("java/sql/DriverManager.getConnection", 2),
+            Map.entry("java/net/PasswordAuthentication.<init>", 1),
+            Map.entry("javax/security/auth/kerberos/KerberosKey.<init>", 1),
+            Map.entry("io/jsonwebtoken/JwtBuilder.signWith", 1),
+            Map.entry("io/jsonwebtoken/JwtParser.setSigningKey", 0),
+            Map.entry("io/jsonwebtoken/JwtParserBuilder.setSigningKey", 0),
+            Map.entry("io/jsonwebtoken/security/Keys.hmacShaKeyFor", 0),
+            Map.entry("com/auth0/jwt/algorithms/Algorithm.HMAC256", 0),
+            Map.entry("com/auth0/jwt/algorithms/Algorithm.HMAC384", 0),
+            Map.entry("com/auth0/jwt/algorithms/Algorithm.HMAC512", 0));
 
     private SecurityScanner() {
     }
 
     /** {@code skipped} counts methods that were not read (too large, too much work, not analysable) or findings dropped over the cap. */
     record Scan(List<SecurityObservation> observations, int skipped) {
+    }
+
+    private record AddedCookie(int ordinal, Integer line) {
     }
 
     private static final class WorkLimitExceeded extends RuntimeException {
@@ -103,7 +115,8 @@ final class SecurityScanner {
         for (AbstractInsnNode insn : method.instructions) {
             if (insn instanceof MethodInsnNode call && (FACTORY_OWNERS.contains(call.owner)
                     || call.owner.equals("java/util/Random") || RANDOM_STATICS.contains(call.owner + "." + call.name)
-                    || SECRET_ARGUMENT.containsKey(call.owner + "." + call.name) || COOKIES.contains(call.owner))) {
+                    || SECRET_ARGUMENT.containsKey(call.owner + "." + call.name) || COOKIES.contains(call.owner)
+                    || RESPONSES.contains(call.owner) && call.name.equals("addCookie"))) {
                 return true;
             }
         }
@@ -120,6 +133,9 @@ final class SecurityScanner {
         private java.util.Map<AbstractInsnNode, Integer> index;
         private Frame<SourceValue>[] frames;
         private int steps;
+        private boolean setsSecure;
+        private boolean cookieCarriesValue;
+        private final List<AddedCookie> addedCookies = new java.util.ArrayList<>();
 
         MethodScan(ClassNode owner, MethodNode method, MethodId id, List<SecurityObservation> out) {
             this.owner = owner;
@@ -147,6 +163,12 @@ final class SecurityScanner {
                 }
                 ordinal++;
             }
+            if (!setsSecure && cookieCarriesValue) {
+                for (AddedCookie cookie : addedCookies) {
+                    add(INSECURE_COOKIE, "HttpServletResponse.addCookie without setSecure in the method", -1,
+                            cookie.ordinal(), cookie.line());
+                }
+            }
         }
 
         private void inspect(MethodInsnNode call, int at, int ordinal, Integer line) {
@@ -173,9 +195,18 @@ final class SecurityScanner {
                         }
                     }
                 }
-            } else if (COOKIES.contains(call.owner) && call.name.equals("setSecure")
-                    && constants(argument(at, call, 0), 0).contains(0)) {
-                add(INSECURE_COOKIE, dotted + ".setSecure(false)", -1, ordinal, line);
+            } else if (COOKIES.contains(call.owner) && call.name.equals("<init>")
+                    && call.desc.equals("(Ljava/lang/String;Ljava/lang/String;)V")) {
+                Set<Object> value = constants(argument(at, call, 1), 0);
+                cookieCarriesValue |= value.isEmpty() || value.stream().anyMatch(item -> !"".equals(item));
+            } else if (COOKIES.contains(call.owner) && call.name.equals("setSecure")) {
+                setsSecure = true;
+                if (constants(argument(at, call, 0), 0).contains(0)) {
+                    add(INSECURE_COOKIE, dotted + ".setSecure(false)", -1, ordinal, line);
+                }
+            } else if (RESPONSES.contains(call.owner) && call.name.equals("addCookie")
+                    && createdHere(argument(at, call, 0), 0)) {
+                addedCookies.add(new AddedCookie(ordinal, line));
             }
         }
 
@@ -197,6 +228,34 @@ final class SecurityScanner {
                 slot--;
             }
             return frame.getStack(slot);
+        }
+
+        /**
+         * True when every instruction that can have produced the value is a {@code new} in this method, possibly kept
+         * in a local. A cookie that comes from a call, a field or a parameter may have been configured elsewhere. A
+         * method whose cookies are all created with an empty value (the way to clear one) is not reported.
+         */
+        private boolean createdHere(SourceValue value, int depth) {
+            if (++steps > MAX_STEPS) {
+                throw new WorkLimitExceeded();
+            }
+            if (depth > MAX_DEPTH || value.insns.isEmpty()) {
+                return false;
+            }
+            for (AbstractInsnNode producer : value.insns) {
+                Frame<SourceValue> frame = frames[index.get(producer)];
+                boolean here = switch (producer.getOpcode()) {
+                    case Opcodes.NEW -> true;
+                    case Opcodes.ALOAD -> createdHere(frame.getLocal(((VarInsnNode) producer).var), depth + 1);
+                    case Opcodes.ASTORE, Opcodes.DUP, Opcodes.CHECKCAST ->
+                        createdHere(frame.getStack(frame.getStackSize() - 1), depth + 1);
+                    default -> false;
+                };
+                if (!here) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         /** Every String or Integer constant that can reach the value on some path; empty when none can. */

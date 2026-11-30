@@ -57,3 +57,7 @@ Implementado e medido em `docs/AVALIACAO_CRIPTO.md`. Dois ajustes depois da prim
 `PasswordAuthentication` e `KerberosKey` como destinos de senha, e constante por algum caminho (não só por todos).
 A03 e A06 verificados; A02 por teste que procura o valor em JSON, Markdown, achados e diagnósticos; A07 com revisão
 independente (quatro defeitos corrigidos). A05: código real rotulado às cegas, 9 de 25 vulneráveis e 4 falsos positivos em 38 casos seguros; ver os limites no documento.
+
+Segunda rodada (29/11/2026, ver `docs/AVALIACAO_CRIPTO.md`): destinos de chave de token e `addCookie` sem `setSecure` no método
+entram na cobertura, e a linha "Cookie sem chamada a `setSecure`" deixa de estar fora do corte. Continuam fora: segredo
+comparado com a entrada, segredo em campo e `setSecure` em outro método.
