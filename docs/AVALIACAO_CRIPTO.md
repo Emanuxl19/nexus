@@ -139,6 +139,36 @@ O que continua fora: segredo comparado com a entrada (`"admin".equals(senha)`) e
 uma heurística por nome de variável acharia (excluída pelo ADR 0021); `setSecure` chamado em outro método.
 Falta ainda um conjunto **nunca visto** para repetir a medida de forma independente.
 
+## Conjunto nunca visto: java-sec-code (medida independente)
+
+`JoyChou93/java-sec-code` (commit `4711f4e`, Spring Boot de ensino, 80 fontes, 87 classes), compilado com as dependências baixadas
+por `dependency:copy-dependencies` e Lombok 1.18.48 como processador (o 1.18.20 do projeto não roda no JDK 21). Os detectores
+e os pontuadores **não foram ajustados** com este código: é a medida independente da segunda rodada. Um agente que só leu
+o fonte rotulou 24 ocorrências (`VULN`, `SAFE`, `UNCLEAR`) sem ver o NEXUS.
+
+Pontuação **estrita**, por classe e método (o fallback de linha "(static init)" do pontuador, que dá crédito por qualquer achado
+da classe, inflaria o resultado: aqui 2 achados dariam 4 acertos). Resultado: 2 de 10 vulneráveis achados, 4 falsos positivos
+em 12 casos seguros, 1 `UNCLEAR` achado e 1 sem achado.
+
+| Família | Linhas | Resultado |
+|---|---|---|
+| `WEAK_CRYPTO` | 1 `SAFE` (Shiro `AesCipherService`) | sem `getInstance`; nada a achar, 0 falso positivo |
+| `WEAK_RANDOM` | 1 `UNCLEAR` (UUID por tempo) | sem `Random`; 0 achado |
+| `HARDCODED_SECRET` | 10 `VULN`, 5 `SAFE` | 2 de 10 (os dois métodos que chamam `Algorithm.HMAC256("...")`), 0 de 5 seguros |
+| `INSECURE_COOKIE` | 6 `SAFE`, 1 `UNCLEAR` | 5 achados: 4 falsos positivos e o `UNCLEAR`; nenhuma linha `VULN` |
+
+O que explica:
+- **Segredo fixo (2 de 10):** o segredo está num campo estático lido depois (`JwtUtils`, `Shiro`): `jjwt` e a chave AES
+  do Shiro dependem de fluxo de campo, que o scanner não segue; e `WebSecurityConfig` usa `.password("...")` do Spring Security,
+  que não é destino cadastrado. Os dois métodos achados passam o literal direto a `HMAC256`.
+- **Cookie (4 falsos positivos):** dois apagam cookie com valor `null` e `maxAge 0` (o refinamento só reconhece a constante vazia),
+  e dois levam um parâmetro de demonstração de XSS e de CRLF, o que é julgamento de finalidade que o detector não faz.
+- **Nada a achar em criptografia e aleatoriedade:** este projeto não usa `getInstance` nem `Random`; sem falso positivo.
+
+Melhorias que a medida sugere, **não aplicadas** para manter o conjunto independente: tratar `null` como cookie sem valor,
+cadastrar `UserDetailsBuilder.password` e afins, e seguir constante de campo estático até o destino (o mesmo mecanismo do SQL
+por campos, ADR 0016). Qualquer uma delas faz do `java-sec-code` um conjunto de ajuste.
+
 ## Limites
 
 - Só vê constante no próprio método (literal, `getBytes`/`toCharArray` de literal, variável local); não segue campo,
