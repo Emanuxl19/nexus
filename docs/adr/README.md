@@ -28,4 +28,4 @@ Um registro não é editado depois de aceito; uma decisão nova que o substitua 
 | [0021](0021-segredos-fixos-e-criptografia-fraca.md) | Segredos fixos e criptografia fraca | 29/11/2026 |
 | [0022](0022-caminho-de-arquivo-e-ssrf-pelo-motor-de-fluxo.md) | Caminho de arquivo e SSRF pelo motor de fluxo | 30/11/2026 |
 | [0023](0023-entradas-propagadores-e-poda-de-switch-por-constante.md) | Entradas, propagadores e poda de `switch` por constante | 30/11/2026 |
-| [0024](0024-injecao-de-comando-e-conteudo-de-vetores-e-listas.md) | Injeção de comando e conteúdo de vetores e listas (proposta) | 30/11/2026 |
+| [0024](0024-injecao-de-comando-e-conteudo-de-vetores-e-listas.md) | Injeção de comando e conteúdo de vetores e listas | 30/11/2026 |

@@ -79,6 +79,9 @@ final class SqlFlowScanner {
         table.put("java/net/URL.<init>", SqlFlow.SSRF);
         table.put("java/net/URI.create", SqlFlow.SSRF);
         table.put("org/jsoup/Jsoup.connect", SqlFlow.SSRF);
+        table.put("java/lang/Runtime.exec", SqlFlow.COMMAND);
+        table.put("java/lang/ProcessBuilder.<init>", SqlFlow.COMMAND);
+        table.put("java/lang/ProcessBuilder.command", SqlFlow.COMMAND);
         for (String call : REST_CALLS) {
             table.put("org/springframework/web/client/RestTemplate." + call, SqlFlow.SSRF);
         }
@@ -107,6 +110,9 @@ final class SqlFlowScanner {
     private static final Set<String> CONTAINER_READS = Set.of("java/util/Map.get", "java/util/List.get",
             "java/util/Enumeration.nextElement", "java/util/Iterator.next", "java/lang/String.split",
             "java/lang/String.getBytes", "java/lang/String.toCharArray");
+    private static final Set<String> LIST_CLASSES = Set.of("java/util/ArrayList", "java/util/LinkedList");
+    private static final Set<String> ADD_OWNERS = Set.of("java/util/ArrayList", "java/util/LinkedList", "java/util/List",
+            "java/util/Collection");
     private static final Set<String> PROPAGATORS = Set.of("java/net/URLDecoder.decode");
     /** Encoders and decoders whose every argument, bytes included, carries over to the returned value. */
     private static final Set<String> VALUE_PROPAGATORS = Set.of("org/apache/commons/codec/binary/Base64.decodeBase64",
@@ -499,7 +505,7 @@ final class SqlFlowScanner {
             return SqlFlow.SQL;
         }
         String family = OTHER_SINKS.get(call.owner + "." + call.name);
-        return family != null && sqlArgument(call.desc) >= 0 ? family : null;
+        return family != null && otherIndexes(call, family).length > 0 ? family : null;
     }
 
     /** Declared indexes of the arguments whose value is the sink: one for SQL and SSRF, every String for paths. */
@@ -507,11 +513,21 @@ final class SqlFlowScanner {
         if (family.equals(SqlFlow.SQL)) {
             return new int[] {sqlArgumentOf(call)};
         }
+        return otherIndexes(call, family);
+    }
+
+    /** Declared indexes of the destination arguments of a call that is not a database call. */
+    private static int[] otherIndexes(MethodInsnNode call, String family) {
         Type[] args = Type.getArgumentTypes(call.desc);
         int[] found = new int[args.length];
         int count = 0;
         for (int i = 0; i < args.length; i++) {
-            if (args[i].getDescriptor().equals("Ljava/lang/String;")) {
+            String descriptor = args[i].getDescriptor();
+            boolean text = descriptor.equals("Ljava/lang/String;");
+            boolean texts = descriptor.equals("[Ljava/lang/String;");
+            boolean list = descriptor.equals("Ljava/util/List;");
+            if (family.equals(SqlFlow.COMMAND) ? text || texts || list
+                    : family.equals(SqlFlow.PATH) ? text || texts : text) {
                 found[count++] = i;
             }
         }
@@ -519,7 +535,8 @@ final class SqlFlowScanner {
             // URL(protocol, host, file) and URL(protocol, host, port, file): the address is the host.
             return new int[] {found[1]};
         }
-        boolean everyString = family.equals(SqlFlow.PATH) && !call.owner.equals("java/io/RandomAccessFile");
+        boolean everyString = family.equals(SqlFlow.COMMAND)
+                || family.equals(SqlFlow.PATH) && !call.owner.equals("java/io/RandomAccessFile");
         return java.util.Arrays.copyOf(found, everyString ? count : Math.min(count, 1));
     }
 
@@ -573,6 +590,7 @@ final class SqlFlowScanner {
         private int steps;
         /** For each NEW java/lang/String, the values passed as first constructor argument; built on first use. */
         private Map<Integer, List<SourceValue>> stringInits;
+        private Map<Integer, List<Integer>> contentStores;
         boolean incomplete;
 
         MethodScan(ClassNode owner, MethodNode method, String entry, String className, List<SqlFlow> out,
@@ -684,9 +702,13 @@ final class SqlFlowScanner {
                     Taint taint = new Taint();
                     int argCount = Type.getArgumentTypes(call.desc).length;
                     Frame<SourceValue> frame = frames[i];
+                    Type[] declared = Type.getArgumentTypes(call.desc);
                     for (int index : sinkIndexes(call, family)) {
+                        taint.contents = declared[index].getSort() == Type.ARRAY
+                                || declared[index].getDescriptor().equals("Ljava/util/List;");
                         resolve(frame.getStack(frame.getStackSize() - argCount + index), taint, new HashSet<>(), 0);
                     }
+                    taint.contents = false;
                     if (!taint.paramIndexes.isEmpty()) {
                         sinkParams.computeIfAbsent(sinkKey(family, methodKey), key -> new java.util.TreeSet<>())
                                 .addAll(taint.paramIndexes);
@@ -799,11 +821,90 @@ final class SqlFlowScanner {
                 }
             } else if (insn.getOpcode() == Opcodes.AALOAD) {
                 Frame<SourceValue> frame = frames[index];
-                resolve(frame.getStack(frame.getStackSize() - 2), taint, seen, depth);
+                readContainer(frame.getStack(frame.getStackSize() - 2), taint, seen, depth);
             } else if (insn instanceof TypeInsnNode type && insn.getOpcode() == Opcodes.NEW
                     && type.desc.equals("java/lang/String")) {
                 stringFromBytes(index, taint, seen, depth);
+            } else if (taint.contents && insn instanceof TypeInsnNode type && (insn.getOpcode() == Opcodes.ANEWARRAY
+                    && type.desc.equals("java/lang/String") || insn.getOpcode() == Opcodes.NEW
+                    && LIST_CLASSES.contains(type.desc))) {
+                contents(index, taint, seen, depth);
             }
+        }
+
+        /**
+         * Reading one element of a container takes the origin of the container as it was before, not what was stored in it:
+         * the order of the stores is not known, so a list that holds a safe value and a tainted one would taint every read.
+         */
+        private void readContainer(SourceValue container, Taint taint, Set<Integer> seen, int depth) {
+            boolean kept = taint.contents;
+            taint.contents = false;
+            resolve(container, taint, seen, depth);
+            taint.contents = kept;
+        }
+
+        /**
+         * What was stored in an array or list created at {@code rootIndex}: the value of every {@code AASTORE} and
+         * {@code add} whose container is that array or list. The container is recognised by where it was created,
+         * through copies and locals, so a store after the call is counted too.
+         */
+        private void contents(int rootIndex, Taint taint, Set<Integer> seen, int depth) {
+            if (contentStores == null) {
+                contentStores = new java.util.HashMap<>();
+                for (int i = 0; i < insns.length; i++) {
+                    tick();
+                    if (frames[i] == null) {
+                        continue;
+                    }
+                    Frame<SourceValue> frame = frames[i];
+                    int top = frame.getStackSize();
+                    SourceValue container = null;
+                    if (insns[i].getOpcode() == Opcodes.AASTORE) {
+                        container = frame.getStack(top - 3);
+                    } else if (insns[i] instanceof MethodInsnNode call && call.name.equals("add")
+                            && call.desc.equals("(Ljava/lang/Object;)Z") && ADD_OWNERS.contains(call.owner)) {
+                        container = frame.getStack(top - 2);
+                    }
+                    if (container != null) {
+                        for (int root : creationsOf(container, new HashSet<>(), 0)) {
+                            contentStores.computeIfAbsent(root, key -> new ArrayList<>()).add(i);
+                        }
+                    }
+                }
+            }
+            for (int store : contentStores.getOrDefault(rootIndex, List.of())) {
+                Frame<SourceValue> frame = frames[store];
+                resolve(frame.getStack(frame.getStackSize() - 1), taint, seen, depth);
+            }
+        }
+
+        /** Indexes of the {@code ANEWARRAY} and {@code NEW} instructions that can have created the container. */
+        private Set<Integer> creationsOf(SourceValue value, Set<Integer> visited, int depth) {
+            Set<Integer> found = new HashSet<>();
+            tick();
+            if (depth > MAX_DEPTH) {
+                return found;
+            }
+            for (AbstractInsnNode producer : value.insns) {
+                if (parameterMarkers.containsKey(producer)) {
+                    continue;
+                }
+                int at = method.instructions.indexOf(producer);
+                if (frames[at] == null || !visited.add(at)) {
+                    continue;
+                }
+                Frame<SourceValue> frame = frames[at];
+                switch (producer.getOpcode()) {
+                    case Opcodes.ANEWARRAY, Opcodes.NEW -> found.add(at);
+                    case Opcodes.ALOAD ->
+                            found.addAll(creationsOf(frame.getLocal(((VarInsnNode) producer).var), visited, depth + 1));
+                    case Opcodes.ASTORE, Opcodes.DUP, Opcodes.CHECKCAST -> found.addAll(
+                            creationsOf(frame.getStack(frame.getStackSize() - 1), visited, depth + 1));
+                    default -> {
+                    }
+                }
+            }
+            return found;
         }
 
         /**
@@ -906,7 +1007,7 @@ final class SqlFlowScanner {
                     || (call.name.equals("get") && call.desc.equals(MAP_GET_DESCRIPTOR)
                             && call.getOpcode() != Opcodes.INVOKESTATIC)) {
                 Frame<SourceValue> frame = frames[index];
-                resolve(frame.getStack(frame.getStackSize() - Type.getArgumentTypes(call.desc).length - 1), taint,
+                readContainer(frame.getStack(frame.getStackSize() - Type.getArgumentTypes(call.desc).length - 1), taint,
                         seen, depth);
                 return;
             }
@@ -1046,6 +1147,8 @@ final class SqlFlowScanner {
         final List<String> fragments = new ArrayList<>();
         final Set<Integer> paramIndexes = new java.util.TreeSet<>();
         boolean concatenation;
+        /** True only while resolving an array or list that is itself the argument of a destination. */
+        boolean contents;
 
         boolean hasExternalSource() {
             for (FlowSource source : sources) {

@@ -30,6 +30,7 @@ public record Finding(
     public static final String SQL_INJECTION_CANDIDATE = "SQL_INJECTION_CANDIDATE";
     public static final String PATH_TRAVERSAL_CANDIDATE = "PATH_TRAVERSAL_CANDIDATE";
     public static final String SSRF_CANDIDATE = "SSRF_CANDIDATE";
+    public static final String COMMAND_INJECTION_CANDIDATE = "COMMAND_INJECTION_CANDIDATE";
     public static final String WEAK_CRYPTO_CANDIDATE = "WEAK_CRYPTO_CANDIDATE";
     public static final String WEAK_RANDOM_CANDIDATE = "WEAK_RANDOM_CANDIDATE";
     public static final String HARDCODED_SECRET_CANDIDATE = "HARDCODED_SECRET_CANDIDATE";

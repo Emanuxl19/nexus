@@ -1,6 +1,6 @@
 # 0024. Injeção de comando e conteúdo de vetores e listas
 
-Data: 30/11/2026. Estado: proposta (a ser aceita depois da medição). Segue os ADR 0022 e 0023.
+Data: 30/11/2026. Estado: aceita; medição em `docs/AVALIACAO_COMANDO.md`. Segue os ADR 0022 e 0023.
 
 ## Contexto
 
@@ -20,11 +20,11 @@ validação entre a entrada e o comando (lista permitida, escape) não é avalia
 | `java.lang.Runtime.exec` (todas as sobrecargas) | todo argumento `String`, `String[]` ou `List`, o ambiente (`envp`) inclusive; o `File` do diretório não |
 | `java.lang.ProcessBuilder.<init>` e `ProcessBuilder.command` | todo argumento `String`, `String[]` ou `List` |
 
-**Conteúdo de vetores e listas.** Um vetor criado no método (`ANEWARRAY` de `String`) tem como origem a origem de todo valor
+**Conteúdo de vetores e listas, só no contêiner que é o argumento do destino.** Um vetor criado no método (`ANEWARRAY` de `String`) tem como origem a origem de todo valor
 guardado nele (`AASTORE`) no mesmo método; uma lista criada no método (`ArrayList`, `LinkedList`) tem como origem a de todo
 `add` feito nela. O contêiner é reconhecido por onde foi criado, seguindo cópias e variáveis locais, como `createdHere` do
-`SecurityScanner`. É flow-insensitive: um elemento guardado depois da chamada também conta. Isso vale para todas as famílias
-(inclui `Paths.get(base, String...)`, que o ADR 0022 deixou aberto) e é um efeito colateral aceito sobre SQL e caminho.
+`SecurityScanner`. É flow-insensitive: um elemento guardado depois da chamada também conta. Vale para todo destino cujo argumento seja vetor ou lista: hoje o comando e
+`Paths.get(base, String...)`, que o ADR 0022 deixou aberto. SQL e SSRF não têm argumento assim e não mudam.
 
 ## Fora de escopo
 
@@ -52,3 +52,12 @@ ajustes depois dela o tornam conjunto de ajuste e ficam declarados.
 | A04 | Medição no Benchmark (`cmdi`) e no Juliet (CWE-78) publicada com acerto, falso positivo e ajustes | `docs/AVALIACAO_COMANDO.md` |
 | A05 | Medição em código real, rotulada às cegas, publicada com os limites do rotulador | idem |
 | A06 | Esteira: revisão independente de leitura, PIT e gate | execução |
+
+## Resultado (30/11/2026)
+
+A primeira versão aplicava o conteúdo a qualquer contêiner e fez os falsos positivos do Benchmark voltarem (SQL 0,0% para 14,2%, caminho 0,0% para 14,8%): os casos seguros
+guardam um valor numa lista e o removem, e a ordem das escritas não é conhecida. O modelo passou a valer só quando o contêiner é ele próprio o argumento do destino; a leitura
+de um elemento (`list.get`, `array[i]`, `map.get`) toma a origem do contêiner como antes. A01 cumprido: SQL e caminho idênticos aos do ADR 0023 em todos os conjuntos.
+A04: Benchmark `cmdi` 61,1% de acerto e 0,0% de falso positivo (conjunto de ajuste, porque foi ele que mostrou o problema); Juliet CWE-78 74,5% e 2,7%. A05: código real, 9 de 10
+inícios de processo e 1 falso positivo em 3 seguros, com 15 ocorrências rotuladas. A06: revisão independente sem defeito de lógica; um teste fraco e um defeito raro (marcador de parâmetro no índice 0)
+corrigidos com teste.

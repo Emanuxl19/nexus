@@ -12,7 +12,7 @@ import java.util.List;
  *                       the untrusted value is passed on unchanged
  * @param fragments      constant pieces seen on the way (raw; the analysis redacts them before export)
  * @param instructionOrdinal zero-based index of the call within the method, as in {@link CallSite}
- * @param family         what kind of call the value reaches: {@link #SQL}, {@link #PATH} or {@link #SSRF}
+ * @param family         what kind of call the value reaches: {@link #SQL}, {@link #PATH}, {@link #SSRF} or {@link #COMMAND}
  * @param viaHelper      true when the call is to a method of the artifact whose parameter reaches a database call,
  *                       so the reported call is that method and not the database call itself
  */
@@ -31,6 +31,7 @@ public record SqlFlow(
     public static final String SQL = "SQL";
     public static final String PATH = "PATH";
     public static final String SSRF = "SSRF";
+    public static final String COMMAND = "COMMAND";
     public static final String CONCATENATION = "CONCATENATION";
     public static final String DIRECT = "DIRECT";
 

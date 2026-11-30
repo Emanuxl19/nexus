@@ -20,6 +20,7 @@ KIND_BY_CATEGORY = {
     "weakrand": "WEAK_RANDOM_CANDIDATE",
     "securecookie": "INSECURE_COOKIE_CANDIDATE",
     "pathtraver": "PATH_TRAVERSAL_CANDIDATE",
+    "cmdi": "COMMAND_INJECTION_CANDIDATE",
 }
 
 

@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Turns data flows into candidates: SQL injection, path traversal and server-side request forgery. A candidate says
+ * Turns data flows into candidates: SQL injection, path traversal, server-side request forgery and command injection. A candidate says
  * that a string built from untrusted input reaches the sensitive argument of a call inside one method; it never says
  * the code is exploitable.
  */
@@ -37,6 +37,13 @@ public final class SqlInjectionAnalyzer {
             "Candidate, not a confirmed vulnerability; exploitability is not verified");
     private static final List<String> SSRF_LIMITATIONS = List.of(FLOW_SCOPE, PARAMETERS, CONDITIONS,
             "Whether the scheme or the host is restricted before the request is not evaluated",
+            "Candidate, not a confirmed vulnerability; exploitability is not verified");
+
+    private static final List<String> COMMAND_LIMITATIONS = List.of(FLOW_SCOPE, PARAMETERS, CONDITIONS,
+            "Escaping, quoting or an allow-list between the input and the command is not evaluated; the shell that runs"
+                    + " the command, and whether the command is parsed by one, are not known",
+            "Elements stored in an array or list that is created in the same method are followed; arrays and lists that"
+                    + " arrive from parameters, fields or calls are not",
             "Candidate, not a confirmed vulnerability; exploitability is not verified");
 
     public List<Finding> analyze(List<SqlFlow> flows, FindingFactory factory) {
@@ -73,6 +80,7 @@ public final class SqlInjectionAnalyzer {
         return switch (flow.family()) {
             case SqlFlow.PATH -> Finding.PATH_TRAVERSAL_CANDIDATE;
             case SqlFlow.SSRF -> Finding.SSRF_CANDIDATE;
+            case SqlFlow.COMMAND -> Finding.COMMAND_INJECTION_CANDIDATE;
             default -> Finding.SQL_INJECTION_CANDIDATE;
         };
     }
@@ -81,6 +89,7 @@ public final class SqlInjectionAnalyzer {
         return switch (flow.family()) {
             case SqlFlow.PATH -> PATH_LIMITATIONS;
             case SqlFlow.SSRF -> SSRF_LIMITATIONS;
+            case SqlFlow.COMMAND -> COMMAND_LIMITATIONS;
             default -> SQL_LIMITATIONS;
         };
     }

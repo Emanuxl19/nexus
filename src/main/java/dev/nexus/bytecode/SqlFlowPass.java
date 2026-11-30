@@ -33,7 +33,8 @@ public final class SqlFlowPass {
 
     private static final int MAX_CALL_FLOWS = 200_000;
     private static final int MAX_SUMMARY_ROUNDS = 3;
-    private static final List<String> FAMILIES = List.of(SqlFlow.SQL, SqlFlow.PATH, SqlFlow.SSRF);
+    private static final List<String> FAMILIES = List.of(SqlFlow.SQL, SqlFlow.PATH, SqlFlow.SSRF,
+            SqlFlow.COMMAND);
 
     private SqlFlowPass() {
     }

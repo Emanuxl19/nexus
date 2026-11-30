@@ -3,7 +3,7 @@
 Usage: security_real_eval.py <labels.tsv> <nexus-report.json>
 
 Labels TSV columns: file, class, method, line, family, api_call, constant_in_method, label, reason.
-family is WEAK_CRYPTO, WEAK_RANDOM, HARDCODED_SECRET, INSECURE_COOKIE, PATH_TRAVERSAL or SSRF; label is VULN, SAFE or UNCLEAR.
+family is WEAK_CRYPTO, WEAK_RANDOM, HARDCODED_SECRET, INSECURE_COOKIE, PATH_TRAVERSAL, SSRF or COMMAND; label is VULN, SAFE or UNCLEAR.
 A row counts as flagged when the report has a finding of that family's kind in the same outer class and the same
 method name. UNCLEAR rows are counted apart and left out of the rates. Findings that match no row are listed: they
 are either false positives of the tool or occurrences the labeler missed, and only a reader can tell which.
@@ -21,6 +21,7 @@ KIND = {
     "INSECURE_COOKIE": "INSECURE_COOKIE_CANDIDATE",
     "PATH_TRAVERSAL": "PATH_TRAVERSAL_CANDIDATE",
     "SSRF": "SSRF_CANDIDATE",
+    "COMMAND": "COMMAND_INJECTION_CANDIDATE",
 }
 
 
