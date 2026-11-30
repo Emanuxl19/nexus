@@ -26,4 +26,4 @@ Um registro não é editado depois de aceito; uma decisão nova que o substitua 
 | [0019](0019-texto-decodificado-de-bytes-e-get-de-qualquer-dono.md) | Texto decodificado de bytes e `get(Object)` de qualquer dono | 29/11/2026 |
 | [0020](0020-regras-de-fluxo-configuraveis.md) | Regras de fluxo configuráveis | 29/11/2026 |
 | [0021](0021-segredos-fixos-e-criptografia-fraca.md) | Segredos fixos e criptografia fraca | 29/11/2026 |
-| [0022](0022-caminho-de-arquivo-e-ssrf-pelo-motor-de-fluxo.md) | Caminho de arquivo e SSRF pelo motor de fluxo (proposta) | 30/11/2026 |
+| [0022](0022-caminho-de-arquivo-e-ssrf-pelo-motor-de-fluxo.md) | Caminho de arquivo e SSRF pelo motor de fluxo | 30/11/2026 |

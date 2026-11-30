@@ -33,6 +33,7 @@ public final class SqlFlowPass {
 
     private static final int MAX_CALL_FLOWS = 200_000;
     private static final int MAX_SUMMARY_ROUNDS = 3;
+    private static final List<String> FAMILIES = List.of(SqlFlow.SQL, SqlFlow.PATH, SqlFlow.SSRF);
 
     private SqlFlowPass() {
     }
@@ -72,12 +73,15 @@ public final class SqlFlowPass {
         }
         propagate(callFlows, sinkParams);
         for (CallFlow call : callFlows) {
-            Set<Integer> sinkArgs = sinkParams.get(call.calleeKey());
-            if (sinkArgs != null && sinkArgs.contains(call.argIndex()) && !call.callerKey().equals(call.calleeKey())) {
-                String construction = call.concatenation() ? SqlFlow.CONCATENATION : SqlFlow.DIRECT;
-                flows.add(new SqlFlow(call.caller(), call.instructionOrdinal(), call.sourceLine(),
-                        call.calleeOwner(), call.calleeName(), construction, call.sources(), call.fragments(),
-                        true));
+            for (String family : FAMILIES) {
+                Set<Integer> sinkArgs = sinkParams.get(SqlFlowScanner.sinkKey(family, call.calleeKey()));
+                if (sinkArgs != null && sinkArgs.contains(call.argIndex())
+                        && !call.callerKey().equals(call.calleeKey())) {
+                    String construction = call.concatenation() ? SqlFlow.CONCATENATION : SqlFlow.DIRECT;
+                    flows.add(new SqlFlow(call.caller(), call.instructionOrdinal(), call.sourceLine(),
+                            call.calleeOwner(), call.calleeName(), construction, call.sources(), call.fragments(),
+                            true, family));
+                }
             }
         }
 
@@ -153,10 +157,13 @@ public final class SqlFlowPass {
         do {
             changed = false;
             for (CallFlow call : callFlows) {
-                Set<Integer> sinkArgs = sinkParams.get(call.calleeKey());
-                if (!call.callerParams().isEmpty() && sinkArgs != null && sinkArgs.contains(call.argIndex())) {
-                    changed |= sinkParams.computeIfAbsent(call.callerKey(), key -> new TreeSet<>())
-                            .addAll(call.callerParams());
+                for (String family : FAMILIES) {
+                    Set<Integer> sinkArgs = sinkParams.get(SqlFlowScanner.sinkKey(family, call.calleeKey()));
+                    if (!call.callerParams().isEmpty() && sinkArgs != null && sinkArgs.contains(call.argIndex())) {
+                        changed |= sinkParams
+                                .computeIfAbsent(SqlFlowScanner.sinkKey(family, call.callerKey()), key -> new TreeSet<>())
+                                .addAll(call.callerParams());
+                    }
                 }
             }
         } while (changed);
@@ -178,6 +185,6 @@ public final class SqlFlowPass {
             return null;
         }
         return new SqlFlow(flow.method(), flow.instructionOrdinal(), flow.sourceLine(), flow.sinkOwner(),
-                flow.sinkName(), flow.construction(), kept, flow.fragments(), flow.viaHelper());
+                flow.sinkName(), flow.construction(), kept, flow.fragments(), flow.viaHelper(), flow.family());
     }
 }

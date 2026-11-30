@@ -10,6 +10,7 @@ public final class ParseBudget {
     private long remainingStrings;
     private static final long DEFAULT_RETAINED_BYTES = 256L * 1024 * 1024;
     private long remainingRetainedBytes;
+    private long remainingOtherBytes;
     private boolean exceeded;
 
     public ParseBudget(long maxCallSites, long maxStrings) {
@@ -19,6 +20,7 @@ public final class ParseBudget {
     /** {@code maxRetainedBytes} caps the class bytes kept for the second SQL-flow pass. */
     public ParseBudget(long maxCallSites, long maxStrings, long maxRetainedBytes) {
         this.remainingRetainedBytes = maxRetainedBytes;
+        this.remainingOtherBytes = maxRetainedBytes;
         this.remainingCallSites = maxCallSites;
         this.remainingStrings = maxStrings;
     }
@@ -47,6 +49,18 @@ public final class ParseBudget {
             return false;
         }
         remainingRetainedBytes -= size;
+        return true;
+    }
+
+    /**
+     * Like {@link #takeRetainedBytes} for a class that only reaches file or request destinations. It has its own
+     * allowance, so file-handling classes cannot use up the room the SQL classes need.
+     */
+    boolean takeRetainedOtherBytes(long size) {
+        if (size > remainingOtherBytes) {
+            return false;
+        }
+        remainingOtherBytes -= size;
         return true;
     }
 

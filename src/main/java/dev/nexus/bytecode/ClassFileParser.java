@@ -141,11 +141,13 @@ public final class ClassFileParser {
         private ParsedClass scanFlows(byte[] bytes, ClassInfo info) {
             SqlFlowScanner scanner = new SqlFlowScanner(rules);
             SqlFlowScanner.Prepared prepared = scanner.prepare(bytes);
-            if (!prepared.hasSinks()) {
+            if (!prepared.hasSinks() && !prepared.hasOtherSinks()) {
                 return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings), List.of(),
                         prepared.skipped(), prepared.summaries(), null);
             }
-            if (budget.takeRetainedBytes(bytes.length)) {
+            boolean kept = prepared.hasSinks() ? budget.takeRetainedBytes(bytes.length)
+                    : budget.takeRetainedOtherBytes(bytes.length);
+            if (kept) {
                 return new ParsedClass(info, List.copyOf(callSites), List.copyOf(strings), List.of(),
                         prepared.skipped(), prepared.summaries(), new RetainedClass(bytes, entry, rules));
             }

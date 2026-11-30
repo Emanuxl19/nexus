@@ -19,6 +19,7 @@ KIND_BY_CATEGORY = {
     "hash": "WEAK_CRYPTO_CANDIDATE",
     "weakrand": "WEAK_RANDOM_CANDIDATE",
     "securecookie": "INSECURE_COOKIE_CANDIDATE",
+    "pathtraver": "PATH_TRAVERSAL_CANDIDATE",
 }
 
 

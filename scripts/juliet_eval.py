@@ -4,7 +4,7 @@ Usage: juliet_eval.py <nexus-report.json>
 
 Unit: a test case family, i.e. the files of one case (CWE89_..._54a ... _54e share family CWE89_..._54).
 A family is flagged "bad" when a finding sits in a method named bad* or in a class ending in _bad, and flagged "good"
-when a finding sits in a method named good* or in a class ending in _goodN. TPR = families flagged bad / families;
+when a finding sits in a method named good* or in a class ending in _good*. TPR = families flagged bad / families;
 FPR = families flagged good / families that define a good variant. Standard library only. Juliet is public domain
 test data; keep it outside this repository.
 """
@@ -13,7 +13,7 @@ import json
 import re
 import sys
 
-FAMILY = re.compile(r"^(?P<base>CWE89_SQL_Injection__.+?_\d+)(?P<part>[a-z])?(?P<variant>_base|_bad|_good\d*)?$")
+FAMILY = re.compile(r"^(?P<base>CWE89_SQL_Injection__.+?_\d+)(?P<part>[a-z])?(?P<variant>_base|_bad|_good\w*)?$")
 
 
 def simple(name):

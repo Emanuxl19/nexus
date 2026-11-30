@@ -122,3 +122,19 @@ Por fonte, 116 de 185 famílias em todas as fontes agora reconhecidas, inclusive
 **Primeira leitura somada (Security Shepherd + WebGoat atual, antes de corrigir):** 26 de 28 vulneráveis (92,9%), 0 de 157 falsos positivos. É a melhor estimativa independente que temos, ainda com a ressalva de que são 28 casos, de aplicações de treino e de rótulos de um único avaliador.
 
 **Depois das correções (ADR 0019),** com `new String(byte[])`, decodificadores base64 e `get(Object)Object` em qualquer dono: Security Shepherd 14 de 14, WebGoat atual 14 de 14, WebGoat de 2016 17 de 17; falsos positivos 0 de 143, 0 de 14 e 1 de 74; Benchmark (0,425) e Juliet (0,745) inalterados. **Esses três conjuntos agora são conjuntos de ajuste** e os 100% não são uma estimativa: servem de regressão. Para medir de novo é preciso um sexto conjunto nunca visto.
+
+## Erratum: o falso positivo de 0,0% no Juliet estava contado errado (30/11/2026)
+
+O pontuador `scripts/juliet_eval.py` reconhecia a variante de classe `_good\d*`. As classes `_81_goodG2B` e `_81_goodB2G` do
+Juliet (uma classe abstrata com a falha escrita no método sobrescrito) não casavam, e seus achados caíam em "outros
+achados" (60). Com a expressão corrigida (`_good\w*`) esses 60 são famílias com achado no ramo bom:
+
+| Juliet CWE-89 (código de 29/11/2026, ADR 0020) | Acerto | Falso positivo | Pontuação |
+|---|---|---|---|
+| como publicado | 74,5% (1.655 de 2.220) | 0,0% (0 de 2.220) | 0,745 |
+| contado corretamente | 74,5% (1.655 de 2.220) | 2,7% (60 de 2.220) | 0,718 |
+
+A causa é a limitação já declarada nos achados: o parâmetro do método que sobrescreve é tratado como não confiável porque
+nada no artefato o chama pelo tipo da subclasse (a chamada é feita pelo tipo da classe base). Os números do Juliet SQL que
+aparecem acima, e os do Benchmark e dos conjuntos reais, não são afetados pelo erro. Os falsos positivos de 0,0% citados
+nas etapas anteriores devem ser lidos como 2,7%.

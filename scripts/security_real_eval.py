@@ -3,7 +3,7 @@
 Usage: security_real_eval.py <labels.tsv> <nexus-report.json>
 
 Labels TSV columns: file, class, method, line, family, api_call, constant_in_method, label, reason.
-family is WEAK_CRYPTO, WEAK_RANDOM, HARDCODED_SECRET or INSECURE_COOKIE; label is VULN, SAFE or UNCLEAR.
+family is WEAK_CRYPTO, WEAK_RANDOM, HARDCODED_SECRET, INSECURE_COOKIE, PATH_TRAVERSAL or SSRF; label is VULN, SAFE or UNCLEAR.
 A row counts as flagged when the report has a finding of that family's kind in the same outer class and the same
 method name. UNCLEAR rows are counted apart and left out of the rates. Findings that match no row are listed: they
 are either false positives of the tool or occurrences the labeler missed, and only a reader can tell which.
@@ -19,6 +19,8 @@ KIND = {
     "WEAK_RANDOM": "WEAK_RANDOM_CANDIDATE",
     "HARDCODED_SECRET": "HARDCODED_SECRET_CANDIDATE",
     "INSECURE_COOKIE": "INSECURE_COOKIE_CANDIDATE",
+    "PATH_TRAVERSAL": "PATH_TRAVERSAL_CANDIDATE",
+    "SSRF": "SSRF_CANDIDATE",
 }
 
 
@@ -35,11 +37,17 @@ def main(argv):
     with open(argv[2], encoding="utf-8") as handle:
         report = json.load(handle)
     found = {}
+    helper = {}
     for finding in report["findings"]:
         for family, kind in KIND.items():
             if finding["kind"] == kind:
                 evidence = finding["evidence"][0]
                 found.setdefault((family, outer(evidence["className"]), evidence["methodName"]), []).append(finding)
+                sink = finding["value"].get("sink")
+                if finding["value"].get("viaHelper") and sink and "#" in sink:
+                    # A flow reported at the caller also vouches for the helper the labeler marked.
+                    owner, name = sink.split("#", 1)
+                    helper.setdefault((family, outer(owner), name), []).append(finding)
     synthetic = {}
     for (family, cls, method) in found:
         synthetic.setdefault((family, cls), []).append((family, cls, method))
@@ -47,9 +55,11 @@ def main(argv):
     counts = {}
     for row in rows:
         key = (row["family"], row["class"].split("$", 1)[0], row["method"])
-        flagged = key in found
+        flagged = key in found or key in helper
         if flagged:
             matched.add(key)
+            if key in helper:
+                matched.update(k for k, v in found.items() if any(f in v for f in helper[key]))
         elif key[:2] in synthetic and not key[2].replace("_", "").isalnum():
             # The labeler wrote "(static init)", "(constant)" or a path: a class-level place, so any finding of the
             # same family in that class counts.

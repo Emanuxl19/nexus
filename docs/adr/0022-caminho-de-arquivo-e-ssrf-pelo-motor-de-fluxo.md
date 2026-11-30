@@ -1,6 +1,6 @@
 # 0022. Caminho de arquivo e SSRF pelo motor de fluxo
 
-Data: 30/11/2026. Estado: proposta (a ser aceita depois da medição). Segue o roteiro dos ADR 0020 e 0021.
+Data: 30/11/2026. Estado: aceita para o primeiro corte; medição em `docs/AVALIACAO_CAMINHO.md`. Segue o roteiro dos ADR 0020 e 0021.
 
 ## Contexto
 
@@ -60,3 +60,13 @@ conjunto passa a ser de ajuste.
 | A04 | Medição no Benchmark (`pathtraver`) e no Juliet (CWE-23 e 36) publicada com acerto, falso positivo e ajustes | `docs/AVALIACAO_CAMINHO.md` |
 | A05 | Medição em código real nunca visto, rotulada às cegas, publicada com os limites do rotulador | idem |
 | A06 | Esteira: revisão independente de leitura, PIT e gate | execução |
+
+## Resultado do primeiro corte (30/11/2026)
+
+Implementado e medido, sem ajuste depois da primeira leitura. A01: SQL inalterado (Benchmark 0,425; Juliet com o mesmo acerto,
+conforme o erratum de `docs/AVALIACAO_SQLI.md`; 14, 18 e 2 achados nos três conjuntos reais). A04: Benchmark `pathtraver` 37,6% de acerto e 17,0% de
+falso positivo; Juliet CWE-23 e 36, 74,5% e 2,7%. A05: três conjuntos reais, 17 de 22 vulneráveis e 21 falsos positivos em 261 casos
+seguros (limite superior). A06: revisão independente (cinco pontos corrigidos), PIT e gate. Dois ajustes do que o ADR dizia:
+`new URL` com várias `String` usa o host, e o modo de `RandomAccessFile` não conta. Fora do corte e ainda abertos: injeção de
+comando, vetores em `Paths.get`, e os erros de entrada e propagação do motor que o Benchmark mostrou (`getHeaderNames`, `encodeBase64`,
+`switch` sobre `charAt` constante), que valem para SQL e caminho e serão uma etapa à parte porque mudam o SQL.

@@ -62,6 +62,29 @@ final class SqlFlowScanner {
             Map.entry("javax/persistence/EntityManager", QUERY_FACTORY),
             Map.entry("org/hibernate/Session", QUERY_FACTORY));
 
+    private static final Set<String> REST_CALLS = Set.of("getForObject", "getForEntity", "postForObject",
+            "postForEntity", "postForLocation", "exchange", "put", "delete", "headForHeaders");
+    /** Destinations other than SQL, keyed by owner, a dot and the method name. */
+    private static final Map<String, String> OTHER_SINKS = otherSinks();
+
+    private static Map<String, String> otherSinks() {
+        Map<String, String> table = new java.util.HashMap<>();
+        for (String owner : List.of("java/io/File", "java/io/FileInputStream", "java/io/FileOutputStream",
+                "java/io/FileReader", "java/io/FileWriter", "java/io/RandomAccessFile")) {
+            table.put(owner + ".<init>", SqlFlow.PATH);
+        }
+        table.put("java/nio/file/Paths.get", SqlFlow.PATH);
+        table.put("java/nio/file/Path.of", SqlFlow.PATH);
+        table.put("java/nio/file/Path.resolve", SqlFlow.PATH);
+        table.put("java/net/URL.<init>", SqlFlow.SSRF);
+        table.put("java/net/URI.create", SqlFlow.SSRF);
+        table.put("org/jsoup/Jsoup.connect", SqlFlow.SSRF);
+        for (String call : REST_CALLS) {
+            table.put("org/springframework/web/client/RestTemplate." + call, SqlFlow.SSRF);
+        }
+        return Map.copyOf(table);
+    }
+
     private static final Set<String> SERVLET_REQUEST_READS = Set.of("getParameter", "getParameterValues",
             "getParameterMap", "getHeader", "getHeaders", "getParameterNames", "getQueryString", "getPathInfo",
             "getRequestURI");
@@ -173,7 +196,7 @@ final class SqlFlowScanner {
      * What one class contributes before flows are resolved: return summaries, whether it calls a sink, and how many
      * methods could not be summarised (too large, too deep or over the work limit).
      */
-    record Prepared(Map<String, ReturnSummary> summaries, boolean hasSinks, int skipped) {
+    record Prepared(Map<String, ReturnSummary> summaries, boolean hasSinks, boolean hasOtherSinks, int skipped) {
     }
 
     /** Bounds the frames one analysis may allocate: instructions times (locals + stack slots). */
@@ -203,9 +226,11 @@ final class SqlFlowScanner {
         ClassNode node = read(bytes);
         Map<String, ReturnSummary> summaries = new java.util.TreeMap<>();
         boolean sinks = false;
+        boolean others = false;
         int skipped = 0;
         for (MethodNode method : node.methods) {
-            sinks |= method.instructions.size() > 0 && hasSink(method);
+            sinks |= method.instructions.size() > 0 && hasSqlSink(method);
+            others |= method.instructions.size() > 0 && hasOtherSink(method);
             if (!Type.getReturnType(method.desc).getDescriptor().equals("Ljava/lang/String;")
                     || method.instructions.size() == 0) {
                 continue;
@@ -228,7 +253,7 @@ final class SqlFlowScanner {
                 skipped++;
             }
         }
-        return new Prepared(summaries, sinks, skipped);
+        return new Prepared(summaries, sinks, others, skipped);
     }
 
     /** What one class learned in a round, and the methods whose deeper contribution could not be computed. */
@@ -425,6 +450,7 @@ final class SqlFlowScanner {
         return false;
     }
 
+    /** Whether the method calls a destination of any kind or a tracked helper: it has to be scanned. */
     private boolean hasSink(MethodNode method) {
         for (AbstractInsnNode insn : method.instructions) {
             if (insn instanceof MethodInsnNode call && (isSink(call) || tracked(call))) {
@@ -434,9 +460,68 @@ final class SqlFlowScanner {
         return false;
     }
 
+    /** Whether the method calls a database destination or a tracked helper: what decides how a class is retained. */
+    private boolean hasSqlSink(MethodNode method) {
+        for (AbstractInsnNode insn : method.instructions) {
+            if (insn instanceof MethodInsnNode call && (SqlFlow.SQL.equals(familyOf(call)) || tracked(call))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the method calls a file or request destination; SQL destinations are counted by {@link #hasSink}. */
+    private boolean hasOtherSink(MethodNode method) {
+        for (AbstractInsnNode insn : method.instructions) {
+            if (insn instanceof MethodInsnNode call) {
+                String family = familyOf(call);
+                if (family != null && !family.equals(SqlFlow.SQL)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private boolean isSink(MethodInsnNode call) {
+        return familyOf(call) != null;
+    }
+
+    /** The kind of destination a call is, or null when it is not one. */
+    private String familyOf(MethodInsnNode call) {
         Set<String> names = sinkTable.get(call.owner);
-        return names != null && names.contains(call.name) && sqlArgumentOf(call) >= 0;
+        if (names != null && names.contains(call.name) && sqlArgumentOf(call) >= 0) {
+            return SqlFlow.SQL;
+        }
+        String family = OTHER_SINKS.get(call.owner + "." + call.name);
+        return family != null && sqlArgument(call.desc) >= 0 ? family : null;
+    }
+
+    /** Declared indexes of the arguments whose value is the sink: one for SQL and SSRF, every String for paths. */
+    private int[] sinkIndexes(MethodInsnNode call, String family) {
+        if (family.equals(SqlFlow.SQL)) {
+            return new int[] {sqlArgumentOf(call)};
+        }
+        Type[] args = Type.getArgumentTypes(call.desc);
+        int[] found = new int[args.length];
+        int count = 0;
+        for (int i = 0; i < args.length; i++) {
+            if (args[i].getDescriptor().equals("Ljava/lang/String;")) {
+                found[count++] = i;
+            }
+        }
+        if (call.owner.equals("java/net/URL") && count >= 3) {
+            // URL(protocol, host, file) and URL(protocol, host, port, file): the address is the host.
+            return new int[] {found[1]};
+        }
+        boolean everyString = family.equals(SqlFlow.PATH) && !call.owner.equals("java/io/RandomAccessFile");
+        return java.util.Arrays.copyOf(found, everyString ? count : Math.min(count, 1));
+    }
+
+    /** Key of a method in the destination summaries; SQL keeps the bare key. */
+    static String sinkKey(String family, String methodKey) {
+        // A semicolon cannot occur in a class name, so a prefixed key never equals a bare one.
+        return family.equals(SqlFlow.SQL) ? methodKey : family + ";" + methodKey;
     }
 
     /** Index among the declared arguments of the first String parameter, or -1. */
@@ -589,21 +674,22 @@ final class SqlFlowScanner {
                 if (!(insns[i] instanceof MethodInsnNode call) || frames[i] == null) {
                     continue;
                 }
-                if (isSink(call)) {
+                String family = familyOf(call);
+                if (family != null) {
                     Taint taint = new Taint();
-                    int sqlIndex = sqlArgumentOf(call);
                     int argCount = Type.getArgumentTypes(call.desc).length;
                     Frame<SourceValue> frame = frames[i];
-                    SourceValue sql = frame.getStack(frame.getStackSize() - argCount + sqlIndex);
-                    resolve(sql, taint, new HashSet<>(), 0);
+                    for (int index : sinkIndexes(call, family)) {
+                        resolve(frame.getStack(frame.getStackSize() - argCount + index), taint, new HashSet<>(), 0);
+                    }
                     if (!taint.paramIndexes.isEmpty()) {
-                        sinkParams.computeIfAbsent(methodKey, key -> new java.util.TreeSet<>())
+                        sinkParams.computeIfAbsent(sinkKey(family, methodKey), key -> new java.util.TreeSet<>())
                                 .addAll(taint.paramIndexes);
                     }
                     if (!taint.sources.isEmpty()) {
                         String construction = taint.concatenation ? SqlFlow.CONCATENATION : SqlFlow.DIRECT;
                         out.add(new SqlFlow(id, ordinal[i], lineOf(i), dotted(call.owner), call.name, construction,
-                                new ArrayList<>(taint.sources), taint.fragments, false));
+                                new ArrayList<>(taint.sources), taint.fragments, false, family));
                     }
                 } else if (tracked(call)) {
                     callFlowsOf(id, i, call);

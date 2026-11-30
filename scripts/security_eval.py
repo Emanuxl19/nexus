@@ -6,6 +6,7 @@ Unit: a test case family, i.e. the files of one case (CWE259_..._81a ... _81_bad
 Each CWE subtype is scored on its own kind:
   CWE259, CWE321 -> HARDCODED_SECRET_CANDIDATE   CWE327, CWE328 -> WEAK_CRYPTO_CANDIDATE
   CWE338 -> WEAK_RANDOM_CANDIDATE                CWE614 -> INSECURE_COOKIE_CANDIDATE
+  CWE23, CWE36 -> PATH_TRAVERSAL_CANDIDATE
 A family is flagged "bad" when a finding of that kind sits in a method named bad* or in a class ending in _bad or
 _base, and "good" when it sits in a method named good* or in a class whose name ends in _good*. TPR = families flagged
 bad / families; FPR = families flagged good / families that define a good variant. Standard library only. Juliet is
@@ -23,6 +24,8 @@ KIND_BY_CWE = {
     "CWE328": "WEAK_CRYPTO_CANDIDATE",
     "CWE338": "WEAK_RANDOM_CANDIDATE",
     "CWE614": "INSECURE_COOKIE_CANDIDATE",
+    "CWE23": "PATH_TRAVERSAL_CANDIDATE",
+    "CWE36": "PATH_TRAVERSAL_CANDIDATE",
 }
 FAMILY = re.compile(
     r"^(?P<base>(?P<cwe>CWE\d+)_.+?__.+?_\d+)(?P<part>[a-z])?(?P<variant>_base|_bad|_good\w*)?$")

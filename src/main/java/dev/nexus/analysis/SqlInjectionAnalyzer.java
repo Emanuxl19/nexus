@@ -10,21 +10,33 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Turns data flows into SQL injection candidates. A candidate says that a string built from untrusted input
- * reaches the SQL argument of a database call inside one method; it never says the code is exploitable.
+ * Turns data flows into candidates: SQL injection, path traversal and server-side request forgery. A candidate says
+ * that a string built from untrusted input reaches the sensitive argument of a call inside one method; it never says
+ * the code is exploitable.
  */
 public final class SqlInjectionAnalyzer {
 
-    private static final List<String> LIMITATIONS = List.of(
+    private static final String FLOW_SCOPE =
             "Data flow follows helper methods of the artifact: returned values up to four levels deep, and values that reach a"
-                    + " database call through any depth of calls, and String fields of the same class that an external read"
+                    + " sensitive call through any depth of calls, and String fields of the same class that an external read"
                     + " stores;"
                     + " fields set from a parameter, other fields, most collections, overriding methods and"
-                    + " reflection are not followed",
+                    + " reflection are not followed";
+    private static final String PARAMETERS =
             "A parameter counts as untrusted only in a method that nothing in the artifact calls; a method reached only"
-                    + " through reflection, injection or an overriding method may be wrongly treated as called",
-            "Flow-insensitive for string builders: an append that runs after the query may be counted; conditions are"
-                    + " evaluated only for integer constants",
+                    + " through reflection, injection or an overriding method may be wrongly treated as called";
+    private static final String CONDITIONS =
+            "Flow-insensitive for string builders: an append that runs after the call may be counted; conditions are"
+                    + " evaluated only for integer constants";
+
+    private static final List<String> SQL_LIMITATIONS = List.of(FLOW_SCOPE, PARAMETERS, CONDITIONS,
+            "Candidate, not a confirmed vulnerability; exploitability is not verified");
+    private static final List<String> PATH_LIMITATIONS = List.of(FLOW_SCOPE, PARAMETERS, CONDITIONS,
+            "Validation between the input and the file call (normalisation, an allow-list, a prefix check) is not"
+                    + " evaluated; a constant prefix does not stop a relative path",
+            "Candidate, not a confirmed vulnerability; exploitability is not verified");
+    private static final List<String> SSRF_LIMITATIONS = List.of(FLOW_SCOPE, PARAMETERS, CONDITIONS,
+            "Whether the scheme or the host is restricted before the request is not evaluated",
             "Candidate, not a confirmed vulnerability; exploitability is not verified");
 
     public List<Finding> analyze(List<SqlFlow> flows, FindingFactory factory) {
@@ -51,9 +63,25 @@ public final class SqlInjectionAnalyzer {
             Evidence evidence = new Evidence(flow.method().entry(), flow.method().className(),
                     flow.method().name(), flow.method().descriptor(), flow.sourceLine(), flow.instructionOrdinal(),
                     Evidence.CLASSFILE_INSTRUCTION);
-            findings.add(factory.create(Finding.SQL_INJECTION_CANDIDATE, EvidenceStatus.INFERRED, subject, value,
-                    evidence, LIMITATIONS));
+            findings.add(factory.create(kindOf(flow), EvidenceStatus.INFERRED, subject, value, evidence,
+                    limitationsOf(flow)));
         }
         return findings;
+    }
+
+    private static String kindOf(SqlFlow flow) {
+        return switch (flow.family()) {
+            case SqlFlow.PATH -> Finding.PATH_TRAVERSAL_CANDIDATE;
+            case SqlFlow.SSRF -> Finding.SSRF_CANDIDATE;
+            default -> Finding.SQL_INJECTION_CANDIDATE;
+        };
+    }
+
+    private static List<String> limitationsOf(SqlFlow flow) {
+        return switch (flow.family()) {
+            case SqlFlow.PATH -> PATH_LIMITATIONS;
+            case SqlFlow.SSRF -> SSRF_LIMITATIONS;
+            default -> SQL_LIMITATIONS;
+        };
     }
 }
