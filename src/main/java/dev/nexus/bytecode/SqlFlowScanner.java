@@ -18,6 +18,12 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.IntInsnNode;
+import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.LookupSwitchInsnNode;
+import org.objectweb.asm.tree.TableSwitchInsnNode;
+import org.objectweb.asm.tree.TryCatchBlockNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.LineNumberNode;
@@ -111,6 +117,27 @@ final class SqlFlowScanner {
             "java/util/Enumeration.nextElement", "java/util/Iterator.next", "java/lang/String.split",
             "java/lang/String.getBytes", "java/lang/String.toCharArray");
     private static final Set<String> LIST_CLASSES = Set.of("java/util/ArrayList", "java/util/LinkedList");
+    private static final Set<String> KNOWN_LISTS = Set.of("java/util/ArrayList", "java/util/LinkedList");
+    private static final Set<String> KNOWN_MAPS = Set.of("java/util/HashMap", "java/util/LinkedHashMap");
+    /** Reads whose result the model can name: a list by constant index, a map by constant key. */
+    private static final Set<String> KNOWN_READS = knownReads();
+
+    private static Set<String> knownReads() {
+        Set<String> reads = new java.util.HashSet<>();
+        for (String owner : List.of("java/util/List", "java/util/ArrayList", "java/util/LinkedList")) {
+            reads.add(owner + ".get(I)Ljava/lang/Object;");
+        }
+        for (String owner : List.of("java/util/Map", "java/util/HashMap", "java/util/LinkedHashMap")) {
+            reads.add(owner + ".get" + MAP_GET_DESCRIPTOR);
+        }
+        return Set.copyOf(reads);
+    }
+    /** Operations that look at a container without changing it. */
+    private static final Set<String> HARMLESS_READS = Set.of("get", "size", "isEmpty", "contains", "containsKey",
+            "containsValue");
+    /** Instructions that move values around so that a receiver is no longer traceable to its creation. */
+    private static final Set<Integer> HIDING_STACK_OPERATIONS = Set.of(Opcodes.DUP_X1, Opcodes.DUP_X2, Opcodes.DUP2,
+            Opcodes.DUP2_X1, Opcodes.DUP2_X2, Opcodes.SWAP);
     private static final Set<String> ADD_OWNERS = Set.of("java/util/ArrayList", "java/util/LinkedList", "java/util/List",
             "java/util/Collection");
     private static final Set<String> PROPAGATORS = Set.of("java/net/URLDecoder.decode");
@@ -654,6 +681,7 @@ final class SqlFlowScanner {
         /** For each NEW java/lang/String, the values passed as first constructor argument; built on first use. */
         private Map<Integer, List<SourceValue>> stringInits;
         private Map<Integer, List<Integer>> contentStores;
+        private Set<AbstractInsnNode> jumpTargets;
         boolean incomplete;
 
         MethodScan(ClassNode owner, MethodNode method, String entry, String className, List<SqlFlow> out,
@@ -895,6 +923,177 @@ final class SqlFlowScanner {
             }
         }
 
+        private static boolean isKnownRead(MethodInsnNode call) {
+            return KNOWN_READS.contains(call.owner + "." + call.name + call.desc);
+        }
+
+        /**
+         * Reads one element of a list or map whose whole history is known: built here, one straight stretch of code
+         * from the creation to the read, only operations the model knows, never handed to anything else. The element is
+         * then exactly the value that was stored there. False when any of that fails, and the read falls back to the
+         * origin of the container.
+         */
+        private boolean knownRead(MethodInsnNode read, int readIndex, Taint taint, Set<Integer> seen, int depth) {
+            Frame<SourceValue> at = frames[readIndex];
+            int top = at.getStackSize();
+            Set<Integer> roots = creationsOf(at.getStack(top - 2), new HashSet<>(), 0);
+            if (roots.size() != 1) {
+                return false;
+            }
+            int root = roots.iterator().next();
+            String type = ((TypeInsnNode) insns[root]).desc;
+            boolean isList = KNOWN_LISTS.contains(type);
+            if (!isList && !KNOWN_MAPS.contains(type)) {
+                return false;
+            }
+            Object wanted = isList ? intConstant(at.getStack(top - 1)) : textConstant(at.getStack(top - 1));
+            if (wanted == null || !straight(root, readIndex)) {
+                return false;
+            }
+            List<SourceValue> items = new ArrayList<>();
+            Map<String, SourceValue> entries = new java.util.HashMap<>();
+            for (int i = root + 1; i < readIndex; i++) {
+                tick();
+                // straight code with a reachable read: every instruction in between has a frame
+                if (!applyStore(i, root, isList, items, entries)) {
+                    return false;
+                }
+            }
+            SourceValue element = isList ? element(items, (Integer) wanted) : entries.get((String) wanted);
+            if (element == null) {
+                return false;
+            }
+            boolean kept = taint.contents;
+            taint.contents = false;
+            resolve(element, taint, seen, depth);
+            taint.contents = kept;
+            return true;
+        }
+
+        private static SourceValue element(List<SourceValue> items, int index) {
+            return index >= 0 && index < items.size() ? items.get(index) : null;
+        }
+
+        /**
+         * Applies the instruction at {@code i} to the simulated container created at {@code root}. False when the
+         * container escapes there or the instruction does something the model does not know.
+         */
+        private boolean applyStore(int i, int root, boolean isList, List<SourceValue> items,
+                Map<String, SourceValue> entries) {
+            Frame<SourceValue> frame = frames[i];
+            int top = frame.getStackSize();
+            int opcode = insns[i].getOpcode();
+            if (opcode == Opcodes.PUTFIELD || opcode == Opcodes.PUTSTATIC || opcode == Opcodes.AASTORE) {
+                return !creationsOf(frame.getStack(top - 1), new HashSet<>(), 0).contains(root);
+            }
+            if (insns[i] instanceof InvokeDynamicInsnNode indy) {
+                // a lambda or a concatenation that captures the container: it may change it out of sight
+                int captured = Type.getArgumentTypes(indy.desc).length;
+                for (int k = 0; k < captured; k++) {
+                    if (creationsOf(frame.getStack(top - captured + k), new HashSet<>(), 0).contains(root)) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            if (!(insns[i] instanceof MethodInsnNode call)) {
+                return true;
+            }
+            int argc = Type.getArgumentTypes(call.desc).length;
+            for (int k = 0; k < argc; k++) {
+                if (creationsOf(frame.getStack(top - argc + k), new HashSet<>(), 0).contains(root)) {
+                    return false;
+                }
+            }
+            if (opcode == Opcodes.INVOKESTATIC
+                    || !creationsOf(frame.getStack(top - argc - 1), new HashSet<>(), 0).contains(root)) {
+                return true;
+            }
+            if (call.name.equals("<init>")) {
+                return call.desc.equals("()V");
+            }
+            if (HARMLESS_READS.contains(call.name)) {
+                return true;
+            }
+            if (isList && call.name.equals("add") && call.desc.equals("(Ljava/lang/Object;)Z")) {
+                items.add(frame.getStack(top - 1));
+                return true;
+            }
+            if (isList && call.name.equals("remove") && call.desc.equals("(I)Ljava/lang/Object;")) {
+                Integer at = intConstant(frame.getStack(top - 1));
+                if (at == null || element(items, at) == null) {
+                    return false;
+                }
+                items.remove((int) at);
+                return true;
+            }
+            if (!isList && call.name.equals("put") && call.desc.equals("(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;")) {
+                String key = textConstant(frame.getStack(top - 2));
+                if (key == null) {
+                    return false;
+                }
+                entries.put(key, frame.getStack(top - 1));
+                return true;
+            }
+            return false;
+        }
+
+        /** No jump, no switch, no stack shuffling and no label that something jumps to in the stretch from {@code from} to {@code to}. */
+        private boolean straight(int from, int to) {
+            if (jumpTargets == null) {
+                jumpTargets = new HashSet<>();
+                for (AbstractInsnNode insn : insns) {
+                    tick();
+                    if (insn instanceof JumpInsnNode jump) {
+                        jumpTargets.add(jump.label);
+                    } else if (insn instanceof TableSwitchInsnNode table) {
+                        jumpTargets.add(table.dflt);
+                        jumpTargets.addAll(table.labels);
+                    } else if (insn instanceof LookupSwitchInsnNode lookup) {
+                        jumpTargets.add(lookup.dflt);
+                        jumpTargets.addAll(lookup.labels);
+                    }
+                }
+                for (TryCatchBlockNode block : method.tryCatchBlocks) {
+                    jumpTargets.add(block.handler);
+                }
+            }
+            for (int i = from; i <= to; i++) {
+                AbstractInsnNode insn = insns[i];
+                if (HIDING_STACK_OPERATIONS.contains(insn.getOpcode())) {
+                    return false;
+                }
+                if (insn instanceof JumpInsnNode || insn instanceof TableSwitchInsnNode || insn instanceof LookupSwitchInsnNode
+                        || insn instanceof LabelNode label && jumpTargets.contains(label)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private Integer intConstant(SourceValue value) {
+            if (value.insns.size() != 1) {
+                return null;
+            }
+            AbstractInsnNode insn = value.insns.iterator().next();
+            int opcode = insn.getOpcode();
+            if (Integer.compareUnsigned(opcode - Opcodes.ICONST_M1, Opcodes.ICONST_5 - Opcodes.ICONST_M1) <= 0) {
+                return opcode - Opcodes.ICONST_0;
+            }
+            if (insn instanceof IntInsnNode operand && (opcode == Opcodes.BIPUSH || opcode == Opcodes.SIPUSH)) {
+                return operand.operand;
+            }
+            return insn instanceof LdcInsnNode ldc && ldc.cst instanceof Integer number ? number : null;
+        }
+
+        private String textConstant(SourceValue value) {
+            if (value.insns.size() != 1) {
+                return null;
+            }
+            AbstractInsnNode insn = value.insns.iterator().next();
+            return insn instanceof LdcInsnNode ldc && ldc.cst instanceof String text ? text : null;
+        }
+
         /**
          * Reading one element of a container takes the origin of the container as it was before, not what was stored in it:
          * the order of the stores is not known, so a list that holds a safe value and a tainted one would taint every read.
@@ -1064,6 +1263,9 @@ final class SqlFlowScanner {
                 for (int i = 0; i < Type.getArgumentTypes(call.desc).length; i++) {
                     resolve(frame.getStack(base + i), taint, seen, depth);
                 }
+                return;
+            }
+            if (isKnownRead(call) && knownRead(call, index, taint, seen, depth)) {
                 return;
             }
             if (CONTAINER_READS.contains(call.owner + "." + call.name)

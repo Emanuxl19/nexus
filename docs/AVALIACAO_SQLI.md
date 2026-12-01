@@ -145,3 +145,7 @@ OWASP Benchmark SQL: acerto de 53,3% para 62,5% (145 para 170 de 272) e falso po
 de 0,425 para 0,625. Os 25 falsos positivos desapareceram; no caminho, todos os falsos positivos do mesmo conjunto estavam no idioma `switch` sobre `charAt` de um texto constante, e não separei quanto de cada correção vem para o SQL. **O Benchmark é o conjunto em que o defeito foi
 visto, então esses números são de ajuste.** Juliet CWE-89 (74,5% e 2,7%), Shepherd (14 de 14, 0 de 143), WebGoat atual (14 de 14, 0 de 14) e
 WebGoat 2016 (17 de 17, 1 de 74) ficaram idênticos, e os achados de SQL nos três projetos reais continuam 14, 18 e 2. Tabela completa em `docs/AVALIACAO_CAMINHO.md`.
+
+## Listas e mapas com estado conhecido (01/12/2026, ADR 0027)
+
+OWASP Benchmark SQL: acerto de 62,5% (170 de 272) para 82,0% (223 de 272), falso positivo mantido em 0,0% (0 de 232); pontuação de 0,625 para 0,820. Os idiomas eram `add`, `add`, `add`, `remove(0)`, `get(0 ou 1)` (275 casos) e `put`/`get` com chave literal. **O Benchmark é conjunto de ajuste.** Juliet, Shepherd, WebGoat, `java-sec-code`, `dvja`, `kafdrop` e os exemplos comuns ficaram idênticos. **Ressalva:** estes números são da versão anterior às duas correções da revisão independente (lambda que captura o contêiner e embaralhamento de pilha). Essas correções só deixam o modelo mais conservador, mas a medição completa depois delas **não foi repetida**: o sistema encerrou o processo por falta de memória. Está pendente.

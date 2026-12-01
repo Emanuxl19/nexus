@@ -51,6 +51,10 @@ leitura de elementos. Dois testes foram corrigidos (o teste de leitura de elemen
 de vetor cujo elemento vem de `list.get` ou de `array[i]`) e um defeito raro foi corrigido com teste: o marcador de parâmetro
 colidia com o índice 0 em `creationsOf`, o que podia esconder uma lista criada na primeira instrução do método.
 
+## Listas e mapas com estado conhecido (ADR 0027, 01/12/2026)
+
+Benchmark `cmdi` (conjunto de ajuste): acerto de 61,1% (77 de 126) para 86,5% (109 de 126), falso positivo mantido em 0,0%; pontuação de 0,611 para 0,865. Código real inalterado. **Ressalva:** estes números são da versão anterior às duas correções da revisão independente (lambda que captura o contêiner e embaralhamento de pilha). Essas correções só deixam o modelo mais conservador, mas a medição completa depois delas **não foi repetida**: o sistema encerrou o processo por falta de memória. Está pendente.
+
 ## Limites
 
 - Um leitor, uma leitura por conjunto; 15 ocorrências em código real: a faixa de confiança é muito larga.

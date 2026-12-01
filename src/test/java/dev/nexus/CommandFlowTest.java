@@ -291,9 +291,12 @@ class CommandFlowTest {
     }
 
     @Test
-    void aValueStoredInAContainerIsNotTakenWhenAnElementIsReadFromItEvenInsideACommandArray() {
+    void anElementReadIsExactForAListAndStillInexactForAnArrayInsideACommandArray() {
         // the destination array is followed for its elements, but an element read from another container is not a store
-        assertEquals(List.of(), elementRead(true, true));
+        // a list built in a straight line has a known state (ADR 0027): element 1 is exactly the parameter
+        List<SqlFlow> exact = elementRead(true, true);
+        assertEquals(1, exact.size());
+        assertEquals("parameter 1 java.lang.String", exact.get(0).sources().get(0).detail());
         assertEquals(List.of(), elementRead(false, true));
         assertEquals(List.of(), elementRead(true, false));
         assertEquals(List.of(), elementRead(false, false));
