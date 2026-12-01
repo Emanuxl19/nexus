@@ -80,3 +80,21 @@ A parte do `dvja` que não vem de biblioteca (SQL e comando) só aparece porque 
 O que a medida **não** mostra: se a regra gera ruído em aplicação Struts comum, porque o `dvja` é o único projeto Struts do conjunto e
 é vulnerável de propósito. Os três projetos comuns não usam Struts, então não exercitam a regra nova; ficam como controle de que
 nada mudou fora dela. Por isso o próximo passo útil é um projeto Struts comum, não vulnerável por construção.
+
+## Controle da regra de propriedades: 12 exemplos oficiais do Struts 2 (01/12/2026)
+
+Para saber se a regra do ADR 0025 gera ruído em aplicação Struts comum, usei os exemplos do `apache/struts-examples` (commit `ce03581`):
+`mailreader2`, `json-customize`, `crud`, `exclude-parameters`, `preparable-interface`, `shiro-basic`, `spring-struts`,
+`exception-handling`, `debugging-struts`, `form-xml-validation`, `bean-validation` e `annotations` (87 classes). São aplicações de ensino
+comuns, não vulneráveis de propósito. Mesmo procedimento: dependências por `dependency:copy-dependencies`, compilação com
+`--release 17 -proc:none`, nada executado, rótulos de um agente que só leu o fonte, sem ajuste depois.
+
+| | Rótulos | O NEXUS acusou |
+|---|---|---|
+| 12 módulos Struts | 7 caminhos seguros (`mailreader2`, caminho de configuração do servidor), 2 segredos `UNCLEAR` (senha literal em um bean de demonstração JSON, não usada como credencial) | **0** |
+
+Resultado: **0 achados, 0 falsos positivos** nos 12 módulos. O controle que faltava passa, mas é fraco, e é preciso dizer por quê: o leitor
+encontrou só 9 ocorrências das oito famílias em 87 classes. Esses exemplos quase não têm destino perigoso (não há SQL, comando, requisição,
+criptografia nem cookie), então a regra de propriedades quase não teve onde ser exercitada: nenhuma propriedade preenchida pelo framework
+chega a um destino. O que o controle mostra é que a regra **não inventa** achado quando não há destino; não mostra o que ela faz quando há
+um destino alcançado por uma propriedade que o programa valida.
