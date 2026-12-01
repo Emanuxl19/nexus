@@ -31,4 +31,4 @@ Um registro não é editado depois de aceito; uma decisão nova que o substitua 
 | [0024](0024-injecao-de-comando-e-conteudo-de-vetores-e-listas.md) | Injeção de comando e conteúdo de vetores e listas | 30/11/2026 |
 | [0025](0025-propriedades-ligadas-pelo-framework-e-resumos-de-biblioteca.md) | Propriedades ligadas pelo framework e resumos de texto de biblioteca | 30/11/2026 |
 | [0026](0026-dado-sensivel-em-log-arquivo-e-rede.md) | Dado sensível em log, arquivo e rede (proposta, sem implementação) | 01/12/2026 |
-| [0027](0027-listas-e-mapas-com-estado-conhecido.md) | Listas e mapas com estado conhecido (implementada; medição final após a revisão pendente) | 01/12/2026 |
+| [0027](0027-listas-e-mapas-com-estado-conhecido.md) | Listas e mapas com estado conhecido | 01/12/2026 |

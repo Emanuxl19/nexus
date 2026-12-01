@@ -110,7 +110,7 @@ Benchmark é o que o ADR 0023 deixou de fora (listas e mapas, `ThingFactory`).
 
 ## Listas e mapas com estado conhecido (ADR 0027, 01/12/2026)
 
-Benchmark `pathtraver` (conjunto de ajuste): acerto de 60,2% (80 de 133) para 78,2% (104 de 133), falso positivo mantido em 0,0%; pontuação de 0,602 para 0,782. Os 29 que restam perdidos são principalmente `ThingFactory`, que o ADR 0023 deixou de fora de propósito. O caminho e o SSRF em código real ficaram idênticos (17 de 22 e 21 de 261). **Ressalva:** estes números são da versão anterior às duas correções da revisão independente (lambda que captura o contêiner e embaralhamento de pilha). Essas correções só deixam o modelo mais conservador, mas a medição completa depois delas **não foi repetida**: o sistema encerrou o processo por falta de memória. Está pendente.
+Benchmark `pathtraver` (conjunto de ajuste): acerto de 60,2% (80 de 133) para 78,2% (104 de 133), falso positivo mantido em 0,0%; pontuação de 0,602 para 0,782. Os 29 que restam perdidos são principalmente `ThingFactory`, que o ADR 0023 deixou de fora de propósito. O caminho e o SSRF em código real ficaram idênticos (17 de 22 e 21 de 261). A medição completa foi repetida depois das duas correções da revisão independente (lambda que captura o contêiner e embaralhamento de pilha), em todos os conjuntos: resultado **idêntico**, então as correções não custaram acerto.
 
 ## Limites
 

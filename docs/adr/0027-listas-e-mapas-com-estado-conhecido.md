@@ -1,6 +1,6 @@
 # 0027. Listas e mapas com estado conhecido
 
-Data: 01/12/2026. Estado: proposta (a ser aceita depois da medição). Segue os ADR 0023 e 0024.
+Data: 01/12/2026. Estado: aceita; medição em `docs/AVALIACAO_SQLI.md`, `docs/AVALIACAO_CAMINHO.md` e `docs/AVALIACAO_COMANDO.md`. Segue os ADR 0023 e 0024.
 
 ## Contexto
 
@@ -59,4 +59,4 @@ O Benchmark mostrou o idioma, então os números dele **são de ajuste**. O que 
 
 Benchmark (conjunto de ajuste): SQL de 0,625 para 0,820 (acerto 62,5% para 82,0%), caminho de 0,602 para 0,782 e comando de 0,611 para 0,865, todos mantendo falso positivo 0,0%. Todos os outros conjuntos (Juliet, Shepherd, WebGoat, `java-sec-code`, `dvja`, `kafdrop`, petclinic, jpetstore) idênticos. A01 e A02 cumpridos por `KnownContainerTest`; A03 cumprido na medição acima.
 Revisão independente (só leitura): duas falhas de solidez confirmadas e corrigidas com teste (um lambda que captura o contêiner agora é escape; `SWAP` e as variantes de `DUP` impedem o trecho de ser considerado reto), mais testes fracos reforçados. Limite aceito: cada leitura reanalisa o trecho desde a criação, então um inicializador muito longo com muitas leituras pode estourar o orçamento de passos e perder o método (falha fechada, sem falso positivo).
-**Ressalva:** estes números são da versão anterior às duas correções da revisão independente (lambda que captura o contêiner e embaralhamento de pilha). Essas correções só deixam o modelo mais conservador, mas a medição completa depois delas **não foi repetida**: o sistema encerrou o processo por falta de memória. Está pendente.
+A medição completa foi repetida depois das duas correções da revisão independente (lambda que captura o contêiner e embaralhamento de pilha), em todos os conjuntos: resultado **idêntico**, então as correções não custaram acerto.
