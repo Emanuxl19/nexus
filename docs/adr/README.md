@@ -29,4 +29,4 @@ Um registro não é editado depois de aceito; uma decisão nova que o substitua 
 | [0022](0022-caminho-de-arquivo-e-ssrf-pelo-motor-de-fluxo.md) | Caminho de arquivo e SSRF pelo motor de fluxo | 30/11/2026 |
 | [0023](0023-entradas-propagadores-e-poda-de-switch-por-constante.md) | Entradas, propagadores e poda de `switch` por constante | 30/11/2026 |
 | [0024](0024-injecao-de-comando-e-conteudo-de-vetores-e-listas.md) | Injeção de comando e conteúdo de vetores e listas | 30/11/2026 |
-| [0025](0025-propriedades-ligadas-pelo-framework-e-resumos-de-biblioteca.md) | Propriedades ligadas pelo framework e resumos de texto de biblioteca (proposta) | 30/11/2026 |
+| [0025](0025-propriedades-ligadas-pelo-framework-e-resumos-de-biblioteca.md) | Propriedades ligadas pelo framework e resumos de texto de biblioteca | 30/11/2026 |

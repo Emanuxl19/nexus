@@ -19,11 +19,12 @@ public final class RetainedClass {
         this.entry = entry;
     }
 
-    SqlFlowScanner.Resummary resummarize(Map<String, ReturnSummary> known, java.util.Set<String> changed) {
-        return new SqlFlowScanner(rules).resummarize(bytes, known, changed);
+    SqlFlowScanner.Resummary resummarize(Map<String, ReturnSummary> known, java.util.Set<String> changed,
+            java.util.Set<String> requestBound) {
+        return new SqlFlowScanner(rules).resummarize(bytes, known, changed, requestBound);
     }
 
-    SqlFlowScanner.Result scan(Map<String, ReturnSummary> summaries) {
-        return new SqlFlowScanner(rules).scan(bytes, entry, summaries);
+    SqlFlowScanner.Result scan(Map<String, ReturnSummary> summaries, java.util.Set<String> requestBound) {
+        return new SqlFlowScanner(rules).scan(bytes, entry, summaries, requestBound);
     }
 }

@@ -279,24 +279,33 @@ final class SqlFlowScanner {
      * new summaries are applied, and could be analysed before, is returned in {@code lost}; one that the first pass
      * could not analyse either was counted there and is left out.
      */
-    Resummary resummarize(byte[] bytes, Map<String, ReturnSummary> known, Set<String> changed) {
+    Resummary resummarize(byte[] bytes, Map<String, ReturnSummary> known, Set<String> changed,
+            Set<String> requestBound) {
         ClassNode node = read(bytes);
+        Map<String, Set<FlowSource>> properties = new java.util.HashMap<>();
+        if (requestBound.contains(dotted(node.name))) {
+            seedProperties(node, properties);
+        }
         Map<String, ReturnSummary> out = new java.util.TreeMap<>();
         Set<String> lost = new java.util.TreeSet<>();
         for (MethodNode method : node.methods) {
             if (!Type.getReturnType(method.desc).getDescriptor().equals("Ljava/lang/String;")
-                    || method.instructions.size() == 0 || tooLarge(method) || !callsAny(method, changed)) {
+                    || method.instructions.size() == 0 || tooLarge(method)) {
                 continue;
             }
             String key = node.name + "." + method.name + method.desc;
+            boolean readsProperty = readsAny(method, node.name, properties.keySet());
+            if (!callsAny(method, changed) && !readsProperty) {
+                continue;
+            }
             try {
                 ConstantPruner.prune(node.name, method);
             } catch (RuntimeException | StackOverflowError e) {
                 continue;
             }
-            Attempt attempt = attempt(node, method, known);
+            Attempt attempt = attempt(node, method, known, properties);
             if (attempt.failed()) {
-                if (!attempt(node, method, Map.of()).failed()) {
+                if (!attempt(node, method, Map.of(), properties).failed()) {
                     lost.add(key);
                 }
             } else if (attempt.summary() != null) {
@@ -309,15 +318,27 @@ final class SqlFlowScanner {
     private record Attempt(ReturnSummary summary, boolean failed) {
     }
 
-    private Attempt attempt(ClassNode node, MethodNode method, Map<String, ReturnSummary> known) {
+    private Attempt attempt(ClassNode node, MethodNode method, Map<String, ReturnSummary> known,
+            Map<String, Set<FlowSource>> fields) {
         try {
             MethodScan scan = new MethodScan(node, method, null, node.name, new ArrayList<>(), known, Map.of(),
-                    new ArrayList<>(), new java.util.HashMap<>(), Map.of());
+                    new ArrayList<>(), new java.util.HashMap<>(), fields);
             ReturnSummary summary = scan.summary();
             return new Attempt(summary, scan.incomplete);
         } catch (AnalyzerException | RuntimeException | StackOverflowError e) {
             return new Attempt(null, true);
         }
+    }
+
+    /** Whether the method reads one of the fields (keyed by name and descriptor) of its own class. */
+    private static boolean readsAny(MethodNode method, String owner, Set<String> fields) {
+        for (AbstractInsnNode insn : method.instructions) {
+            if (insn instanceof FieldInsnNode field && field.owner.equals(owner)
+                    && fields.contains(field.name + ":" + field.desc)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean callsAny(MethodNode method, Set<String> keys) {
@@ -339,12 +360,20 @@ final class SqlFlowScanner {
     }
 
     Result scan(byte[] bytes, String entry, Map<String, ReturnSummary> summaries) {
+        return scan(bytes, entry, summaries, Set.of());
+    }
+
+    /** {@code requestBound} names the classes whose text properties the request framework fills. */
+    Result scan(byte[] bytes, String entry, Map<String, ReturnSummary> summaries, Set<String> requestBound) {
         ClassNode node = read(bytes);
         List<SqlFlow> flows = new ArrayList<>();
         int skipped = 0;
         List<CallFlow> callFlows = new ArrayList<>();
         Map<String, Set<Integer>> sinkParams = new java.util.HashMap<>();
         Map<String, Set<FlowSource>> fields = new java.util.HashMap<>();
+        if (requestBound.contains(dotted(node.name))) {
+            seedProperties(node, fields);
+        }
         Map<MethodNode, Map<AbstractInsnNode, Integer>> ordinals = new java.util.IdentityHashMap<>();
         List<MethodNode> usable = new ArrayList<>();
         for (MethodNode method : node.methods) {
@@ -406,6 +435,40 @@ final class SqlFlowScanner {
      * be analysed are added to {@code failed}. Returns how many were counted here, plus one when the rounds ran out
      * while the sources were still growing, so that a partial result is signalled.
      */
+    /**
+     * The text fields a setter stores are filled by the request framework: each is an input of the methods that read it.
+     */
+    private static void seedProperties(ClassNode node, Map<String, Set<FlowSource>> fields) {
+        for (MethodNode method : node.methods) {
+            if (!isPropertySetter(method)) {
+                continue;
+            }
+            for (AbstractInsnNode insn : method.instructions) {
+                if (insn instanceof FieldInsnNode field && field.getOpcode() == Opcodes.PUTFIELD
+                        && field.owner.equals(node.name) && storesParameter(field)) {
+                    fields.computeIfAbsent(field.name + ":" + field.desc, key -> new LinkedHashSet<>())
+                            .add(new FlowSource(FlowSource.INPUT_API,
+                                    "framework property " + dotted(node.name) + "." + field.name));
+                }
+            }
+        }
+    }
+
+    /** {@code setX(String)} with an upper-case letter after {@code set}: not {@code setup} or {@code settle}. */
+    private static boolean isPropertySetter(MethodNode method) {
+        return method.desc.equals("(Ljava/lang/String;)V") && method.name.length() > 3
+                && method.name.startsWith("set") && Character.isUpperCase(method.name.charAt(3));
+    }
+
+    /** Whether the instruction before the store loads the setter's own parameter ({@code this.x = parameter}). */
+    private static boolean storesParameter(FieldInsnNode store) {
+        AbstractInsnNode before = store.getPrevious();
+        while (before != null && before.getOpcode() < 0) {
+            before = before.getPrevious();
+        }
+        return before instanceof VarInsnNode load && load.getOpcode() == Opcodes.ALOAD && load.var == 1;
+    }
+
     private int collectFieldSources(ClassNode node, List<MethodNode> methods,
             Map<String, ReturnSummary> summaries,
             Map<String, Set<FlowSource>> fields, Set<MethodNode> failed) {

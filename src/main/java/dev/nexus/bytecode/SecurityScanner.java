@@ -50,6 +50,26 @@ final class SecurityScanner {
     private static final Set<String> WEAK_ALGORITHMS = Set.of("DES", "DESEDE", "3DES", "TRIPLEDES", "RC2", "RC4",
             "ARCFOUR", "BLOWFISH", "MD2", "MD4", "MD5", "SHA-1", "SHA1", "HMACMD5", "PBEWITHMD5ANDDES",
             "PBEWITHMD5ANDTRIPLEDES");
+    /** Helpers of libraries that carry a broken algorithm in their name: the call alone is the finding. */
+    private static final Set<String> LIBRARY_DIGESTS = Set.of(
+            "org/springframework/util/DigestUtils.md5Digest",
+            "org/springframework/util/DigestUtils.md5DigestAsHex",
+            "org/springframework/util/DigestUtils.appendMd5DigestAsHex",
+            "org/apache/commons/codec/digest/DigestUtils.md2",
+            "org/apache/commons/codec/digest/DigestUtils.md2Hex",
+            "org/apache/commons/codec/digest/DigestUtils.md5",
+            "org/apache/commons/codec/digest/DigestUtils.md5Hex",
+            "org/apache/commons/codec/digest/DigestUtils.sha",
+            "org/apache/commons/codec/digest/DigestUtils.shaHex",
+            "org/apache/commons/codec/digest/DigestUtils.sha1",
+            "org/apache/commons/codec/digest/DigestUtils.sha1Hex",
+            "org/apache/commons/codec/digest/DigestUtils.getMd2Digest",
+            "org/apache/commons/codec/digest/DigestUtils.getMd5Digest",
+            "org/apache/commons/codec/digest/DigestUtils.getShaDigest",
+            "org/apache/commons/codec/digest/DigestUtils.getSha1Digest",
+            "org/apache/commons/codec/digest/HmacUtils.hmacMd5",
+            "org/apache/commons/codec/digest/HmacUtils.hmacMd5Hex",
+            "com/google/common/hash/Hashing.md5", "com/google/common/hash/Hashing.sha1");
     private static final Set<String> COOKIES = Set.of("javax/servlet/http/Cookie", "jakarta/servlet/http/Cookie");
     private static final Set<String> RANDOM_STATICS = Set.of("java/lang/Math.random",
             "java/util/concurrent/ThreadLocalRandom.current");
@@ -116,6 +136,7 @@ final class SecurityScanner {
             if (insn instanceof MethodInsnNode call && (FACTORY_OWNERS.contains(call.owner)
                     || call.owner.equals("java/util/Random") || RANDOM_STATICS.contains(call.owner + "." + call.name)
                     || SECRET_ARGUMENT.containsKey(call.owner + "." + call.name) || COOKIES.contains(call.owner)
+                    || LIBRARY_DIGESTS.contains(call.owner + "." + call.name)
                     || RESPONSES.contains(call.owner) && call.name.equals("addCookie"))) {
                 return true;
             }
@@ -182,6 +203,8 @@ final class SecurityScanner {
                                 line);
                     }
                 }
+            } else if (LIBRARY_DIGESTS.contains(key)) {
+                add(WEAK_CRYPTO, dotted + "." + call.name, -1, ordinal, line);
             } else if (call.name.equals("<init>") && call.owner.equals("java/util/Random")
                     || RANDOM_STATICS.contains(key)) {
                 add(WEAK_RANDOM, dotted + "." + call.name, -1, ordinal, line);

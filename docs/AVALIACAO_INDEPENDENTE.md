@@ -59,3 +59,24 @@ Lendo o fonte, as três causas:
 - Tratar como entrada o campo `String` de uma classe que é alvo de ligação de requisição (ação do Struts, objeto de formulário do
   Spring, `@RequestBody`), preenchido por `set`. É o ponto de maior efeito e de maior risco de falso positivo: um `set` comum de
   objeto de domínio, chamado com constantes, não é entrada.
+
+## Depois das correções (ADR 0025)
+
+As duas melhorias sugeridas acima foram feitas (propriedades preenchidas pelo framework como entrada e funções de resumo de
+texto de biblioteca). **O `dvja` passa a ser conjunto de ajuste**: o resultado dele abaixo não é mais uma medida independente.
+
+| Projeto | Antes | Depois |
+|---|---|---|
+| `dvja` | 0 de 5 vulneráveis, 0 falso positivo | 5 de 5 (2 MD5, 2 SQL e 1 comando), 0 falso positivo em 3 seguros |
+| `spring-petclinic` | 0 achado | 0 achado |
+| `jpetstore-6` | 0 achado | 0 achado |
+| `kafdrop` | 1 achado (falso positivo) | 1 achado (o mesmo) |
+| Todos os conjuntos de antes (Benchmark, Juliet, Shepherd, WebGoat, `java-sec-code`) | — | idênticos (`measure-all.sh`) |
+
+A parte do `dvja` que não vem de biblioteca (SQL e comando) só aparece porque `ProductAction` e `PingAction` herdam de
+`BaseController`, que herda de `ActionSupport`; a ligação é seguida pela hierarquia do próprio artefato, e os getters
+(`getAddress()`, `getLogin()`) passam a devolver entrada. Os 2 de SQL e o de comando aparecem pela propriedade; os 2 de MD5, pela biblioteca.
+
+O que a medida **não** mostra: se a regra gera ruído em aplicação Struts comum, porque o `dvja` é o único projeto Struts do conjunto e
+é vulnerável de propósito. Os três projetos comuns não usam Struts, então não exercitam a regra nova; ficam como controle de que
+nada mudou fora dela. Por isso o próximo passo útil é um projeto Struts comum, não vulnerável por construção.

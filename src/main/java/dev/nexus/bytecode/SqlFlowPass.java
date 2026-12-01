@@ -33,6 +33,9 @@ public final class SqlFlowPass {
 
     private static final int MAX_CALL_FLOWS = 200_000;
     private static final int MAX_SUMMARY_ROUNDS = 3;
+    /** Types the request framework fills through setters: Struts 2 actions and Struts 1 form beans. */
+    private static final Set<String> BINDING_ROOTS = Set.of("com.opensymphony.xwork2.ActionSupport",
+            "com.opensymphony.xwork2.Action", "org.apache.struts.action.ActionForm");
     private static final List<String> FAMILIES = List.of(SqlFlow.SQL, SqlFlow.PATH, SqlFlow.SSRF,
             SqlFlow.COMMAND);
 
@@ -54,13 +57,14 @@ public final class SqlFlowPass {
         List<CallFlow> callFlows = new ArrayList<>();
         Map<String, Set<Integer>> sinkParams = new HashMap<>();
         Map<String, Integer> skipped = new HashMap<>();
-        deepen(classes, summaries, skipped);
+        Set<String> requestBound = requestBound(classes);
+        deepen(classes, summaries, skipped, requestBound);
         for (ParsedClass item : classes) {
             flows.addAll(item.sqlFlows());
             if (item.retained() == null) {
                 continue;
             }
-            SqlFlowScanner.Result result = item.retained().scan(summaries);
+            SqlFlowScanner.Result result = item.retained().scan(summaries, requestBound);
             flows.addAll(result.flows());
             result.sinkParams().forEach((key, value) -> sinkParams.computeIfAbsent(key, k -> new TreeSet<>())
                     .addAll(value));
@@ -112,7 +116,7 @@ public final class SqlFlowPass {
      * computed is counted once.
      */
     private static void deepen(List<ParsedClass> classes, Map<String, ReturnSummary> summaries,
-            Map<String, Integer> skipped) {
+            Map<String, Integer> skipped, Set<String> requestBound) {
         Set<String> changed = new HashSet<>(summaries.keySet());
         Set<String> lostSeen = new HashSet<>();
         for (int round = 0; round <= MAX_SUMMARY_ROUNDS; round++) {
@@ -122,7 +126,7 @@ public final class SqlFlowPass {
                 if (item.retained() == null) {
                     continue;
                 }
-                SqlFlowScanner.Resummary result = item.retained().resummarize(summaries, changed);
+                SqlFlowScanner.Resummary result = item.retained().resummarize(summaries, changed, requestBound);
                 for (String key : result.lost()) {
                     if (lostSeen.add(key)) {
                         skipped.merge(item.info().entry(), 1, Integer::sum);
@@ -145,6 +149,29 @@ public final class SqlFlowPass {
             summaries.putAll(learned);
             changed = learned.keySet();
         }
+    }
+
+    /**
+     * Names of the classes of the artifact whose superclasses and interfaces, followed through the artifact, reach a
+     * type the request framework binds: a field such a class exposes through a setter is filled from the request.
+     */
+    private static Set<String> requestBound(List<ParsedClass> classes) {
+        Map<String, List<String>> children = new HashMap<>();
+        for (ParsedClass item : classes) {
+            java.util.stream.Stream
+                    .concat(item.info().interfaces().stream(), java.util.stream.Stream.ofNullable(item.info().superName()))
+                    .forEach(above -> children.computeIfAbsent(above, key -> new ArrayList<>()).add(item.info().name()));
+        }
+        Set<String> bound = new HashSet<>();
+        java.util.ArrayDeque<String> pending = new java.util.ArrayDeque<>(BINDING_ROOTS);
+        while (!pending.isEmpty()) {
+            for (String below : children.getOrDefault(pending.poll(), List.of())) {
+                if (bound.add(below)) {
+                    pending.add(below);
+                }
+            }
+        }
+        return bound;
     }
 
     private static boolean isSelfCall(CallSite site) {

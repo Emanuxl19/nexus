@@ -1,6 +1,6 @@
 # 0025. Propriedades ligadas pelo framework e resumos de texto de biblioteca
 
-Data: 30/11/2026. Estado: proposta (a ser aceita depois da medição). Segue o ADR 0024.
+Data: 30/11/2026. Estado: aceita; medição em `docs/AVALIACAO_INDEPENDENTE.md`. Segue o ADR 0024.
 
 ## Contexto
 
@@ -53,3 +53,11 @@ positivo apareceu, os projetos comuns (`spring-petclinic`, `jpetstore-6`, `kafdr
 | A03 | Nenhum conjunto de antes muda (`measure-all.sh`), e os três projetos comuns seguem sem achado novo | rodadas antes e depois |
 | A04 | `dvja`: os achados esperados aparecem (2 SQL, 1 comando, 2 MD5), publicados como números de ajuste | `docs/AVALIACAO_INDEPENDENTE.md` |
 | A05 | Esteira: revisão independente de leitura, PIT e gate | execução |
+
+## Resultado (30/11/2026)
+
+A03 cumprido: os conjuntos de antes ficaram idênticos e os três projetos comuns seguem sem achado novo. A04: o `dvja` foi de 0 para 5 de 5 vulneráveis, sem
+falso positivo (conjunto de ajuste). Dois ajustes depois da revisão independente de leitura, ambos com teste: só o campo que recebe o parâmetro do setter (`this.x = parâmetro`)
+é entrada, e só um método `setX` com letra maiúscula depois de `set` conta como setter; a cadeia de classes ligadas é calculada de forma linear, por fila a partir das raízes.
+Funções de resumo: acrescentados `getMd2Digest`, `getMd5Digest`, `getShaDigest` e `getSha1Digest` do commons-codec. Limites que ficam: um campo herdado lido pela subclasse com o dono da
+subclasse no bytecode não é visto (o `javac` emite o dono da classe do uso), e objetos de formulário e `@RequestBody` do Spring MVC estão fora.
